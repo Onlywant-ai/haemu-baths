@@ -57,9 +57,9 @@ try{
   assert.equal(await desktop.locator('#divider').getAttribute('aria-valuenow'),'32');
   await desktop.keyboard.press('KeyB');
   assert.equal(await mode(),'home');
-  for(let i=1;i<=6;i++){
+  for(let i=1;i<=8;i++){
     await desktop.keyboard.press('KeyN');
-    assert.equal(await desktop.inputValue('#stage'),String(i%6));
+    assert.equal(await desktop.inputValue('#stage'),String(i%8));
   }
   const optics=await desktop.isChecked('#optics');
   await desktop.keyboard.press('KeyL');
@@ -158,18 +158,36 @@ try{
     for(let j=0;j<8;j++)pose(...home,{divider:.5});
     tests.comparison=measure().mean;
     const layers=[];
-    for(let stage=1;stage<=5;stage++){
+    for(let stage=1;stage<=7;stage++){
       pose(...home,{stage});
       layers.push(measure().mean);
     }
     pose(...home,{stage:5,wetness:0});
     const empty=measure().mean;
+    // The upper middle of this frame is in full structural shadow. Earlier
+    // sub-pixel bevels leaked pinpoints of daylight into it at oblique angles.
+    for(let j=0;j<20;j++)pose([1.263,-.207,-6.947],[-.131,-1.54,-5.896],{stage:6,fov:61,time:11.42});
+    measure();
+    let leaks=0,tested=0;
+    for(let y=Math.ceil(.79*h);y<.925*h;y++)for(let x=Math.ceil(.335*w);x<.70*w;x++){
+      if(pixels[4*(x+y*w)]>80)leaks++;
+      tested++;
+    }
+    const shadowLeaks=leaks/tested;
     const solar=[];
-    for(const optics of [true,false]){
-      for(let j=0;j<10;j++)pose([-.4,.02,-10],[-9,1.84,-13.5],{optics});
-      const pixel=new Uint16Array(4);
-      engine.renderer.readRenderTargetPixels(engine.uniforms.meter.value.renderTarget,0,0,1,1,pixel);
-      solar.push(pixel[2]);
+    // Stay pointed at the astronomical sun. A masonry pier, or switching off
+    // camera effects, must extinguish the glare even while its centre is on screen.
+    for(const [z,optics] of [[-10,true],[-10,false],[-6.42,true],[-9.44,true],[-10,true]]){
+      const samples=[];
+      for(let j=0;j<16;j++){
+        pose([-.4,.02,z],[-9,1.84,z-3.5],{optics,time:14+j/60});
+        const pixel=new Uint16Array(4);
+        engine.renderer.readRenderTargetPixels(engine.uniforms.meter.value.renderTarget,0,0,1,1,pixel);
+        samples.push(pixel[2]);
+      }
+      // Positive binary16 values in the meter's blue channel.
+      const decode=v=>v===0?0:(1+(v&1023)/1024)*2**((v>>10)-15);
+      solar.push([decode(Math.min(...samples)),decode(Math.max(...samples))]);
     }
     let maxi=0,mini=255,black=0;
     for(let j=0;j<64;j++){
@@ -241,7 +259,28 @@ try{
       splash:fractionChanged(step,still),clear:fractionChanged(clear,still),
       repeat:fractionChanged(repeatStill,still),dry:fractionChanged(dryAgain,noWater)
     };
-    return {tests,layers,empty,solar,mini,maxi,black,wallStats,floorStats,gl:gl.getError()};
+    // Lock the clock and camera. Measure temporal variation across the sunlit
+    // strip on the deck below the steps, then move the camera by one cm.
+    engine.resize(1280,720,2,1);
+    const width=560,height=330,n=width*height;
+    const readout=new Uint8Array(n*4);
+    const means=new Float32Array(n),squares=new Float32Array(n);
+    const draw=(dx=0)=>pose([6.3+dx,1.627,11.85],[7.33+dx,1.09,2.34],{time:12.451,fov:66});
+    for(let j=0;j<32;j++)draw();
+    for(let j=0;j<32;j++){
+      draw();
+      gl.readPixels(628,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,readout);
+      for(let i=0;i<n;i++){
+        const luma=.2126*readout[i*4]+.7152*readout[i*4+1]+.0722*readout[i*4+2];
+        means[i]+=luma/32;
+        squares[i]+=luma*luma/32;
+      }
+    }
+    const stdev=squares.map((m,i)=>Math.sqrt(Math.max(0,m-means[i]**2))).sort();
+    const flicker={mean:stdev.reduce((a,b)=>a+b,0)/n,p99:stdev[Math.floor(n*.99)],still:u.steadyFrames.value};
+    draw(.01);
+    flicker.moving=u.steadyFrames.value;
+    return {tests,layers,empty,solar,shadowLeaks,mini,maxi,black,wallStats,floorStats,flicker,gl:gl.getError()};
   });
   console.log('Luminance and rendering checks',stats);
   assert.equal(stats.gl,0);
@@ -259,10 +298,17 @@ try{
     'Screen-space water picking must respect visible depth');
   assert.equal(floor.fill[0],0);
   assert.ok(floor.fill.slice(1).every((v,i)=>v>floor.fill[i]));
-  assert.equal(new Set(stats.layers.map(x=>x.toFixed(1))).size,5);
+  assert.equal(stats.layers.length,7);
+  assert.equal(new Set(stats.layers.map(x=>x.toFixed(1))).size,stats.layers.length);
   assert.ok(stats.layers.every(x=>x>.1&&x<251));
   assert.equal(stats.empty,0);
-  assert.ok(stats.solar[0]>0&&stats.solar[1]===0);
+  assert.ok(stats.flicker.still>=16 && stats.flicker.moving===0,'Camera history not released after movement');
+  assert.ok(stats.flicker.mean<.65 && stats.flicker.p99<4.5,'Unstable light below the staircase');
+  assert.ok(stats.shadowLeaks<.002,'Light leaking through narrow tile bevels');
+  assert.ok(stats.solar[0][0]>.94 && stats.solar[4][1]>.94,'Unobstructed sun is invisible');
+  assert.equal(stats.solar[1][1],0,'Disabling lens effects did not suppress the flare');
+  assert.equal(stats.solar[2][1],0,'Sun leaks through the west pier');
+  assert.ok(stats.solar[3][0]>.7 && stats.solar[3][1]<.91,'West glass must attenuate light through the lens');
   assert.ok(stats.mini>10 && stats.maxi<221 && stats.black<.84);
   assert.ok(stats.tests.base-stats.tests.noBounce>.75);
   assert.ok(stats.tests.base-stats.tests.noFog>1);
@@ -270,7 +316,7 @@ try{
   assert.ok(stats.tests.torch>stats.tests.base);
   assert.ok(stats.tests.comparison>stats.tests.noBounce && stats.tests.comparison<stats.tests.base);
   assert.deepEqual(errors,[]);
-  console.log('64 views, 5 render passes, solar visibility, puddles and lighting comparisons OK. No console errors or network requests.');
+  console.log('64 views, 7 render passes, solar visibility, frame stability, puddles and lighting comparisons OK. No console errors or network requests.');
 }finally{
   if(errors.length)console.error(errors);
   await browser.close();

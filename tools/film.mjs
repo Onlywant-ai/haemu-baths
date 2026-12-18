@@ -6,10 +6,12 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
+import {STOPS} from '../src/engine/navigation.mjs';
 import { duration,SHOTS } from '../src/engine/tour.mjs';
 import { soundtrack } from './ambience.mjs';
 import { wallCuts,wallDuration,wallPose } from './wall-film.mjs';
 import { floorCuts,floorDuration,floorPose } from './floor-film.mjs';
+import { sunCuts,sunDuration,sunPose } from './sun-film.mjs';
 
 const fps=30;
 const preview=process.env.HAEMU_PREVIEW_DIR||'preview';
@@ -18,13 +20,13 @@ const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',headl
   args:['--enable-gpu','--ignore-gpu-blocklist','--use-angle=d3d11','--disable-background-timer-throttling']});
 const errors=[];
 const run=process.argv[2]||'film';
-const sample=run==='sample',walls=run==='walls',floors=run==='floors';
-const detail=walls||floors,detailPose=floors?floorPose:wallPose;
+const sample=run==='sample',walls=run==='walls',floors=run==='floors',sun=run==='sun';
+const detail=walls||floors||sun,detailPose=sun?sunPose:floors?floorPose:wallPose;
 const poster=run==='poster';
 const w=poster?3840:sample?1280:2560,h=poster?2160:sample?720:1440;
-const seconds=sample?3:floors?floorDuration:walls?wallDuration:duration;
-const audio=floors?'.work/floor-room.pcm':walls?'.work/wall-room.pcm':'.work/room.pcm';
-const temporalSamples=sample?2:3;
+const seconds=sample?3:sun?sunDuration:floors?floorDuration:walls?wallDuration:duration;
+const audio=sun?'.work/sun-room.pcm':floors?'.work/floor-room.pcm':walls?'.work/wall-room.pcm':'.work/room.pcm';
+const temporalSamples=sample?2:sun?4:3;
 mkdirSync(preview,{recursive:true});
 mkdirSync('.work',{recursive:true});
 try{
@@ -34,15 +36,16 @@ try{
   await page.goto(url);
   await page.waitForFunction(()=>window.study,null,{timeout:60000});
   await page.evaluate(([W,H])=>window.study.engine.resize(W,H,3,.8),[w,h]);
-  if(poster){
-    const data=await page.evaluate(()=>{
+  if(poster||run==='stills'||run==='film'){
+    // The web cover and the 4K print share the camera of the fifth stop.
+    const image=await page.evaluate(({s,poster,w,h})=>{
       const {pose,engine}=window.study;
-      for(let i=0;i<32;i++)pose([1.24,1.68,12.46],[-1.08,-.69,.4],{time:11.42,fov:61});
+      for(let i=0;i<32;i++)pose(s.p,s.look,{time:11.42,fov:s.fov??64});
       const c=engine.renderer.domElement;
-      if(c.width!==3840||c.height!==2160||c.getContext('webgl2').getError())throw Error('4K render failed');
-      return c.toDataURL('image/png').split(',')[1];
-    });
-    writeFileSync(preview+'/Haemu-4K.png',Buffer.from(data,'base64'));
+      if(c.width!==w||c.height!==h||c.getContext('webgl2').getError())throw Error('Cover render failed');
+      return c.toDataURL(poster?'image/png':'image/jpeg',.969).split(',')[1];
+    },{s:STOPS[4],poster,w,h});
+    writeFileSync(preview+(poster?'/Haemu-4K.png':'/afternoon.jpg'),Buffer.from(image,'base64'));
   }
   if(detail)await soundtrack(page,{seconds,pose:detailPose,steps:[],output:audio});
   if(run==='audio'||run==='film'||sample)await soundtrack(page);
@@ -59,7 +62,7 @@ try{
     }
   }
   if(detail||sample||run==='film'){
-    const output=sample?'.work/sample.mp4':preview+'/'+(floors?'floors-18s.mp4':walls?'walls-12s.mp4':'haemu-32s.mp4');
+    const output=sample?'.work/sample.mp4':preview+'/'+(sun?'sun-20s.mp4':floors?'floors-18s.mp4':walls?'walls-12s.mp4':'haemu-32s.mp4');
     const encoder=spawn('ffmpeg',[
       '-loglevel','error','-y','-framerate',String(fps),'-f','image2pipe','-vcodec','mjpeg','-i','pipe:0',
       '-f','s16le','-ar','48000','-ac','2','-i',audio,
@@ -67,11 +70,11 @@ try{
       '-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-movflags','+faststart',
       '-c:v','libx264','-crf',sample?'18':'16','-preset',sample?'fast':'medium',
       '-threads','6','-af','volume=9dB','-c:a','aac','-b:a','224k','-t',String(seconds),
-      '-metadata',floors?'title=해무 수영장 · 물에 비친 창':walls?'title=해무 수영장 · 벽의 질감':'title=해무 수영장 · HAEMU','-metadata','comment=Rendered from the interactive WebGL project',output
+      '-metadata',sun?'title=해무 수영장 · 창을 통과한 오후의 빛':floors?'title=해무 수영장 · 물에 비친 창':walls?'title=해무 수영장 · 벽의 질감':'title=해무 수영장 · HAEMU','-metadata','comment=Rendered from the interactive WebGL project',output
     ],{stdio:['pipe','ignore','inherit']});
     const finished=once(encoder,'exit');
     const start=performance.now();
-    const cuts=new Set((floors?floorCuts:walls?wallCuts:SHOTS.map(s=>s.start)).map(t=>Math.round(t*fps)));
+    const cuts=new Set((sun?sunCuts:floors?floorCuts:walls?wallCuts:SHOTS.map(s=>s.start)).map(t=>Math.round(t*fps)));
     for(let i=0;i<fps*seconds;i++){
       const poses=detail?Array.from({length:temporalSamples},(_,j)=>detailPose((i+.175+.65*(j+.5)/temporalSamples)/fps)):null;
       const jpg=await page.evaluate(({i,fps,n,cut,poses})=>{

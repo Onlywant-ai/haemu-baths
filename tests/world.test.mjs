@@ -1,11 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
+import {Vector3,Matrix4} from 'three';
+import {SUN} from '../src/scene/palette.mjs';
+import {solarCamera} from '../src/engine/solar.mjs';
+import {PANE_RES,paneSheet,glassCoordinates} from '../src/scene/daylight.mjs';
+import {sunPose,sunDuration,sunCuts} from '../tools/sun-film.mjs';
+import {lightingInput,exteriorTriangles} from '../tools/light-input.mjs';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {buildWorld} from '../src/scene/world.mjs';
 import {atlasWidth} from '../src/scene/mesh.mjs';
-import {SUN,SUN_COLOR} from '../src/scene/palette.mjs';
 import {Walker,validFooting,STOPS,floorAt} from '../src/engine/navigation.mjs';
 import {tourAt,duration,FOOTFALLS} from '../src/engine/tour.mjs';
 import {inundated,waterline,DRIPS} from '../src/scene/bedding.mjs';
@@ -21,13 +25,20 @@ test('Offline irradiance was baked from the current scene',()=>{
   assert.equal(world.height,bake.height);
   assert.equal(world.samples,bake.samples);
   assert.equal(world.charts.length,bake.charts*31);
-  const header=Buffer.alloc(36);
-  [atlasWidth,world.height,world.charts.length/31].forEach((k,i)=>header.writeUInt32LE(k,i*4));
-  [...SUN,...SUN_COLOR].forEach((v,i)=>header.writeFloatLE(v,12+4*i));
-  const hash=createHash('sha256').update(header).update(Buffer.from(world.charts.buffer)).digest('hex');
+  const {hash}=lightingInput(world);
   assert.equal(hash,bake.sha256,'Lighting out of date. Run npm run bake');
   const irradiance=gunzipSync(readFileSync('assets/irradiance.bin'));
-  assert.equal(irradiance.length,atlasWidth*world.height*4);
+  assert.equal(bake.layers,2);
+  const count=atlasWidth*world.height;
+  assert.equal(irradiance.length,count*8);
+  const slopes=irradiance.subarray(count*4);
+  let directional=0,contact=0;
+  for(let i=0;i<slopes.length;i+=4){
+    if(slopes[i]&&Math.abs(slopes[i]-128)+Math.abs(slopes[i+1]-128)+Math.abs(slopes[i+2]-128)>16)directional++;
+    if(slopes[i+3]>70)contact++;
+  }
+  assert.ok(directional>world.samples*.12);
+  assert.ok(contact>world.samples*.03);
   assert.ok(irradiance.some(v=>v>120));
 });
 test('Charts fit the atlas and never overlap',()=>{
@@ -276,4 +287,61 @@ test('The close-up film has a safe camera path and shows three timed impacts',()
     }
   }
   assert.equal(hits.size,DRIPS.length);
+});
+
+test('The sun clears a missing pane and passes through coloured fragments',()=>{
+  const pixels=paneSheet(world);
+  const pass=(p,ray=SUN)=>{
+    const [u,v]=glassCoordinates(p,ray);
+    const k=(Math.floor(v*PANE_RES)*PANE_RES+Math.floor(u*PANE_RES))*4;
+    return [...pixels.slice(k,k+4)];
+  };
+  assert.deepEqual(pass([-.4,.02,-10]),[255,255,255,255]);
+  const pane=pass([-.4,.02,-9.44]);
+  assert.ok(pane[3]>164 && pane[3]<240);
+  assert.equal(glassCoordinates([0,0,0],[0,1,0]),null);
+  assert.equal(glassCoordinates([0,0,0],[1,0,0]),null);
+  assert.equal(glassCoordinates([0,9,0],SUN),null);
+  for(const [angle,teal] of [[Math.PI/16,true],[3*Math.PI/16,false]]){
+    const [r,g,b,a]=pass([0,5.57+1.53*Math.sin(angle),1.53*Math.cos(angle)],[-1,0,0]);
+    assert.ok(teal?(r<b&&b<g):(r>g&&g>b));
+    assert.ok(Math.abs(a-(.213*r+.715*g+.072*b))<1);
+  }
+  assert.ok(exteriorTriangles(world).length/12>100000);
+});
+test('All indoor receivers fit inside the solar camera with a filter margin',()=>{
+  const sun=new Vector3(...SUN).normalize();
+  const light=solarCamera(sun,world);
+  const {camera,axisX,axisY,footprint}=light;
+  assert.ok(Math.abs(axisX.dot(sun))+Math.abs(axisY.dot(sun))<1e-6);
+  assert.ok(footprint.x<.006 && footprint.y<.006);
+  const view=new Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+  const p=new Vector3();
+  for(const [name,{position}] of Object.entries(world.batches)){
+    if(name==='garden'||name==='vista')continue;
+    let maxXY=0,maxDepth=0;
+    for(let i=0;i<position.length;i+=3){
+      p.fromArray(position,i).applyMatrix4(view);
+      maxXY=Math.max(maxXY,Math.abs(p.x),Math.abs(p.y));
+      maxDepth=Math.max(maxDepth,Math.abs(p.z));
+    }
+    assert.ok(maxXY<.989 && maxDepth<1,name+' outside the light frustum');
+  }
+  for(const [limit,coarse,cap] of [[4096,false,4096],[2048,true,2048],[8192,true,3072]]){
+    const {w,h}=solarCamera(sun,world,limit,coarse);
+    assert.ok(w===cap&&h<=cap);
+  }
+});
+test('Every shot of the sunlight film follows a continuous walkable path',()=>{
+  const cuts=new Set(sunCuts.map(t=>Math.round(t*30)));
+  let previous;
+  for(let i=0;i<sunDuration*30;i++){
+    const {p,look,fov}=sunPose(i/30),[x,y,z]=p;
+    const floor=floorAt(x,z,y-1.63);
+    assert.ok(validFooting(x,z,floor,world.colliders),String(i));
+    assert.ok(y>floor+.2 && y<floor+2.05 && fov>45 && fov<72);
+    if(!cuts.has(i))assert.ok(Math.hypot(...p.map((v,k)=>v-previous[k]))<.055);
+    assert.ok(Math.hypot(...look.map((v,k)=>v-p[k]))>1);
+    previous=p;
+  }
 });

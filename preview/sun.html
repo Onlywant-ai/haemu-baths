@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>해무 수영장 · 햇빛과 그림자 비교</title>
+  <style>
+    :root{color-scheme:dark;--light:#f9f2e5;--gold:#f1ce94;--mint:#96c9bf;--page:#0c1718}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--page);color:var(--light);font:15px/1.45 "Malgun Gothic","Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+    main{width:min(calc(100% - 80px),calc((100svh - 198px)*1.77778),2080px);min-width:min(704px,calc(100% - 44px));margin:0 auto}
+    header,#shots,footer,.brand,a{display:flex;align-items:center}
+    header,footer{justify-content:space-between}
+    header{min-height:78px;gap:20px}
+    .brand{gap:12px}
+    h1{margin:0;font-size:18px;letter-spacing:-.045em;font-weight:650}
+    h1 span{color:#9bb0aa;font-size:14px;font-weight:450;letter-spacing:-.027em;margin-left:14px;padding-left:14px;border-left:1px solid #385051}
+    svg{display:block;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+    .brand svg{width:39px;color:var(--gold)}
+    a{gap:8px;font-weight:550;text-decoration:none;color:var(--gold);font-size:14px}
+    a svg{width:17px}
+    #layers:not([hidden]){display:flex;gap:3px;flex-shrink:0;background:#071112;border:1px solid #2e4443;border-radius:9px;padding:3px}
+    #layers button{font-size:13px;padding:8px 13px;border-radius:6px;color:#c5d7d3;white-space:nowrap}
+    #layers button[aria-pressed=true]{background:#284443;color:#ffe0aa;font-weight:600}
+    #layers button:hover{color:white}
+    #layers button:focus-visible,#shots button:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+    button{font:inherit;letter-spacing:-.027em;background:none;color:inherit;padding:0;border:0;cursor:pointer}
+    a:hover,button:hover{color:white}
+    #photo{--line:44%;position:relative;overflow:hidden;margin:0;aspect-ratio:16/9;background:#04090a;border-radius:8px;isolation:isolate}
+    #photo img{pointer-events:none;user-select:none;position:absolute;inset:0;width:100%;height:100%;display:block}
+    #old{clip-path:inset(0 calc(100% - var(--line)) 0 0)}
+    .tag{position:absolute;top:18px;background:#0d1919ce;border:1px solid #dbe7c333;padding:6px 12px;font-size:13px;font-weight:600;border-radius:5px;pointer-events:none}
+    .prior{left:20px}.fresh{right:20px;color:#ffdb99}
+    .line{position:absolute;left:var(--line);top:0;bottom:0;pointer-events:none;display:grid;place-items:center;width:2px;background:#fff6de;box-shadow:0 0 6px #0008;transform:translateX(-50%)}
+    .line svg{position:absolute;width:40px;height:40px;border-radius:100%;padding:8px;color:#132a27;background:#fff4d6;box-shadow:0 3px 18px #0006;stroke-width:2}
+    #split{cursor:ew-resize;opacity:0;display:block;position:absolute;inset:0;width:100%;height:100%;margin:0;touch-action:pan-y;appearance:none;background:none}
+    #split::-webkit-slider-thumb{appearance:none;width:2px;height:100%}
+    #split::-moz-range-thumb{width:2px;height:100%}
+    #photo:has(#split:focus-visible){outline:3px solid var(--mint);outline-offset:3px}
+    #photo:fullscreen{margin:auto;max-width:100%;background:#000;aspect-ratio:auto}
+    #photo:fullscreen img{object-fit:contain}
+    #expand{position:absolute;right:18px;bottom:17px;padding:9px;background:#0c1313b3;border-radius:5px;color:#fff6dc}
+    #expand svg{width:19px}
+    #shots{justify-content:space-between;gap:16px;margin:10px 0 0;border-bottom:1px solid #9cb9b52e}
+    #shots button{display:flex;gap:8px;align-items:center;justify-content:center;color:#b6c7c2;padding:12px 0 14px;font-size:15px;flex:1;border-bottom:2px solid transparent;white-space:nowrap}
+    #shots button span{font:400 12px Bahnschrift,system-ui;color:#789490;letter-spacing:.01em}
+    #shots button[aria-pressed=true]{border-color:var(--gold);color:var(--gold);font-weight:700}
+    #shots button[aria-pressed=true] span{color:var(--gold)}
+    #shots button:hover{color:white;background:#a8cdbc0b}
+    footer{gap:20px;padding:14px 0 22px;color:#9aafac;font-size:13px}
+    footer p{color:#d5ded8;font-size:14px;margin:0}
+    #reset{color:#93afab}
+    #reset:hover{color:var(--gold)}
+    main{container-type:inline-size}
+    @container(max-width:1070px){
+      #shots{gap:6px}
+      #shots button{font-size:14px;gap:5px}
+    }
+    @container(max-width:896px){
+      #shots button span{display:none}
+    }
+    @container(max-width:755px){
+      #layers button{font-size:12px;padding-inline:10px}
+      header:has(#layers:not([hidden])) h1 span{display:block;border:0;font-size:12px;margin:0;padding:0}
+    }
+    @container(max-width:580px){
+      header:has(#layers:not([hidden])){display:grid;grid-template-columns:1fr auto;row-gap:9px;padding:13px 0 10px}
+      #layers:not([hidden]){grid-row:2;grid-column:1/3}
+      #layers button{flex:1;min-height:34px;padding:6px}
+    }
+    @media(max-width:850px){
+      main{width:calc(100% - 34px);min-width:0}
+      #shots{display:grid;grid-template-columns:repeat(3,1fr);gap:3px 8px}
+      #shots button{font-size:14px;gap:6px;padding:10px 0}
+      #shots button span{display:inline}
+      footer{align-items:flex-start;flex-wrap:wrap;gap:7px}
+      h1 span{display:block;border:0;font-size:12px;margin:0;padding:0}
+      .brand{gap:9px}.brand svg{width:30px}h1{font-size:16px}
+      a{font-size:13px}header{min-height:72px;gap:5px}
+      .tag{top:9px;font-size:11px;padding:4px 7px}
+      .prior{left:9px}.fresh{right:9px}
+      #expand{bottom:8px;right:8px;padding:7px}
+      #expand svg{width:15px}
+      .line svg{width:33px;height:33px;padding:6px}
+    }
+    @media(max-width:367px){
+      #shots button span{display:none}
+      #shots button{font-size:13px}
+    }
+    @media(max-aspect-ratio:3/4) and (max-width:740px){
+      main{width:calc(100% - 28px)}
+      #photo:not(:fullscreen){aspect-ratio:auto;height:clamp(245px,calc(100svh - 286px),123vw)}
+      main:has(#layers:not([hidden])) #photo:not(:fullscreen){height:clamp(220px,calc(100svh - 345px),118vw)}
+      #photo:not(:fullscreen) img{object-fit:cover;object-position:var(--focus,50%) 50%}
+      #photo[data-ready="0"]{--focus:57%}
+      #photo[data-ready="1"]{--focus:55%}
+      #photo[data-ready="2"]{--focus:47%}
+      #photo[data-ready="4"]{--focus:39%}
+      #photo[data-ready="5"]{--focus:67%}
+      footer{display:grid;gap:12px;text-align:center;justify-content:center}
+    }
+    @media(max-height:490px) and (orientation:landscape){
+      main{width:min(calc(100% - 34px),calc((100svh - 64px)*1.77778));min-width:0}
+      header{min-height:56px}
+      #shots{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 8px}
+      #shots button span{display:none}
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 52 40" aria-hidden="true"><path d="M1 23h50M7 18a19 19 0 0 1 38 0M14 18a12 12 0 0 1 24 0M21 18a5 5 0 0 1 10 0M2 30q6-5 12 0t12 0t12 0t12 0M2 37q6-5 12 0t12 0t12 0t12 0"/></svg>
+      <h1>해무 수영장<span>햇빛과 그림자 비교</span></h1>
+    </div>
+    <nav id="layers" aria-label="왼쪽에 표시할 화면" hidden>
+      <button data-layer="before" type="button">이전 조명</button>
+      <button data-layer="shadow" type="button">그림자와 유리</button>
+      <button data-layer="air" type="button">공기 속 빛</button>
+    </nav>
+    <a id="launch" href="../index.html?spot=6">수영장 열기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+  </header>
+  <figure id="photo">
+    <img id="now" alt=""><img id="old" alt="">
+    <div class="tag prior">개선 전</div><div class="tag fresh">개선 후</div>
+    <div class="line"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6-6 6 6 6m6-12 6 6-6 6"/></svg></div>
+    <input id="split" type="range" min="0" max="100" value="44" aria-label="개선 전 화면 비율">
+    <button id="expand" type="button" aria-label="전체 화면 전환" title="전체 화면 전환"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button>
+  </figure>
+  <nav id="shots" aria-label="비교할 위치"></nav>
+  <footer><p id="note" aria-live="polite"></p><button id="reset" title="경계선을 가운데로 옮기기">경계선을 밀어 비교하기　↔</button></footer>
+</main>
+<script id="dataset" type="application/json">{"signature":"[2560,1440,[\"aisle\",[6.08,1.655,8.122],[-1.311,0.395,-3.21],64,11.42,1],[\"under\",[6.3,1.627,11.85],[7.33,1.09,2.34],66,11.42,1],[\"entry\",[1.24,1.68,12.46],[-1.08,-0.69,0.4],61,11.42,1],[\"shade\",[3,-0.82,-7.35],[-2.77,-0.94,5.73],61,11.42,1],[\"mullion\",[9.243,4.398,7.87],[11.4,4.563,8.22],64,11.42,1],[\"grit\",[3.537,-0.771,4.874],[2.71,-1.549,3.05],57,11.42,1],[\"sun\",[-0.4,0.02,-10],[-9,1.84,-13.5],62,11.42,1],[\"vault\",[8.76,5.392,4.661],[3.91,4.327,-3.993],64,11.42,1],[\"tile\",[3.347,0.015,2.313],[5.25,-0.729,0.164],64,11.42,1]]","shots":[{"key":"aisle","name":"회랑","note":"수면에서 난간까지 이어지는 창틀 그림자와 햇빛","spot":5,"p":[6.08,1.655,8.122],"look":[-1.311,0.395,-3.21],"fov":64,"focus":46,"time":11.42},{"key":"under","name":"계단 아래","note":"기둥 뒤로 길어진 그림자와 통로를 가로지른 오후의 볕","spot":18,"p":[6.3,1.627,11.85],"look":[7.33,1.09,2.34],"fov":66,"focus":67,"time":11.42},{"key":"entry","name":"수조 입구","note":"어두운 계단과 창 사이로 비쳐 들어오는 빛줄기","spot":1,"p":[1.24,1.68,12.46],"look":[-1.08,-0.69,0.4],"fov":61,"focus":35,"time":11.42},{"key":"shade","name":"반사광","note":"오른쪽 그늘의 벽 타일과 바닥에 내려앉은 푸른 하늘빛","spot":20,"p":[3,-0.82,-7.35],"look":[-2.77,-0.94,5.73],"fov":61,"focus":60,"time":11.42},{"key":"mullion","name":"회벽","note":"벽까지의 거리에 따라 번지는 창살 그림자의 가장자리","spot":7,"p":[9.243,4.398,7.87],"look":[11.4,4.563,8.22],"fov":64,"focus":59,"time":11.42},{"key":"grit","name":"구명환","note":"나무와 창틀이 만든 그림자 사이로 드러나는 파편","spot":19,"p":[3.537,-0.771,4.874],"look":[2.71,-1.549,3.05],"fov":57,"focus":46,"time":11.42},{"key":"sun","name":"역광","note":"부분적으로 남은 유리와 창살 너머로 보이는 태양","spot":17,"p":[-0.4,0.02,-10],"look":[-9,1.84,-13.5],"fov":62,"focus":52,"time":11.42},{"key":"vault","name":"천창","note":"천창을 지나 2층을 비스듬히 가르는 빛과 기둥 뒤의 그늘","spot":2,"p":[8.76,5.392,4.661],"look":[3.91,4.327,-3.993],"fov":64,"focus":59,"time":11.42},{"key":"tile","name":"타일","note":"볕이 닿은 타일과 그림자 속 유약의 질감 차이","spot":6,"p":[3.347,0.015,2.313],"look":[5.25,-0.729,0.164],"fov":64,"focus":50,"time":11.42}],"before":["sun/before-1.webp?v=cee724951e7d","sun/before-2.webp?v=05f178435f36","sun/before-3.webp?v=83515fea950c","sun/before-4.webp?v=5543569ea80b","sun/before-5.webp?v=371b1508bc4d","sun/before-6.webp?v=373194109aa2","sun/before-7.webp?v=665e99498bb1","sun/before-8.webp?v=adbff743234a","sun/before-9.webp?v=61d0cb7f8a11"],"after":["sun/after-1.webp?v=056b1148d526","sun/after-2.webp?v=2259452b2eb5","sun/after-3.webp?v=04ba92d68762","sun/after-4.webp?v=c76335008eef","sun/after-5.webp?v=64ffd2db5977","sun/after-6.webp?v=68db18d49def","sun/after-7.webp?v=53e62fb310fd","sun/after-8.webp?v=1cb7069139f1","sun/after-9.webp?v=4f4aa2f2ac3d"],"shadow":["sun/shadow-1.webp?v=d22f9810bc46","sun/shadow-2.webp?v=e9845c1e1581","sun/shadow-3.webp?v=1c756fd7360a","sun/shadow-4.webp?v=dbce335cd1ef","sun/shadow-5.webp?v=97e96cbf42cf","sun/shadow-6.webp?v=42a77b731718","sun/shadow-7.webp?v=37771f3371db","sun/shadow-8.webp?v=ce2a104c42f6","sun/shadow-9.webp?v=eb0d15c121f4"],"air":["sun/air-1.webp?v=7600d4f46f15","sun/air-2.webp?v=79da32ac29fa","sun/air-3.webp?v=40e3b25c5f36","sun/air-4.webp?v=4f57eb3d7673","sun/air-5.webp?v=74c6012d44e1","sun/air-6.webp?v=98684382ba0b","sun/air-7.webp?v=843bfece908c","sun/air-8.webp?v=d6fb9fd4236a","sun/air-9.webp?v=27a2ff79d31f"]}</script>
+<script>
+  const $=id=>document.getElementById(id)
+  const data=JSON.parse($('dataset').textContent)
+  const {shots,after}=data
+  const lighting=Boolean(data.shadow&&data.air)
+  const names={before:lighting?'이전 조명':'개선 전',shadow:'그림자와 유리',air:'공기 속 빛'}
+  const stages={before:0,shadow:6,air:7}
+  const filters=Array.from($('layers').querySelectorAll('button'))
+  $('layers').hidden=!lighting
+  let current=-1,layer='before',ticket=0
+  filters.forEach(b=>b.onclick=()=>select(current,b.dataset.layer))
+  const buttons=shots.map(({name},index)=>{
+    const b=document.createElement('button')
+    b.innerHTML='<span>'+String(index+1).padStart(2,'0')+'</span>'+name
+    b.onclick=()=>select(index)
+    $('shots').append(b)
+    return b
+  })
+  function position(value){
+    $('split').value=value
+    $('photo').style.setProperty('--line',value+'%')
+    document.querySelector('.prior').hidden=value<16
+    document.querySelector('.fresh').hidden=value>84
+    document.querySelector('.line').style.visibility=value==0||value==100?'hidden':'visible'
+    $('split').setAttribute('aria-valuetext',names[layer]+' '+value+'%, 개선 후 '+(100-value)+'%')
+  }
+  async function select(index,key=layer){
+    if(index===current&&layer===key&&$('photo').dataset.ready!==undefined)return
+    const id=++ticket
+    current=index
+    layer=key
+    const {name,note,spot,focus,wetness}=shots[index]
+    delete $('photo').dataset.ready
+    $('photo').setAttribute('aria-busy','true')
+    buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
+    filters.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.layer===key)))
+    const frames=await Promise.all([data[key][index],after[index]].map(async src=>{
+      const img=new Image()
+      img.src=src
+      await img.decode()
+      return img
+    })).catch(()=>null)
+    if(id!==ticket)return
+    $('photo').removeAttribute('aria-busy')
+    if(!frames){
+      $('note').textContent='사진을 불러오지 못했습니다. 위치를 다시 눌러 주세요.'
+      return
+    }
+    if(focus)$('photo').style.setProperty('--focus',focus+'%')
+    frames.forEach((img,i)=>{
+      img.id=i?'now':'old'
+      img.alt=name+' · '+(i?'개선 후':names[key])
+      $(img.id).replaceWith(img)
+    })
+    document.querySelector('.prior').textContent=names[key]
+    $('split').setAttribute('aria-label',names[key]+' 화면 비율')
+    position(+$('split').value)
+    $('note').textContent=key==='shadow'?'밝은 곳은 볕이 닿는 면입니다. 유리를 통과하면 빛이 약해지고 색이 달라집니다.':
+      key==='air'?'공기 중에서 카메라 쪽으로 흩어진 햇빛만 따로 밝게 표시했습니다.':note
+    const stage=stages[key]
+    $('launch').setAttribute('href','../index.html?spot='+spot+(wetness===0?'&dry=1':'')+(stage?'&stage='+stage:''))
+    $('photo').dataset.ready=index
+    $('photo').dataset.layer=key
+    if(location.protocol.startsWith('http')){
+      const url=new URL(location.href)
+      url.hash=''
+      url.searchParams.set('view',index+1)
+      if(key==='before')url.searchParams.delete('layer')
+      else url.searchParams.set('layer',key)
+      history.replaceState(null,'',url)
+    }
+  }
+  $('split').oninput=e=>position(+e.target.value)
+  $('reset').onclick=()=>position(50)
+  $('split').ondblclick=()=>position(50)
+  if(!document.fullscreenEnabled)$('expand').hidden=true
+  $('expand').onclick=async()=>{
+    if(document.fullscreenElement)await document.exitFullscreen()
+    else await $('photo').requestFullscreen()
+  }
+  addEventListener('keydown',e=>{
+    if(e.altKey||e.metaKey||e.ctrlKey)return
+    if(/^[1-9]$/.test(e.key)&&+e.key<=shots.length)select(+e.key-1)
+  })
+  position(matchMedia('(max-aspect-ratio:3/4)').matches?44:36)
+  function fromUrl(){
+    const n=Number(location.hash.slice(1)||new URLSearchParams(location.search).get('view'))
+    const selected=new URLSearchParams(location.search).get('layer')
+    const key=lighting&&(selected==='air'||selected==='shadow')?selected:'before'
+    select(Number.isInteger(n)&&n>0&&n<=shots.length?n-1:0,key)
+  }
+  addEventListener('hashchange',fromUrl)
+  fromUrl()
+</script>
+</body>
+</html>

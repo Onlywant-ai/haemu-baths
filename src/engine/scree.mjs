@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { withDaylight } from './daylight.mjs';
 import chipVertex from '../shaders/grit.vert.glsl';
 import chipFragment from '../shaders/grit.frag.glsl';
 import depth from '../shaders/shadow.frag.glsl';
@@ -36,7 +37,7 @@ export function granularLayers(scatter,u){
   group.name='tile fragments and sand';
   const shapes=[0,1,2].map(piece);
   const settings={glslVersion:T.GLSL3,uniforms:u,vertexShader:chipVertex,side:T.DoubleSide};
-  const visible=new T.RawShaderMaterial({...settings,fragmentShader:chipFragment});
+  const visible=new T.RawShaderMaterial({...settings,fragmentShader:withDaylight(chipFragment)});
   const caster=new T.RawShaderMaterial({...settings,fragmentShader:depth});
   for(const item of scatter.bins.values()){
     const {mode,points,minX,maxX,minZ,maxZ,y}=item;

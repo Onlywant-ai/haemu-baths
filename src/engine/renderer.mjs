@@ -6,6 +6,9 @@ import { contactAt } from '../scene/paving.mjs';
 import { scatter } from '../scene/scree.mjs';
 import { granularLayers } from './scree.mjs';
 import { loadTextures } from './textures.mjs';
+import { solarCamera } from './solar.mjs';
+import { SKY_COLOR } from '../scene/daylight.mjs';
+import { withDaylight } from './daylight.mjs';
 import { captures,captureRooms } from './probes.mjs';
 import surfaceVert from '../shaders/surface.vert.glsl';
 import surfaceTemplate from '../shaders/surface.frag.glsl';
@@ -31,7 +34,7 @@ import dropsFrag from '../shaders/drops.frag.glsl';
 import sprayVert from '../shaders/spray.vert.glsl';
 import sprayFrag from '../shaders/spray.frag.glsl';
 const sheetFrag=sheetSource.replace('/* MIRROR */',()=>mirror);
-const surfaceFrag=surfaceTemplate
+const surfaceFrag=withDaylight(surfaceTemplate)
   .replace('/* MIRROR */',()=>mirror)
   .replace('/* PAVING */',()=>paving)
   .replace('/* MARKS */',()=>marks)
@@ -73,7 +76,7 @@ function airborne(u){
   }
   geometry.setAttribute('position',new T.BufferAttribute(points,3));
   geometry.setAttribute('seed',new T.BufferAttribute(seed,1));
-  const dust=new T.Points(geometry,shader(dustVert,dustFrag,u,glimmer));
+  const dust=new T.Points(geometry,shader(withDaylight(dustVert),dustFrag,u,glimmer));
   dust.renderOrder=4;
   return dust;
 }
@@ -141,15 +144,14 @@ export async function createEngine(canvas,world) {
   const camera=new T.PerspectiveCamera(64,1,.055,160);
   camera.rotation.order='YXZ';
   const mirrorCam=camera.clone();
-  const light=new T.OrthographicCamera(-22,22,17,-17,.1,89);
   const sun=vec(...SUN).normalize();
-  const center=vec(2,3,0);
-  light.position.copy(center).addScaledVector(sun,43);
-  light.lookAt(center);
-  light.updateMatrixWorld();
-  const shadowSize=Math.min(matchMedia('(pointer:coarse)').matches?2048:4096,renderer.capabilities.maxTextureSize);
-  const shadows=new T.WebGLRenderTarget(shadowSize,shadowSize,{format:T.RedFormat});
-  shadows.depthTexture=depthTexture(shadowSize,shadowSize);
+  const gl=renderer.getContext();
+  const limit=Math.min(renderer.capabilities.maxTextureSize,gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),
+    ...gl.getParameter(gl.MAX_VIEWPORT_DIMS));
+  const solar=solarCamera(sun,world,limit,coarse);
+  const {camera:light,w,h}=solar;
+  const shadows=new T.WebGLRenderTarget(w,h,{format:T.RedFormat,generateMipmaps:false});
+  shadows.depthTexture=depthTexture(w,h);
   const torchCam=new T.PerspectiveCamera(76,1,.048,19);
   const torchShadow=new T.WebGLRenderTarget(1024,1024,{format:T.RedFormat});
   torchShadow.depthTexture=depthTexture(1024,1024);
@@ -164,18 +166,20 @@ export async function createEngine(canvas,world) {
   let meterA=hdrTarget(1,1,false,false),meterB=hdrTarget(1,1,false,false),lastTime=0;
   for(const rt of [history,resolved])rt.texture.minFilter=rt.texture.magFilter=T.LinearFilter;
   const values={
-    ...textures,eye:vec(),sun,sunlight:vec(...SUN_COLOR),lightVP:setVP(matrix(),light),invVP:matrix(),clipPlane:-200.,
-    sunDisk:new T.Vector4(-1,-1,0,0),optics:true,wallRelief:false,
+    ...textures,eye:vec(),sun,sunlight:vec(...SUN_COLOR),skylight:vec(...SKY_COLOR),lightVP:setVP(matrix(),light),invVP:matrix(),clipPlane:-200.,
+    sunDisk:new T.Vector2(-1,-1),optics:true,wallRelief:false,
     rasterVP:matrix(),dryImage:main.texture,levelY:waterline(1),fineWater:true,emitters:[],emitterGround:[],
     basinVP:matrix(),deckVP:matrix(),basinMirror:null,deckMirror:null,shadowMap:shadows.depthTexture,
-    shadowPixel:1/shadowSize,wetness:1,useGI:true,useMirror:true,torchOn:false,
+    solarRight:solar.axisX,solarUp:solar.axisY,solarScale:solar.footprint,pane:solar.pane,
+    shadowQuality:coarse?0:1,wetness:1,useGI:true,useMirror:true,torchOn:false,
     torchPos:vec(),torchDir:vec(),torchBounce:vec(),time:0,
     torchMap:torchShadow.depthTexture,torchVP:matrix(),bounceTint:vec(),
     stepsInWater:Array.from({length:6},()=>new T.Vector4(0,0,0,-100)),
+    depthFactors:new T.Vector2(camera.near*camera.far/(camera.far-camera.near),camera.far/(camera.far-camera.near)),
     resolution:new T.Vector2(),image:combined.texture,zBuffer:main.depthTexture,fog:volume.texture,
     exposure:.89,bloom:.58,fade:1,steps:48,shafts:true,occlusion:true,jitter:.5,
     cut:true,seconds:0,priorMeter:null,meter:null,divider:-1,passWidth:1,stage:0,
-    grade:grade.texture,history:null,resolved:null,previousVP:matrix(),stableInverse:matrix(),fresh:true,probesReady:false
+    grade:grade.texture,history:null,resolved:null,steadyFrames:0,previousVP:matrix(),stableInverse:matrix(),fresh:true,probesReady:false
   };
   for(const [name,point] of Object.entries(captures)){
     values[name]=null;
@@ -212,8 +216,8 @@ export async function createEngine(canvas,world) {
   scene.add(sky);
   const rooms=captureRooms(renderer,scene,u,matchMedia('(pointer:coarse)').matches?96:256);
   const puddles=screen(sheetFrag,u);
-  const atmosphere=screen(atmosphereFrag,u);
-  const meter=screen(meterFrag,u);
+  const atmosphere=screen(withDaylight(atmosphereFrag),u);
+  const meter=screen(withDaylight(meterFrag),u);
   const finish=screen(finishFrag,u);
   const temporal=screen(resolveFrag,u);
   const lens=screen(lensFrag,u);
@@ -234,7 +238,8 @@ export async function createEngine(canvas,world) {
     volume.setSize(Math.ceil(W/(level<2?3:2)),Math.ceil(H/(level<2?3:2)));
     for(const rt of [grade,history,resolved])rt.setSize(level===0?1:W,level===0?1:H);
     frame=0;
-    u.steps.value=[20,36,52,76][level];
+    u.steps.value=[24,40,56,88][level];
+    u.shadowQuality.value=level;
     u.wallRelief.value=level>=2;
     u.fineWater.value=level>=2;
     u.resolution.value.set(W,H);
@@ -383,25 +388,27 @@ export async function createEngine(canvas,world) {
     u.basinMirror.value=pool.texture;
     u.deckMirror.value=deck.texture;
     dust.visible=u.shafts.value && !u.stage.value;
-    const flags=[u.useGI.value,u.useMirror.value,u.torchOn.value,u.shafts.value,u.wetness.value,u.divider.value>=0,u.stage.value,u.optics.value].join(',');
+    const flags=[u.useGI.value,u.useMirror.value,u.torchOn.value,u.shafts.value,u.wetness.value,u.divider.value>=0,u.stage.value,u.optics.value,u.exposure.value,u.bloom.value].join(',');
     const cut=frame===0||previousEye.distanceTo(camera.position)>.85||previousDir.dot(dir)<.93;
     const reset=cut||flags!==previousFlags;
     u.cut.value=cut;
     u.seconds.value=Math.max(0,Math.min(.102,t-lastTime));
     lastTime=t;
     u.fresh.value=reset;
+    // A static camera can integrate a longer sequence of soft shadow samples.
+    // Leave the moving camera and animated puddles on their shorter history.
+    const still=!reset&&u.divider.value<0&&previousEye.distanceToSquared(camera.position)<1e-10&&previousDir.distanceToSquared(dir)<1e-12;
+    u.steadyFrames.value=still?Math.min(28,u.steadyFrames.value+1):0;
     if(reset)frame=0;
     previousFlags=flags;
     previousEye.copy(camera.position);
     previousDir.copy(dir);
     setVP(stableVP,camera);
     u.stableInverse.value.copy(stableVP).invert();
-    // Direction at infinity. Carry the angular radius of the sun into screen UV space.
+    // Keep the lens flare anchored to the stable direction at infinity.
     sunClip.set(sun.x,sun.y,sun.z,0).applyMatrix4(stableVP);
-    if(sunClip.w>.05){
-      const r=.00465*.5*camera.projectionMatrix.elements[5]/sunClip.w;
-      u.sunDisk.value.set(.5+sunClip.x*.5/sunClip.w,.5+sunClip.y*.5/sunClip.w,r/camera.aspect,r);
-    }else u.sunDisk.value.set(-1,-1,0,0);
+    if(sunClip.w>.05)u.sunDisk.value.set(.5+sunClip.x*.5/sunClip.w,.5+sunClip.y*.5/sunClip.w);
+    else u.sunDisk.value.set(-1,-1);
     const sub=(frame%16)+1;
     if(quality>0) {
       camera.projectionMatrix.elements[8]=2*halton(sub,2)/main.width;

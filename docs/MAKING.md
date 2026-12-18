@@ -66,21 +66,33 @@
 
 [바닥·물·벽화 9곳 비교](https://onlywant-ai.github.io/haemu-baths/preview/floors.html) · [18초 근접 촬영](https://onlywant-ai.github.io/haemu-baths/preview/floors-18s.mp4)
 
+## 15　햇빛이 얼마나 멀리 왔을까
+
+[![같은 시점에서 햇빛과 그림자 비교](../preview/sun-comparison.jpg)](https://onlywant-ai.github.io/haemu-baths/preview/sun.html)
+
+계단 밑으로 들어가면 그림자 두 개가 겹친다. 발치의 난간은 바닥에 검고 가는 선을 남긴다. 건너편 창살이 드리운 그림자는 같은 타일 위에서 흐릿해진다. 그림자를 드리운 물체와 빛이 닿는 표면 사이의 거리를 재고, 그 거리에 따라 태양 원반이 보이는 면적을 추정했다.
+
+해의 고도를 17.7도로 낮춘 뒤 창밖 나무와 남은 유리의 색을 간접광 계산에도 넣었다. 창 아래 타일에는 푸른 하늘빛이, 햇빛을 받은 바닥 근처에는 따뜻한 반사광이 남는다. [계단 아래](https://onlywant-ai.github.io/haemu-baths/?spot=18)에서 `G`를 눌러 그늘의 변화를 보거나 [회랑의 그림자만](https://onlywant-ai.github.io/haemu-baths/?spot=5&stage=6) 따로 볼 수 있다.
+
+[햇빛과 그림자 9곳 비교](https://onlywant-ai.github.io/haemu-baths/preview/sun.html) · [20초 영상](https://onlywant-ai.github.io/haemu-baths/preview/sun-20s.mp4) · [그림자 폭과 빛샘을 확인한 방법](LIGHTING.md)
+
 ## 저장본과 재현 방법
 
-개발 중 보관한 세 프로젝트를 다시 풀어 각 버전의 소스와 재질, 계산한 조명 파일을 순서대로 기록했다. 태그가 가리키는 커밋의 날짜는 이 기록을 정리한 날이다. 첫 세 버전은 보관한 HTML과 재빌드한 HTML의 SHA-256이 일치하는지 확인했다. 소스 태그에서는 실행 파일과 동영상을 생략하고 미리보기 사진 크기를 줄였다.
+개발 중 보관한 세 프로젝트를 다시 풀어 각 버전의 소스와 재질, 계산한 조명 파일을 순서대로 기록했다. 태그가 가리키는 커밋의 날짜는 이 기록을 정리한 날이다. 첫 세 버전은 보관한 HTML과 재빌드한 HTML의 SHA-256이 일치하는지 확인했다. 첫 세 태그에는 소스와 축소한 미리보기를 담았다. 네 번째 태그에는 조명을 고친 뒤 공개한 웹 실행본과 영상도 들어 있다.
 
 | 저장본 | 내용 | 조명을 계산한 지점 | 큰 면의 지점당 경로 수 |
 | --- | --- | ---: | ---: |
 | [stage-hall](https://github.com/onlywant-ai/haemu-baths/tree/stage-hall) | 공간, 카메라, 간접광, 첫 번째 물 | 798,306 | 1,024 |
 | [stage-walls](https://github.com/onlywant-ai/haemu-baths/tree/stage-walls) | 입체 벽 타일과 회벽 | 1,470,588 | 1,024 |
 | [stage-floors](https://github.com/onlywant-ai/haemu-baths/tree/stage-floors) | 바닥, 파문, 모자이크와 안내문 | 1,798,415 | 1,280 |
+| [stage-sun](https://github.com/onlywant-ai/haemu-baths/tree/stage-sun) | 창과 수목, 거리별 그림자와 간접광 방향 | 1,798,415 | 2,048 |
 
-각 태그를 별도의 폴더에 받아 `npm ci`, `npm run build`를 실행하거나 [첫 릴리스](https://github.com/onlywant-ai/haemu-baths/releases/tag/v1.0.0)에서 단계별 HTML을 받는다. 아래 명령은 현재 소스 폴더에서 실행한다. 준비물은 Node.js 22 이상, 하드웨어 가속을 켠 Chrome, FFmpeg다.
+각 태그를 별도의 폴더에 받아 `npm ci`, `npm run build`를 실행하거나 [첫 릴리스](https://github.com/onlywant-ai/haemu-baths/releases/tag/v1.0.0)에서 초기 세 버전의 HTML을 받는다. 네 번째 실행본은 여기서 직접 빌드한다. 아래 명령은 현재 소스 폴더에서 실행한다. 준비물은 Node.js 22 이상, 하드웨어 가속을 켠 Chrome, FFmpeg다.
 
 ```sh
 npm ci
-npm run making -- Haemu-Hall.html Haemu-Walls.html Haemu-Floors.html
+npm run build
+npm run making -- Haemu-Hall.html Haemu-Walls.html Haemu-Floors.html index.html
 npm run process-film
 ```
 

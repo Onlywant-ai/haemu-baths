@@ -7,7 +7,7 @@ import {pathToFileURL} from 'node:url';
 mkdirSync('preview',{recursive:true});
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',headless:true,
   args:['--enable-gpu','--ignore-gpu-blocklist','--use-angle=d3d11']});
-const url=pathToFileURL(resolve('index.html')).href;
+const url=pathToFileURL(resolve(process.env.HAEMU_FILE||'index.html')).href;
 try{
   const page=await browser.newPage({viewport:{width:1600,height:900}});
   const errors=[];
@@ -19,8 +19,8 @@ try{
     const {engine,tour}=window.study;
     engine.resize(1600,900,3,.8);
     const sheet=document.createElement('canvas');
-    const gap=16,pad=28,w=800,h=450,label=60;
-    sheet.width=3*w+2*gap+2*pad;
+    const gap=16,pad=28,w=704,h=396,label=60;
+    sheet.width=4*w+3*gap+2*pad;
     sheet.height=2*(h+label)+gap+pad;
     const ctx=sheet.getContext('2d',{alpha:false});
     ctx.fillStyle='#101918';
@@ -29,12 +29,13 @@ try{
     ctx.imageSmoothingEnabled=true;
     ctx.imageSmoothingQuality='high';
     const names=document.getElementById('stage').options;
-    for(let i=0;i<6;i++){
-      const x=pad+(w+gap)*(i%3),y=(h+label+gap)*Math.floor(i/3);
-      const stage=(i+1)%6;
+    const order=[1,2,3,4,5,6,7,0];
+    for(let i=0;i<order.length;i++){
+      const x=pad+(w+gap)*(i%4),y=(h+label+gap)*Math.floor(i/4);
+      const stage=order[i];
       ctx.fillStyle='#ebb97c';
       ctx.font='600 20px Bahnschrift, sans-serif';
-      ctx.fillText('0'+(i+1),x,y+40);
+      ctx.fillText('0'+stage,x,y+40);
       ctx.fillStyle='#fff7eb';
       ctx.font='600 24px "Malgun Gothic",sans-serif';
       ctx.fillText(names[stage].textContent,x+44,y+40);

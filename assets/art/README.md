@@ -4,6 +4,8 @@
 
 한국어 안내물 네 종류는 [notices.mjs](../../src/scene/notices.mjs)에서 한글과 도형을 직접 조판했습니다. 실제 시설의 공지나 방침을 옮긴 내용은 없으며 해무시와 수영장은 가상의 장소입니다.
 
+공개한 원화의 SHA-256은 `4edb52d0f59994122e7fc531fd9469e24ffde288a21608ee028cca9d03c5354d`입니다. `npm run verify-assets`로 대조할 수 있습니다.
+
 ## 원화 생성에 사용한 프롬프트
 
 ```text

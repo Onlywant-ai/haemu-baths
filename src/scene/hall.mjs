@@ -1,6 +1,7 @@
 import { M, POOL, UPSTAIRS, WINDOWS, SUPPORTS, mat, tint } from './palette.mjs';
 import { add, mix, mul, arc, pi, tau, randomSource } from './mesh.mjs';
 import { tileBox } from './tiles.mjs';
+import { GLASS_X } from './daylight.mjs';
 
 export function basin(w) {
   const {end:z,wall:x,bottom:y,steps,tread,halfStair:s}=POOL;
@@ -55,7 +56,7 @@ export function basin(w) {
 
 function archedWindow(w,z,index) {
   const x=-8.5, r=1.68, cy=5.57, sill=1.12, high=8.22;
-  const frameX=x-.215;
+  const frameX=GLASS_X;
   const pos=(u,v,X=frameX)=>[X,v,z+u];
   const point=(t,R=r,X=frameX)=>pos(R*Math.cos(t),cy+R*Math.sin(t),X);
   const N=24;

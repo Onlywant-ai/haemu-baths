@@ -9,7 +9,8 @@ for(const set of ['walls','floors','sun']){
   const html=readFileSync(src,'utf8').replace(/(<script id="dataset" type="application\/json">)([\s\S]+?)(<\/script>)/,
     (_,open,json,close)=>{
       const data=JSON.parse(json);
-      for(const series of ['before','after']){
+      for(const series of ['before','after','shadow','air']){
+        if(!data[series])continue;
         data[series]=data[series].map((uri,i)=>{
           if(!uri.startsWith('data:'))uri='data:image/webp;base64,'+readFileSync('preview/'+uri.split('?')[0]).toString('base64');
           const path=set+'/'+series+'-'+(i+1)+'.webp';

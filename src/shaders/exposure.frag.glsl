@@ -3,7 +3,11 @@ precision highp float;
 in vec2 uv;
 out vec4 frag;
 uniform sampler2D image,priorMeter,zBuffer;
-uniform vec4 sunDisk;
+uniform vec2 sunDisk;
+uniform vec3 eye,sun,solarRight,solarUp;
+uniform mat4 rasterVP;
+uniform highp sampler2DArray scans;
+/* DAYLIGHT */
 uniform bool cut,useGI,optics;
 uniform int stage;
 uniform float seconds,divider;
@@ -11,16 +15,24 @@ uniform vec2 resolution;
 // One visibility estimate per frame. Foreground masonry, trees and window bars
 // eclipse the solar disk, even though the sky itself is drawn without depth.
 float solarVisibility(){
-  if(!optics||any(greaterThan(abs(sunDisk.xy-.5),vec2(.51))))return 0.;
+  if(!optics||any(greaterThan(abs(sunDisk-.5),vec2(.52))))return 0.;
+  // Project a disk in the tangent plane, including this frame's subpixel shift.
+  // Weight each ray through its own fragment of glass and the solar limb.
   vec2 ray=vec2(-.431,.902);
-  float coverage=0.;
-  for(int i=0;i<24;i++){
-    vec2 p=sunDisk.xy+ray*sunDisk.zw*sqrt((float(i)+.5)/24.);
-    ray=mat2(-.7374,.6755,-.6755,-.7374)*ray;
-    if(all(lessThan(abs(p-.5),vec2(.5))))
-      coverage+=step(.999998,textureLod(zBuffer,p,0.).r);
+  float coverage=0.,total=0.;
+  const int n=64;
+  for(int i=0;i<n;i++){
+    float r2=(float(i)+.5)/float(n);
+    vec3 dir=sun+(solarRight*ray.x+solarUp*ray.y)*(solarScale.w*sqrt(r2));
+    vec4 clip=rasterVP*vec4(dir,0.);
+    vec2 p=.5+.5*clip.xy/clip.w;
+    float w=.4+.6*sqrt(1.-r2);
+    total+=w;
+    if(all(lessThan(abs(p-.5),vec2(.5)))&&textureLod(zBuffer,p,0.).r>=.999998)
+      coverage+=w*paneRay(eye,dir,0.).a;
+    ray=mat2(-.7373689,.6754903,-.6754903,-.7373689)*ray;
   }
-  return coverage/24.;
+  return coverage/total;
 }
 void main(){
   float lod=max(1.,log2(min(resolution.x,resolution.y)/7.));
@@ -42,6 +54,6 @@ void main(){
   // Lock metering for the GI comparison. Direct sun should stay the same.
   float gain=cut?next:mix(prev,next,useGI && divider<0.?alpha:0.);
   float visible=solarVisibility();
-  float disk=cut||seconds<.0001?visible:mix(history.b,visible,1.-exp(-seconds*68.));
+  float disk=!optics||cut||seconds<.0001?visible:mix(history.b,visible,1.-exp(-seconds*68.));
   frag=vec4(gain,mean,disk,1.);
 }

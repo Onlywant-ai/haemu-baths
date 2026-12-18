@@ -1,23 +1,29 @@
 precision highp float;
 precision highp sampler2DArray;
-in vec3 vPlace;
+in vec3 vPlace,vLocal;
 flat in vec3 vTint;
 flat in vec4 datum;
 in float vHeight;
-uniform vec3 eye,sun,sunlight,torchPos,torchDir,torchBounce,bounceTint;
+uniform vec3 eye,sun,sunlight,skylight,torchPos,torchDir,torchBounce,bounceTint;
 uniform mat4 lightVP,torchVP;
-uniform sampler2D shadowMap,irradiance,torchMap;
-uniform sampler2DArray floorMap;
-uniform float clipPlane,wetness,levelY,passWidth,shadowPixel,divider;
+uniform sampler2D shadowMap,torchMap;
+uniform sampler2DArray floorMap,irradiance;
+uniform float clipPlane,wetness,levelY,passWidth,divider;
 uniform vec2 atlasSize;
 uniform int stage;
 uniform bool useGI,torchOn;
 out vec4 frag;
+uniform sampler2DArray scans;
+/* DAYLIGHT */
+/* SOLAR SHADOW */
 void main(){
+  // Work in the shard's local frame to retain precision on millimetre chips.
+  vec3 dp=cross(dFdx(vLocal),dFdy(vLocal));
   if(vPlace.y<=clipPlane+.000073)discard;
   vec3 V=normalize(eye-vPlace);
-  vec3 N=normalize(cross(dFdx(vPlace),dFdy(vPlace)));
+  vec3 N=dot(dp,dp)>1.e-23?normalize(dp):vec3(0.,1.,0.);
   if(dot(N,V)<0.)N=-N;
+  vec3 geometric=N;
   vec3 col=vTint;
   bool ceramic=datum.w>1.5;
   float lip=smoothstep(.416,.852,vHeight);
@@ -36,28 +42,28 @@ void main(){
   float mm=vPlace.y>2.?-43.:(levelY-(vPlace.y+(vPlace.y<-.88?1.62:0.)))*1000.;
   float wet=smoothstep(-4.6,.931,mm)*smoothstep(0.,.098,wetness);
   col*=mix(.734,1.,vHeight)*(1.-.256*wet);
-  vec4 light=texture(irradiance,datum.xy/atlasSize);
+  vec4 light=texture(irradiance,vec3(datum.xy/atlasSize,0.));
+  vec4 field=texture(irradiance,vec3(datum.xy/atlasSize,1.));
   light*=light;
-  vec3 sky=light.a*vec3(.67,.82,1.05);
+  vec3 sky=light.a*skylight;
   float at=gl_FragCoord.x/max(1.,passWidth);
   if(clipPlane> -10.)at=1.-at;
   bool bounced=divider<0.?useGI:at>=divider;
-  vec3 gi=(bounced?4.*light.rgb:sky)+vec3(.009,.014,.023);
+  vec3 gradient=(field.xyz*255.-128.)/64.;
+  float gain=clamp(1.+.55*dot(N.xz,gradient.xz),.47,1.46);
+  vec3 gi=(bounced?4.*light.rgb*gain:sky)+vec3(.009,.014,.023)*(1.-.75*field.a*field.a);
   gi*=vec3(1.163,1.344,1.518);
-  vec3 shadow=(lightVP*vec4(vPlace+.0038*N,1.)).xyz*.5+.5;
-  float vis=0.;
-  for(int k=0;k<4;k++){
-    vec2 d=vec2(float(k%2),float(k/2))-.5;
-    vis+=step(shadow.z-.000072,textureLod(shadowMap,shadow.xy+d*shadowPixel*1.55,0.).r);
-  }
-  vis*=.25;
+  float vis=visibility(vPlace,geometric,true);
+  vec3 pass=vis>0.?panePass(vPlace).rgb:vec3(1.);
+  vec3 directSun=sunlight*pass;
   float nl=max(0.,dot(sun,N));
   if(stage!=0){
     vec3 outColor=col;
     if(stage==2)outColor=.5+.5*N;
-    if(stage==3)outColor=vec3(nl*vis);
+    if(stage==3)outColor=pass*(nl*vis);
     if(stage==4){vec3 fill=max(4.*light.rgb-sky,vec3(0.));outColor=sqrt(fill/(.24+fill));}
     if(stage==5)outColor=vec3(.23,.59,0.)*wet;
+    if(stage==6)outColor=pass*vis*step(.0,dot(geometric,sun));
     frag=vec4(outColor,1.);
     return;
   }
@@ -65,7 +71,7 @@ void main(){
   if(ceramic||wet>.25){
     float power=mix(23.,136.,wet);
     float gloss=pow(max(0.,dot(N,normalize(V+sun))),power)*nl;
-    shine=sunlight*(.097+.125*wet)*gloss*vis;
+    shine=directSun*(.097+.125*wet)*gloss*vis;
   }
   if(torchOn){
     vec3 r=torchPos-vPlace;
@@ -77,7 +83,7 @@ void main(){
     gi+=vec3(1.,.92,.733)*26.*beam*dim*max(0.,dot(normalize(r),N))/(1.+dot(r,r));
   }
   vec3 lit=pow(clamp(col,vec3(.002),vec3(1.)),vec3(2.2));
-  lit=lit*(gi*(.735+.265*N.y)+sunlight*vis*nl*.538)+shine;
+  lit=lit*(gi*(.735+.265*N.y)+directSun*vis*nl*.538)+shine;
   float distanceToEye=distance(eye,vPlace);
   if(clipPlane> -10.)lit=mix(lit,vec3(.094,.107,.126),1.-exp(-.015*distanceToEye));
   float tag=wetness>.0&&mm>-.32?-1.-mm:1.;

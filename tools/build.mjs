@@ -34,11 +34,21 @@ if(web){
   const cover=JSON.parse(get('study/cover.json'));
   page=page.replace('</head>',`<meta property="og:title" content="해무 수영장 · HAEMU">
   <meta property="og:description" content="오후의 실내 수영장을 직접 걸어 보는 WebGL 2 조명 연구">
-  <meta property="og:image" content="https://onlywant-ai.github.io/haemu-baths/preview/entrance.jpg">
+  <meta property="og:image" content="https://onlywant-ai.github.io/haemu-baths/preview/afternoon.jpg">
   <style>
     #loading{background:linear-gradient(#101c1dde,#101917f5),url("${url(cover.path)}") center/cover}
+    #process{pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:9px;left:clamp(26px,3.5vw,72px);top:max(26px,4.1vh,env(safe-area-inset-top));width:auto;padding:0 17px;border-radius:24px;font-size:14px;text-decoration:none;color:var(--paper)}
+    #process svg{width:18px;height:18px}
+    #process:focus-visible{outline:2px solid #ffdc97;outline-offset:4px}
+    @media(max-width:700px){#process{left:20px;top:max(19px,env(safe-area-inset-top));padding:0 14px;font-size:13px}}
+    @media(max-width:437px){#process span{display:none}#process{width:40px;padding:0}}
+    @media(max-width:363px){#compare span{display:none}#compare{width:40px;padding:0}}
+    @media(max-height:530px) and (orientation:landscape){#process{height:37px;top:max(15px,env(safe-area-inset-top))}}
     #loading a{color:#c7d0c7;text-decoration:underline;text-underline-offset:4px;font-size:13px;padding:8px}
-  </style></head>`).replace('<div class="loadline"></div>',`<div class="loadline"></div>
+  </style></head>`).replace('<nav id="tools"',`<a id="process" class="front round" href="./study/index.html" aria-label="제작 과정" title="제작 과정">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1Zm0 0v14"/></svg><span>제작 과정</span>
+  </a>
+  <nav id="tools"`).replace('<div class="loadline"></div>',`<div class="loadline"></div>
   <div><a href="./study/index.html">제작 과정</a> <a href="./preview/haemu-32s.mp4">32초 영상</a></div>`);
 }
 writeFileSync(output,page+'\n<!--\n'+notices+'\n-->\n');

@@ -1,20 +1,30 @@
 import * as T from 'three';
 import media from 'virtual:media';
+import { PANE_RES,paneSheet } from '../scene/daylight.mjs';
 import { randomSource } from '../scene/mesh.mjs';
 import { createArtwork } from '../scene/art.mjs';
 import { wallPaint } from '../scene/wall-marks.mjs';
 
 const online=media.light.startsWith('./assets/');
+const total=media.images.length+media.walls.flat().length+media.floors.flat().length+2;
 let completed=0;
+function advance(){
+  if(!online)return;
+  const status=document.getElementById('status');
+  completed++;
+  if(status)status.textContent=completed===total?'그림자와 반사를 준비하는 중':
+    '빛과 재질을 불러오는 중 · '+completed+' / '+total;
+}
 async function download(src){
   const res=await fetch(src);
   if(!res.ok)throw Error('재질과 조명을 불러올 수 없습니다. 연결을 확인한 뒤 새로고침하세요.');
   const blob=await res.blob();
-  if(online){
-    const status=document.getElementById('status');
-    if(status)status.textContent=++completed===19?'조명을 계산하는 중':'빛과 재질을 불러오는 중 · '+completed+' / 19';
-  }
+  advance();
   return blob;
+}
+async function decode(img){
+  await img.decode();
+  advance();
 }
 
 // Store albedo + roughness and normal XY + height + ambient occlusion as two
@@ -35,6 +45,7 @@ async function packedScans(images,contact=null){
     const bitmap=await createImageBitmap(online?imagesByURL.get(src):await download(src),{colorSpaceConversion:'none'});
     ctx.drawImage(bitmap,0,0,size,size);
     bitmap.close();
+    imagesByURL?.delete(src);
     return ctx.getImageData(0,0,size,size).data;
   };
   for(let k=0;k<blocks;k++){
@@ -59,9 +70,10 @@ async function packedScans(images,contact=null){
   return maps;
 }
 
-async function surfaces(){
-  const size=1024;
-  const data=new Uint8Array(size*size*4*media.images.length);
+async function surfaces(world){
+  const size=PANE_RES;
+  const data=new Uint8Array(size*size*4*(media.images.length+1));
+  data.set(paneSheet(world),size*size*4*media.images.length);
   const c=document.createElement('canvas');
   c.width=c.height=size;
   const ctx=c.getContext('2d',{willReadFrequently:true});
@@ -69,11 +81,11 @@ async function surfaces(){
   await Promise.all(media.images.map(async (src,i)=>{
     const img=new Image();
     img.src=src;
-    await img.decode();
+    await decode(img);
     ctx.drawImage(img,0,0,size,size);
     data.set(ctx.getImageData(0,0,size,size).data,i*size*size*4);
   }));
-  const tex=new T.DataArrayTexture(data,size,size,media.images.length);
+  const tex=new T.DataArrayTexture(data,size,size,media.images.length+1);
   tex.wrapS=tex.wrapT=T.RepeatWrapping;
   tex.generateMipmaps=true;
   tex.minFilter=T.LinearMipmapLinearFilter;
@@ -106,7 +118,7 @@ function noise(){
   return tex;
 }
 async function lightmap(world) {
-  const {width,height,samples}=media.bake;
+  const {width,height,samples,layers}=media.bake;
   if(world.height!==height||world.samples!==samples)throw Error('장면이 변경되어 조명을 다시 계산해야 합니다. npm run bake');
   let packed;
   if(online)packed=new Uint8Array(await (await download(media.light)).arrayBuffer());
@@ -118,8 +130,8 @@ async function lightmap(world) {
   const gzip=packed[0]===31&&packed[1]===139;
   const bytes=gzip?new Uint8Array(await new Response(new Blob([packed]).stream().pipeThrough(
     new DecompressionStream('gzip'))).arrayBuffer()):packed;
-  if(bytes.length!==width*height*4) throw Error('조명 데이터의 길이가 맞지 않습니다.');
-  const tex=new T.DataTexture(bytes,width,height);
+  if(layers!==2||bytes.length!==width*height*4*layers) throw Error('조명 데이터의 길이가 맞지 않습니다.');
+  const tex=new T.DataArrayTexture(bytes,width,height,layers);
   tex.magFilter=tex.minFilter=T.LinearFilter;
   tex.needsUpdate=true;
   return tex;
@@ -128,7 +140,7 @@ export async function loadTextures(world,contact) {
   const mural=new Image();
   mural.src=media.mural;
   const [scans,irradiance,wallMap,floorMap]=await Promise.all([
-    surfaces(),lightmap(world),packedScans(media.walls),packedScans(media.floors,contact),mural.decode()
+    surfaces(world),lightmap(world),packedScans(media.walls),packedScans(media.floors,contact),decode(mural)
   ]);
   const artMap=new T.CanvasTexture(createArtwork(mural));
   artMap.anisotropy=8;

@@ -23,11 +23,12 @@ vec2 displacement(vec2 st){
 }
 void main(){
   vec2 tc=1./resolution;
-  if(stage!=0){frag=vec4(texture(resolved,uv).rgb,1.);return;}
   vec2 pos=uv*2.-1.;
   float r2=dot(pos,pos);
   bool camera=optics&&divider<0.;
   vec2 at=camera?.5+pos*(.488+.006*r2):uv;
+  // Keep all passes registered when toggling the lighting breakdown.
+  if(stage!=0){frag=vec4(texture(resolved,at).rgb,1.);return;}
   vec2 velocity=camera?displacement(at):vec2(0.);
   // Readout from the upper to the lower scanlines of a moving sensor.
   at+=velocity*(.13*pos.y);

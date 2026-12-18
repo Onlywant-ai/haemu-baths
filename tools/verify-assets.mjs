@@ -19,8 +19,12 @@ function verify(manifest,root,count){
   return names;
 }
 const maps=verify('docs/runtime-maps.sha256','assets',30);
+const mural=readFileSync('assets/art/freestyle.png');
+const checksum=createHash('sha256').update(mural).digest('hex');
+assert.ok(readFileSync('assets/art/README.md','utf8').includes(checksum),'Mural differs from its provenance note');
+console.log('Mural matches assets/art/README.md');
 for(const name of readdirSync('assets',{recursive:true})){
-  if(/\.(?:jpg|webp|png|avif|jpeg|ttf|woff2?|otf|wav|ogg|mp3)$/i.test(name)){
+  if(/\.(?:jpg|webp|png|avif|jpeg|gif|bmp|svg|ttf|woff2?|otf|wav|ogg|mp3|flac|mp4|m4a|glb|gltf|fbx|hdr|exr)$/i.test(name)){
     const file=name.replaceAll('\\','/');
     assert.ok(maps.has(file)||file==='art/freestyle.png','Unlisted media '+name);
   }
@@ -28,5 +32,15 @@ for(const name of readdirSync('assets',{recursive:true})){
 if(process.argv[2])verify('docs/source-maps.sha256',process.argv[2],42);
 const licence=readFileSync('node_modules/three/LICENSE','utf8').replaceAll('\r','').trim();
 const html=readFileSync(process.env.HAEMU_FILE||'index.html','utf8').replaceAll('\r','');
+assert.ok(readFileSync('THIRD_PARTY.md','utf8').replaceAll('\r','').includes(licence),'Three.js terms missing from notices');
 assert.ok(html.includes(licence),'Three.js notice missing');
+const assets=[...maps,'art/freestyle.png','irradiance.bin'];
+const web=html.includes('property="og:image"');
+for(const name of assets){
+  const path='assets/'+name;
+  const bytes=readFileSync(path);
+  const payload=web?'./'+path+'?v='+createHash('sha256').update(bytes).digest('hex').slice(0,12):bytes.toString('base64');
+  assert.ok(html.includes(payload),'Build does not contain the current '+name);
+}
+console.log(assets.length+' texture, mural and lightmap references verified');
 console.log('Three.js licence included in HTML');

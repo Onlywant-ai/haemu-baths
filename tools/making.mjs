@@ -10,7 +10,7 @@ const [hall,walls,floors,sun]=process.argv.slice(2);
 const out='study/img',portrait='.work/making/frames';
 for(const dir of [out,portrait])mkdirSync(dir,{recursive:true});
 const wide={width:2560,height:1440,p:[1.24,1.68,12.46],look:[-1.08,-.69,.4],fov:61};
-const tall={width:1296,height:2304,p:[3.86,1.725,13.09],look:[-3.843,.86,2.53],fov:79};
+const tall={width:1296,height:2304,p:[2.86,1.75,13.7],look:[.48,1.4,0],fov:94};
 const number=i=>('0'+i).slice(-2);
 const errors=[];
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',headless:true,

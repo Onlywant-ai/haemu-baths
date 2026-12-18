@@ -19,6 +19,11 @@
     .brand svg{width:39px;color:var(--gold)}
     a{gap:8px;font-weight:550;text-decoration:none;color:var(--gold);font-size:14px}
     a svg{width:17px}
+    #layers:not([hidden]){display:flex;gap:3px;flex-shrink:0;background:#071112;border:1px solid #2e4443;border-radius:9px;padding:3px}
+    #layers button{font-size:13px;padding:8px 13px;border-radius:6px;color:#c5d7d3;white-space:nowrap}
+    #layers button[aria-pressed=true]{background:#284443;color:#ffe0aa;font-weight:600}
+    #layers button:hover{color:white}
+    #layers button:focus-visible,#shots button:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
     button{font:inherit;letter-spacing:-.027em;background:none;color:inherit;padding:0;border:0;cursor:pointer}
     a:hover,button:hover{color:white}
     #photo{--line:44%;position:relative;overflow:hidden;margin:0;aspect-ratio:16/9;background:#04090a;border-radius:8px;isolation:isolate}
@@ -54,6 +59,15 @@
     @container(max-width:896px){
       #shots button span{display:none}
     }
+    @container(max-width:755px){
+      #layers button{font-size:12px;padding-inline:10px}
+      header:has(#layers:not([hidden])) h1 span{display:block;border:0;font-size:12px;margin:0;padding:0}
+    }
+    @container(max-width:580px){
+      header:has(#layers:not([hidden])){display:grid;grid-template-columns:1fr auto;row-gap:9px;padding:13px 0 10px}
+      #layers:not([hidden]){grid-row:2;grid-column:1/3}
+      #layers button{flex:1;min-height:34px;padding:6px}
+    }
     @media(max-width:850px){
       main{width:calc(100% - 34px);min-width:0}
       #shots{display:grid;grid-template-columns:repeat(3,1fr);gap:3px 8px}
@@ -76,6 +90,7 @@
     @media(max-aspect-ratio:3/4) and (max-width:740px){
       main{width:calc(100% - 28px)}
       #photo:not(:fullscreen){aspect-ratio:auto;height:clamp(245px,calc(100svh - 286px),123vw)}
+      main:has(#layers:not([hidden])) #photo:not(:fullscreen){height:clamp(220px,calc(100svh - 345px),118vw)}
       #photo:not(:fullscreen) img{object-fit:cover;object-position:var(--focus,50%) 50%}
       #photo[data-ready="0"]{--focus:57%}
       #photo[data-ready="1"]{--focus:55%}
@@ -99,6 +114,11 @@
       <svg viewBox="0 0 52 40" aria-hidden="true"><path d="M1 23h50M7 18a19 19 0 0 1 38 0M14 18a12 12 0 0 1 24 0M21 18a5 5 0 0 1 10 0M2 30q6-5 12 0t12 0t12 0t12 0M2 37q6-5 12 0t12 0t12 0t12 0"/></svg>
       <h1>해무 수영장<span>바닥과 물, 벽화 비교</span></h1>
     </div>
+    <nav id="layers" aria-label="왼쪽에 표시할 화면" hidden>
+      <button data-layer="before" type="button">이전 조명</button>
+      <button data-layer="shadow" type="button">그림자와 유리</button>
+      <button data-layer="air" type="button">공기 속 빛</button>
+    </nav>
     <a id="launch" href="../index.html?spot=6">수영장 열기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
   </header>
   <figure id="photo">
@@ -111,11 +131,18 @@
   <nav id="shots" aria-label="비교할 위치"></nav>
   <footer><p id="note" aria-live="polite"></p><button id="reset" title="경계선을 가운데로 옮기기">경계선을 밀어 비교하기　↔</button></footer>
 </main>
-<script id="dataset" type="application/json">{"signature":"[2560,1440,[\"lane\",[1.263,-0.207,-6.947],[-0.131,-1.54,-5.896],61,11.42,1],[\"drop\",[-1.093,-0.687,4.385],[-2.223,-1.437,3.71],60,11.42,1],[\"mural\",[3.75,0.014,-7.68],[-0.256,4.762,-15.18],58,11.42,1],[\"notice\",[2.522,1.623,-14.36],[2.161,1.474,-15.26],64,11.42,1],[\"dry\",[0.645,-0.699,-2.251],[-0.071,-1.62,-2.169],62,11.42,0],[\"rope\",[-1.676,-0.672,-1.16],[-2.76,-1.595,-1.79],59,11.42,1],[\"deck\",[-6.828,1.674,1.77],[-6.574,0.091,-1.097],63,11.42,1],[\"wash\",[15.253,0.941,-6.367],[14.817,0.104,-9.422],63,11.42,1],[\"window\",[0.789,-0.937,1.923],[-1.37,-1.67,3.893],60,11.42,1]]","shots":[{"key":"lane","name":"젖은 레인","note":"물에 잠긴 줄눈과 햇빛에 드러난 파편","spot":8,"p":[1.263,-0.207,-6.947],"look":[-0.131,-1.54,-5.896],"fov":61,"focus":48,"time":11.42},{"key":"drop","name":"물결","note":"물방울이 떨어진 뒤 둥글게 휘어지는 창틀","spot":9,"p":[-1.093,-0.687,4.385],"look":[-2.223,-1.437,3.71],"fov":60,"focus":47,"time":11.42},{"key":"mural","name":"벽화","note":"다이빙대 너머로 팔을 뻗는 자유형 선수","spot":10,"p":[3.75,0.014,-7.68],"look":[-0.256,4.762,-15.18],"fov":58,"focus":54,"time":11.42},{"key":"notice","name":"레인 안내","note":"접힌 자국과 들뜬 종이 끝, 빛바랜 시설관리과 직인","spot":11,"p":[2.522,1.623,-14.36],"look":[2.161,1.474,-15.26],"fov":64,"focus":56,"time":11.42},{"key":"dry","name":"마른 타일","note":"물을 뺀 바닥에 남은 타일 조각과 오래된 물때","spot":12,"p":[0.645,-0.699,-2.251],"look":[-0.071,-1.62,-2.169],"fov":62,"wetness":0,"focus":53,"time":11.42},{"key":"rope","name":"레인 줄","note":"수면 가까이에서 본 레인 줄과 깨진 유약","spot":13,"p":[-1.676,-0.672,-1.16],"look":[-2.76,-1.595,-1.79],"fov":59,"focus":39,"time":11.42},{"key":"deck","name":"창가 통로","note":"창가의 긴 물자국과 닳은 테라조 바닥","spot":14,"p":[-6.828,1.674,1.77],"look":[-6.574,0.091,-1.097],"fov":63,"focus":43,"time":11.42},{"key":"wash","name":"샤워실","note":"나무 벤치 아래로 이어지는 창문 반사","spot":15,"p":[15.253,0.941,-6.367],"look":[14.817,0.104,-9.422],"fov":63,"focus":48,"time":11.42},{"key":"window","name":"역광","note":"낮은 시점에서 본 아치창의 반사와 수조의 깊이","spot":16,"p":[0.789,-0.937,1.923],"look":[-1.37,-1.67,3.893],"fov":60,"focus":49,"time":11.42}],"before":["floors/before-1.webp?v=e40f76645387","floors/before-2.webp?v=cd137ef0cade","floors/before-3.webp?v=89eecd890baa","floors/before-4.webp?v=691b3affa7c9","floors/before-5.webp?v=a99fe6da15d9","floors/before-6.webp?v=9b3253db4132","floors/before-7.webp?v=7b49c2793711","floors/before-8.webp?v=00bb2786b463","floors/before-9.webp?v=1dc9bc37339a"],"after":["floors/after-1.webp?v=43c0b8d81522","floors/after-2.webp?v=76ee7da189dc","floors/after-3.webp?v=93cba7f97c52","floors/after-4.webp?v=fe2589ee560b","floors/after-5.webp?v=8ada1ea96ece","floors/after-6.webp?v=1568b43aea6d","floors/after-7.webp?v=d4b1462759d0","floors/after-8.webp?v=1cede37125b7","floors/after-9.webp?v=5f208562636f"]}</script>
+<script id="dataset" type="application/json">{"signature":"[2560,1440,[\"lane\",[1.263,-0.207,-6.947],[-0.131,-1.54,-5.896],61,11.42,1],[\"drop\",[-1.093,-0.687,4.385],[-2.223,-1.437,3.71],60,11.42,1],[\"mural\",[3.75,0.014,-7.68],[-0.256,4.762,-15.18],58,11.42,1],[\"notice\",[2.522,1.623,-14.36],[2.161,1.474,-15.26],64,11.42,1],[\"dry\",[0.645,-0.699,-2.251],[-0.071,-1.62,-2.169],62,11.42,0],[\"rope\",[-1.676,-0.672,-1.16],[-2.76,-1.595,-1.79],59,11.42,1],[\"deck\",[-6.828,1.674,1.77],[-6.574,0.091,-1.097],63,11.42,1],[\"wash\",[15.253,0.941,-6.367],[14.817,0.104,-9.422],63,11.42,1],[\"window\",[0.789,-0.937,1.923],[-1.37,-1.67,3.893],60,11.42,1]]","shots":[{"key":"lane","name":"젖은 레인","note":"물에 잠긴 줄눈과 햇빛에 드러난 파편","spot":8,"p":[1.263,-0.207,-6.947],"look":[-0.131,-1.54,-5.896],"fov":61,"focus":48,"time":11.42},{"key":"drop","name":"물결","note":"물방울이 떨어진 뒤 둥글게 휘어지는 창틀","spot":9,"p":[-1.093,-0.687,4.385],"look":[-2.223,-1.437,3.71],"fov":60,"focus":47,"time":11.42},{"key":"mural","name":"벽화","note":"다이빙대 너머로 팔을 뻗는 자유형 선수","spot":10,"p":[3.75,0.014,-7.68],"look":[-0.256,4.762,-15.18],"fov":58,"focus":54,"time":11.42},{"key":"notice","name":"레인 안내","note":"접힌 자국과 들뜬 종이 끝, 빛바랜 시설관리과 직인","spot":11,"p":[2.522,1.623,-14.36],"look":[2.161,1.474,-15.26],"fov":64,"focus":56,"time":11.42},{"key":"dry","name":"마른 타일","note":"물을 뺀 바닥에 남은 타일 조각과 오래된 물때","spot":12,"p":[0.645,-0.699,-2.251],"look":[-0.071,-1.62,-2.169],"fov":62,"wetness":0,"focus":53,"time":11.42},{"key":"rope","name":"레인 줄","note":"수면 가까이에서 본 레인 줄과 깨진 유약","spot":13,"p":[-1.676,-0.672,-1.16],"look":[-2.76,-1.595,-1.79],"fov":59,"focus":39,"time":11.42},{"key":"deck","name":"창가 통로","note":"창가의 긴 물자국과 닳은 테라조 바닥","spot":14,"p":[-6.828,1.674,1.77],"look":[-6.574,0.091,-1.097],"fov":63,"focus":43,"time":11.42},{"key":"wash","name":"샤워실","note":"나무 벤치 아래로 이어지는 창문 반사","spot":15,"p":[15.253,0.941,-6.367],"look":[14.817,0.104,-9.422],"fov":63,"focus":48,"time":11.42},{"key":"window","name":"역광","note":"낮은 시점에서 본 아치창의 반사와 수조의 깊이","spot":16,"p":[0.789,-0.937,1.923],"look":[-1.37,-1.67,3.893],"fov":60,"focus":49,"time":11.42}],"before":["floors/before-1.webp?v=e40f76645387","floors/before-2.webp?v=cd137ef0cade","floors/before-3.webp?v=89eecd890baa","floors/before-4.webp?v=691b3affa7c9","floors/before-5.webp?v=a99fe6da15d9","floors/before-6.webp?v=9b3253db4132","floors/before-7.webp?v=7b49c2793711","floors/before-8.webp?v=00bb2786b463","floors/before-9.webp?v=1dc9bc37339a"],"after":["floors/after-1.webp?v=7889e86c9bbd","floors/after-2.webp?v=b5ea7a4889f5","floors/after-3.webp?v=202d5a2741c3","floors/after-4.webp?v=c338da2b08a8","floors/after-5.webp?v=c1e66b2b6bdf","floors/after-6.webp?v=e30ea81d7a32","floors/after-7.webp?v=646d3c1d5759","floors/after-8.webp?v=b60ddeaf31bd","floors/after-9.webp?v=0189c758ac06"]}</script>
 <script>
   const $=id=>document.getElementById(id)
-  const {shots,before,after}=JSON.parse($('dataset').textContent)
-  let current=-1
+  const data=JSON.parse($('dataset').textContent)
+  const {shots,after}=data
+  const lighting=Boolean(data.shadow&&data.air)
+  const names={before:lighting?'이전 조명':'개선 전',shadow:'그림자와 유리',air:'공기 속 빛'}
+  const stages={before:0,shadow:6,air:7}
+  const filters=Array.from($('layers').querySelectorAll('button'))
+  $('layers').hidden=!lighting
+  let current=-1,layer='before',ticket=0
+  filters.forEach(b=>b.onclick=()=>select(current,b.dataset.layer))
   const buttons=shots.map(({name},index)=>{
     const b=document.createElement('button')
     b.innerHTML='<span>'+String(index+1).padStart(2,'0')+'</span>'+name
@@ -129,31 +156,53 @@
     document.querySelector('.prior').hidden=value<16
     document.querySelector('.fresh').hidden=value>84
     document.querySelector('.line').style.visibility=value==0||value==100?'hidden':'visible'
-    $('split').setAttribute('aria-valuetext','개선 전 '+value+'%, 개선 후 '+(100-value)+'%')
+    $('split').setAttribute('aria-valuetext',names[layer]+' '+value+'%, 개선 후 '+(100-value)+'%')
   }
-  async function select(index){
-    if(index===current)return
+  async function select(index,key=layer){
+    if(index===current&&layer===key&&$('photo').dataset.ready!==undefined)return
+    const id=++ticket
     current=index
-    const {name,note,spot,focus}=shots[index]
-    if(focus)$('photo').style.setProperty('--focus',focus+'%')
+    layer=key
+    const {name,note,spot,focus,wetness}=shots[index]
     delete $('photo').dataset.ready
+    $('photo').setAttribute('aria-busy','true')
     buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
-    const frames=await Promise.all([before[index],after[index]].map(async src=>{
+    filters.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.layer===key)))
+    const frames=await Promise.all([data[key][index],after[index]].map(async src=>{
       const img=new Image()
       img.src=src
       await img.decode()
       return img
-    }))
-    if(index!==current)return
-    const pair=['old','now']
+    })).catch(()=>null)
+    if(id!==ticket)return
+    $('photo').removeAttribute('aria-busy')
+    if(!frames){
+      $('note').textContent='사진을 불러오지 못했습니다. 위치를 다시 눌러 주세요.'
+      return
+    }
+    if(focus)$('photo').style.setProperty('--focus',focus+'%')
     frames.forEach((img,i)=>{
-      img.id=pair[i]
-      img.alt=name+(i?' 개선 후':' 개선 전')
+      img.id=i?'now':'old'
+      img.alt=name+' · '+(i?'개선 후':names[key])
       $(img.id).replaceWith(img)
     })
-    $('note').textContent=note
-    $('launch').setAttribute('href','../index.html?spot='+spot+(shots[index].wetness===0?'&dry=1':''))
+    document.querySelector('.prior').textContent=names[key]
+    $('split').setAttribute('aria-label',names[key]+' 화면 비율')
+    position(+$('split').value)
+    $('note').textContent=key==='shadow'?'밝은 곳은 볕이 닿는 면입니다. 유리를 통과하면 빛이 약해지고 색이 달라집니다.':
+      key==='air'?'공기 중에서 카메라 쪽으로 흩어진 햇빛만 따로 밝게 표시했습니다.':note
+    const stage=stages[key]
+    $('launch').setAttribute('href','../index.html?spot='+spot+(wetness===0?'&dry=1':'')+(stage?'&stage='+stage:''))
     $('photo').dataset.ready=index
+    $('photo').dataset.layer=key
+    if(location.protocol.startsWith('http')){
+      const url=new URL(location.href)
+      url.hash=''
+      url.searchParams.set('view',index+1)
+      if(key==='before')url.searchParams.delete('layer')
+      else url.searchParams.set('layer',key)
+      history.replaceState(null,'',url)
+    }
   }
   $('split').oninput=e=>position(+e.target.value)
   $('reset').onclick=()=>position(50)
@@ -170,7 +219,9 @@
   position(matchMedia('(max-aspect-ratio:3/4)').matches?44:36)
   function fromUrl(){
     const n=Number(location.hash.slice(1)||new URLSearchParams(location.search).get('view'))
-    select(Number.isInteger(n)&&n>0&&n<=shots.length?n-1:0)
+    const selected=new URLSearchParams(location.search).get('layer')
+    const key=lighting&&(selected==='air'||selected==='shadow')?selected:'before'
+    select(Number.isInteger(n)&&n>0&&n<=shots.length?n-1:0,key)
   }
   addEventListener('hashchange',fromUrl)
   fromUrl()

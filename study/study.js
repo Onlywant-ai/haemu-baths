@@ -93,7 +93,7 @@
     if(e.key==='Escape'){pause();setSplit(false)}
   });
   $('caption').textContent='01–07은 장면을 만드는 코드로 구조를 재구성했습니다. 08–'+total+
-    '는 보관해 둔 프로젝트에서 촬영했습니다. 좌우 방향키로 이동하고 전후 비교에서 경계선을 움직여 보세요.';
+    ' 단계는 보관한 실행본을 같은 위치에서 촬영했습니다. 좌우 방향키로 이동하고 전후 비교에서 경계선을 움직여 보세요.';
   const first=Number(new URLSearchParams(location.search).get('step'));
   draw(first>=1&&first<=total&&Number.isInteger(first)?first-1:total-1);
 })();

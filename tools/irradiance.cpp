@@ -1,6 +1,7 @@
 // Haemu / cosine-weighted diffuse path tracer. No external runtime or ray library.
 // Input is the array of bilinear surface charts written by tools/bake.mjs.
-// RGB stores square-root encoded indirect radiance. A stores first-hit sky visibility.
+// First layer: square-root encoded indirect radiance and first-hit sky visibility.
+// Second: world-space irradiance gradient and near-field obstruction.
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -39,6 +40,8 @@ struct Box {
     float area() const {V s=b-a;return s.x*s.y+s.x*s.z+s.y*s.z;}
 };
 struct Tri {V v,e1,e2,n,rho;};
+struct Exterior {V a,b,c,rho;};
+static_assert(sizeof(Exterior)==12*sizeof(float),"Unexpected exterior triangle padding");
 struct Item {Box box; V center; int id;};
 struct Node {Box box; int left=0,right=0,begin=0,end=0;};
 struct Hit {float t; int id;};
@@ -106,7 +109,8 @@ struct Scene {
         nodes[index].left=left;nodes[index].right=right;
         return index;
     }
-    void prepare(const std::vector<Chart>& charts) {
+    void prepare(const std::vector<Chart>& charts,const std::vector<Exterior>& exterior) {
+        for(const auto& leaf:exterior)emit(leaf.a,leaf.b,leaf.c,leaf.rho);
         for(const Chart& c:charts){
             emit(c.p[0],c.p[1],c.p[2],c.rho);
             emit(c.p[0],c.p[2],c.p[3],c.rho);
@@ -160,8 +164,9 @@ struct RNG {
 };
 struct Result {
     V rgb={};float sky=0;
-    Result operator+(Result b)const{return {rgb+b.rgb,sky+b.sky};}
-    Result operator*(float a)const{return {rgb*a,sky*a};}
+    V slope={};float contact=0;
+    Result operator+(Result b)const{return {rgb+b.rgb,sky+b.sky,slope+b.slope,contact+b.contact};}
+    Result operator*(float a)const{return {rgb*a,sky*a,slope*a,contact*a};}
 };
 struct Frame {
     V x,y,z;
@@ -173,13 +178,27 @@ struct Frame {
 };
 struct Baker {
     Scene scene;
-    V sun,sunlight;
+    V sun,sunlight,skylight;
+    float solarRadius,glassX,paneWidth,paneHeight;
+    int paneSize;
+    std::vector<uint8_t> pane;
+    // A ray can leave through a clear hole, a surviving pane, or the roof.
+    V transmission(V p,V dir) const {
+        if(std::abs(dir.x)<1.e-6f)return {1,1,1};
+        float t=(glassX-p.x)/dir.x;
+        if(t<=0.f)return {1,1,1};
+        V q=p+dir*t;
+        float u=q.z/paneWidth+.5f,v=q.y/paneHeight;
+        if(u<0.f||v<0.f||u>=1.f||v>=1.f)return {1,1,1};
+        const uint8_t* pix=&pane[4*(int(v*paneSize)*paneSize+int(u*paneSize))];
+        return V{float(pix[0]),float(pix[1]),float(pix[2])}*(1.f/255.f);
+    }
     int spp,depth,width,height;
     std::vector<uint8_t> pixels;
     std::vector<Result> surface;
     Result sample(V origin,V n,int samples,uint32_t seed) const {
         RNG rng{seed*747796405u+2891336453u};
-        Frame f(n);
+        Frame f(n),disk(sun);
         Result total;
         float phase=rng.next(),offset=rng.next();
         for(int i=0;i<samples;i++){
@@ -187,13 +206,19 @@ struct Baker {
             // Shifted Fibonacci spiral, then independent cosine paths.
             V d=f.sample((i+offset)/samples,phase);
             phase+=0.618033989f;if(phase>=1.f)phase-=1.f;
-            V beta={1,1,1};
+            const V initial=d;
+            V beta={1,1,1},radiance={};
             for(int bounce=0;bounce<=depth;bounce++){
                 Hit h=scene.trace(Ray(p,d));
+                if(!bounce&&h.id>=0&&h.t<.28f){
+                    const float a=1.f-h.t/.28f;
+                    total.contact+=a*a;
+                }
                 if(h.id<0){
                     float sky=0.47f+0.53f*std::max(0.f,d.y);
-                    total.rgb=total.rgb+beta*V{0.67f,0.82f,1.05f}*sky;
-                    if(!bounce)total.sky+=sky;
+                    const V pass=transmission(p,d);
+                    radiance=radiance+beta*pass*skylight*sky;
+                    if(!bounce)total.sky+=sky*dot(pass,V{.213f,.715f,.072f});
                     break;
                 }
                 if(bounce==depth)break;
@@ -201,12 +226,27 @@ struct Baker {
                 V normal=dot(d,hit.n)<0?hit.n:hit.n*(-1.f);
                 beta=beta*hit.rho;
                 p=p+d*h.t+normal*0.003f;
-                float cosine=dot(normal,sun);
-                if(cosine>0 && scene.trace<true>(Ray(p,sun)).id<0)
-                    total.rgb=total.rgb+beta*sunlight*cosine;
+                if(dot(normal,sun)>-solarRadius){
+                    // Sample a finite solar disc instead of a single direction.
+                    // The same angular radius drives the real-time shadow filter.
+                    float r=solarRadius*std::sqrt(rng.next());
+                    float angle=6.28318530718f*rng.next();
+                    V dir=unit(sun+disk.x*(r*std::cos(angle))+disk.y*(r*std::sin(angle)));
+                    float cosine=dot(normal,dir);
+                    if(cosine>0.f && scene.trace<true>(Ray(p,dir)).id<0)
+                        radiance=radiance+beta*sunlight*transmission(p,dir)*cosine;
+                }
                 if(std::max({beta.x,beta.y,beta.z})<0.012f)break;
-                d=Frame(normal).sample(rng.next(),rng.next());
+                // Pull the variates in a defined order on every compiler.
+                const float azimuth=rng.next(),radial=rng.next();
+                d=Frame(normal).sample(radial,azimuth);
             }
+            total.rgb=total.rgb+radiance;
+            // Differentiate the clamped cosine with respect to the receiver
+            // normal. Divide out cosine sampling and bound grazing variance.
+            const float mu=std::max(.0f,dot(initial,n));
+            const float weight=dot(radiance,V{.213f,.715f,.072f})/std::max(mu,.155f);
+            total.slope=total.slope+(initial-n*mu)*weight;
         }
         return total*(1.f/samples);
     }
@@ -244,6 +284,12 @@ struct Baker {
             auto dst=&pixels[4*((int(c.y)+y)*width+int(c.x)+x)];
             dst[0]=enc(sum.rgb.x/4);dst[1]=enc(sum.rgb.y/4);dst[2]=enc(sum.rgb.z/4);
             dst[3]=enc(sum.sky);
+            auto directional=dst+width*height*4;
+            const float lum=dot(sum.rgb,V{.213f,.715f,.072f});
+            const V g=sum.slope*(1.f/std::max(lum+.018f,.52f*std::sqrt(dot(sum.slope,sum.slope))));
+            auto pack=[](float v){return uint8_t(std::clamp(128.f+64.f*v+.5f,1.f,255.f));};
+            directional[0]=pack(g.x);directional[1]=pack(g.y);directional[2]=pack(g.z);
+            directional[3]=enc(sum.contact);
         }
     }
 };
@@ -255,15 +301,29 @@ int main(int argc,char**argv){
     in.read((char*)&b.width,4);in.read((char*)&b.height,4);in.read((char*)&count,4);
     in.read((char*)&b.sun,12);b.sun=unit(b.sun);
     in.read((char*)&b.sunlight,12);
+    in.read((char*)&b.solarRadius,4);
+    in.read((char*)&b.glassX,4);
+    in.read((char*)&b.paneWidth,4);
+    in.read((char*)&b.paneHeight,4);
+    in.read((char*)&b.paneSize,4);
+    int exteriorCount=0;
+    in.read((char*)&b.skylight,12);
+    in.read((char*)&exteriorCount,4);
+    if(!in||exteriorCount<0||exteriorCount>2000000)return 2;
+    if(!in||b.paneSize<1||b.paneSize>4096||b.paneWidth<=0||b.paneHeight<=0||b.solarRadius<=0||b.solarRadius>=.1f)return 2;
     if(!in||count<1||count>2000000||b.width<1||b.width>16384||b.height<1||b.height>16384)return 2;
     std::vector<Chart> charts(count);
     in.read((char*)charts.data(),sizeof(Chart)*count);
+    b.pane.resize(4*b.paneSize*b.paneSize);
+    in.read((char*)b.pane.data(),b.pane.size());
+    std::vector<Exterior> exterior(exteriorCount);
+    in.read((char*)exterior.data(),sizeof(Exterior)*exteriorCount);
     if(!in)return 3;
     b.spp=std::clamp(std::atoi(argv[3]),1,65536);
     b.depth=std::clamp(std::atoi(argv[4]),1,10);
-    b.pixels.resize(b.width*b.height*4);
+    b.pixels.resize(size_t(b.width)*b.height*8);
     b.surface.resize(b.width*b.height);
-    b.scene.prepare(charts);
+    b.scene.prepare(charts,exterior);
     int threads=argc>5?std::clamp(std::atoi(argv[5]),1,128):std::max(1,(int)std::thread::hardware_concurrency()-2);
     std::printf("%d charts, %zu triangles, %dx%d, %d paths, %d bounces, %d threads\n",count,b.scene.triangles.size(),b.width,b.height,b.spp,b.depth,threads);
     std::fflush(stdout);

@@ -2,8 +2,8 @@ precision highp float;
 in vec2 uv;
 out vec4 frag;
 uniform sampler2D image,zBuffer,fog,meter;
-uniform vec2 resolution;
-uniform vec4 sunDisk;
+uniform vec2 resolution,depthFactors;
+uniform vec2 sunDisk;
 uniform mat4 invVP;
 uniform vec3 eye,sun;
 uniform float exposure,time,fade,bloom;
@@ -18,7 +18,7 @@ float hash(vec2 p){
 float luminance(vec3 a){return dot(a,vec3(.24,.67,.09));}
 // Diffraction streaks from an eight-bladed aperture, evaluated in screen space.
 vec3 sunGlint(vec2 at,float coverage){
-  vec2 p=(at-sunDisk.xy)*vec2(resolution.x/resolution.y,1.);
+  vec2 p=(at-sunDisk)*vec2(resolution.x/resolution.y,1.);
   float radius=length(p);
   if(coverage<.002||radius>.51)return vec3(0.);
   vec2 axis=vec2(.95106,.30902);
@@ -55,26 +55,35 @@ float ssao(vec2 co,vec3 p,float dist){
   }
   return max(.32,1.-occ*.139);
 }
-float beams(vec2 coord,float distanceToScene) {
+float linearZ(vec2 at){
+  return depthFactors.x/(depthFactors.y-textureLod(zBuffer,at,0.).x);
+}
+vec4 beams(vec2 coord) {
+  float distanceToScene=linearZ(coord);
   vec2 size=vec2(textureSize(fog,0));
   vec2 pixel=coord*size-.5;
   vec2 base=floor(pixel);
-  float total=0.,radiance=0.;
+  float total=0.;
+  vec4 totalLight=vec4(0.);
   for(int j=-1;j<=2;j++) for(int i=-1;i<=2;i++) {
     vec2 tap=base+vec2(float(i),float(j));
-    vec2 datum=texture(fog,(tap+.5)/size).rg;
+    vec2 sampleUV=(tap+.5)/size;
+    vec4 datum=textureLod(fog,sampleUV,0.);
     vec2 d=tap-pixel;
-    float error=abs(distanceToScene-datum.g)/(.125+.047*distanceToScene);
-    float w=exp(-.57*dot(d,d))/(1.+error*error);
-    radiance+=datum.x*w;
+    float error=abs(distanceToScene-linearZ(sampleUV))/(.063+.024*distanceToScene);
+    float w=exp(-.765*dot(d,d))/(1.+error*error);
+    totalLight+=datum*w;
     total+=w;
   }
-  return radiance/max(total,.000001);
+  return totalLight/max(total,.000000001);
 }
 // White shoulder with a little cross-channel desaturation for a photographic roll-off.
 vec3 film(vec3 c){
   c=max(vec3(0.),c);
-  c=mix(c,vec3(luminance(c)),.17*smoothstep(1.3,5.,luminance(c)));
+  float y=luminance(c);
+  // Compress intense speculars toward a neutral white; keep the amber
+  // gradient in grazing light without burning away the glaze.
+  c=mix(c,vec3(y),.218*smoothstep(.714,4.35,y));
   c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);
   c=clamp(c,0.,1.);
   c=pow(c,vec3(.465));
@@ -88,15 +97,16 @@ void main(){
   vec3 ray=p-eye;
   float dist=length(ray);
   vec3 c=textureLod(image,coord,0.).rgb;
+  if(stage==7){
+    vec3 L=beams(coord).rgb*vec3(.917,1.176,1.611);
+    frag=vec4(pow(1.-exp(-6.*L),vec3(.5)),1.);return;
+  }
   if(stage!=0){frag=vec4(c,1.);return;}
   float ao=ssao(coord,p,dist);
   c*=mix(ao,1.,.49*smoothstep(.18,.95,luminance(c)));
-  float way=min(38.,dist);
-  float air=1.-exp(-way*.0152);
-  float skyFacing=max(0.,dot(sun,normalize(ray)));
-  c=mix(c,vec3(.079,.104,.146)*(.8+skyFacing*.69),air);
-  float scattering=beams(coord,dist);
-  c+=scattering*vec3(.848,.591,.321);
+  vec4 air=beams(coord);
+  c=mix(vec3(.048,.073,.11),c,clamp(air.a,0.,1.));
+  c+=air.rgb*vec3(.917,1.176,1.611);
   vec3 halo=vec3(0.);
   for(int level=2;level<=7;level++){
     vec3 a=textureLod(image,coord,float(level)).rgb;
@@ -106,9 +116,9 @@ void main(){
   vec3 measurement=texture(meter,vec2(.5)).rgb;
   c+=sunGlint(coord,measurement.b);
   c*=exposure*measurement.r*max(.49,1.0-.205*r2-.085*r2*r2);
-  c=film(c);
-  c=mix(vec3(luminance(c)),c,.982);
-  c=c*(.905+.117*smoothstep(.12,.8,luminance(c)));
+  c=film(c*vec3(.952,1.018,1.18));
+  c=mix(vec3(luminance(c)),c,.944);
+  c=c*(.927+.094*smoothstep(.12,.8,luminance(c)));
   c+=vec3(.003,.008,.022)*pow(max(0.,1.-luminance(c)),3.);
   frag=vec4(clamp(c*fade,0.,1.),1.);
 }

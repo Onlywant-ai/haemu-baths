@@ -55,8 +55,8 @@ export const M = {
 export function tint(m, factor) {
   return [m[0]*factor, m[1]*factor, m[2]*factor, m[3], m[4]];
 }
-export const SUN = [-0.872, 0.355, -0.382];
-export const SUN_COLOR = [9.85, 5.87, 2.64];
+export const SUN = [-0.8348236, 0.3040331, -0.4589482];
+export const SUN_COLOR = [15.8, 8.29, 3.48];
 export const POOL = { wall: 5.25, end: 11, bottom: -1.62, steps: 9, tread: 0.36, halfStair: 3.0 };
 export const UPSTAIRS = { y: 3.75, start: 13.45, end: 5.89, x: 9.0, half: 1.42, count: 21 };
 export const WINDOWS = [-13.2, -8.8, -4.4, 0, 4.4, 8.8, 13.2];

@@ -243,7 +243,7 @@ function bindKeyboard(){
       return;
     }
     if(e.target.matches('input,select') && code!=='Escape' && !(e.target===$('scrub') && !code.startsWith('Arrow')))return;
-    if((code==='Space'||code==='Enter') && e.target.closest('button'))return;
+    if((code==='Space'||code==='Enter') && e.target.closest('button,a'))return;
     if(code==='Escape'){
       if(mode!=='home')home(mode==='walk'||mode==='compare');else body.classList.remove('hide');
       return;
@@ -413,6 +413,8 @@ async function start(){
   resize();
   const params=new URLSearchParams(location.search);
   const spot=Number(params.get('spot'));
+  const stage=Number(params.get('stage'));
+  if(Number.isInteger(stage)&&stage>0&&stage<$('stage').options.length)options.stage=stage;
   if(params.get('dry')==='1')options.wetness=0;
   renderTools();
   selectStop(Number.isInteger(spot)&&spot>=1&&spot<=STOPS.length ? spot-1 : 0);

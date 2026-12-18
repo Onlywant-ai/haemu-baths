@@ -4,14 +4,14 @@ in vec3 vP,vN;
 in vec4 vChart;
 flat in vec4 vStyle;
 out vec4 frag;
-uniform sampler2DArray scans;
-uniform sampler2D noiseTex,irradiance,shadowMap,artMap,torchMap;
+uniform sampler2DArray scans,irradiance;
+uniform sampler2D noiseTex,shadowMap,artMap,torchMap;
 uniform mat4 torchVP;
 uniform vec3 bounceTint;
 uniform mat4 lightVP;
 uniform vec3 eye,sun,torchPos,torchDir,torchBounce;
 uniform vec2 atlasSize;
-uniform float clipPlane,time,wetness,shadowPixel,jitter,divider,passWidth;
+uniform float clipPlane,time,wetness,divider,passWidth;
 uniform bool useGI,useMirror,torchOn;
 uniform int stage;
 uniform bool probesReady;
@@ -19,7 +19,7 @@ uniform samplerCube probeSouth,probeNorth,probeTub,probeWash,probeGallery;
 uniform vec3 probeSouthPos,probeNorthPos,probeTubPos,probeWashPos,probeGalleryPos;
 
 uniform vec3 sunlight;
-const vec3 skylight=vec3(.67,.82,1.05);
+uniform vec3 skylight;
 const float PI=3.14159265;
 float sat(float a){return clamp(a,0.,1.);}
 float lum(vec3 v){return dot(v,vec3(.299,.587,.114));}
@@ -65,43 +65,16 @@ vec3 plaster(vec2 uv){
   value.x=.47+(value.x-.47)*inversesqrt(dot(w,w));
   return value;
 }
-float relief(vec3 p,vec3 plane,vec3 normal,float energy){
-  // Estimate the local direction of incoming light from the irradiance slope
-  // on this receiver. The response is bounded at abrupt chart transitions.
-  vec3 dx=dFdx(p),dy=dFdy(p);
-  vec3 a=cross(dy,plane),b=cross(plane,dx);
-  float det=dot(dx,a);
-  vec3 slope=(dFdx(energy)*a+dFdy(energy)*b)*sign(det)/max(abs(det),1.e-10);
-  return 1.+.48*dot(normal-plane,slope)/(length(slope)+2.1*energy+.026);
+float relief(vec3 plane,vec3 normal,vec3 gradient) {
+  // First-order response of diffuse illumination to relief and tile tilt.
+  // The precomputed tangent vector is independent of resolution and camera.
+  vec3 slope=(gradient*255.-128.)/64.;
+  vec3 tilt=normal-plane;
+  float response=dot(tilt,slope);
+  return clamp(1.+.82*response,.45,1.56);
 }
-float shadowAt(vec3 p,vec3 N){
-  vec3 q=(lightVP*vec4(p+.007*N,1.)).xyz*.5+.5;
-  if(any(greaterThan(abs(q-.5),vec3(.5)))) return 1.;
-  float bias=.000039+.000049*(1.-max(dot(N,sun),0.));
-  float a=(hash(gl_FragCoord.xy)+jitter)*6.2831853;
-  vec2 offset=vec2(cos(a),sin(a))*shadowPixel*vec2(1.,1.29);
-  const mat2 rotateTap=mat2(-.7374,.6755,-.6755,-.7374);
-  // Blockers close to a receiver make sharp contact shadows, distant ones spread out.
-  float blockers=0.,delta=0.;
-  for(int i=0;i<7;i++){
-    offset=rotateTap*offset;
-    float dz=q.z-textureLod(shadowMap,q.xy+offset*float(i)*.799,0.).r;
-    float valid=step(bias*1.25,dz);
-    delta+=dz*valid;
-    blockers+=valid;
-  }
-  float width=clamp((delta/max(1.,blockers))*88.9*.00324,shadowPixel*40.7,.089);
-  float radius=width/(44.*shadowPixel);
-  float cover=0.;
-  float slope=1.-clamp(dot(sun,N),.0,1.);
-  for(int i=0;i<14;i++){
-    offset=rotateTap*offset;
-    float tap=sqrt((float(i)+.26)/14.);
-    vec2 uv=q.xy+offset*tap*radius;
-    cover+=step(q.z-bias-width*tap*slope*.016,textureLod(shadowMap,uv,0.).r);
-  }
-  return cover/14.;
-}
+/* DAYLIGHT */
+/* SOLAR SHADOW */
 vec3 brdf(vec3 N,vec3 V,vec3 L,vec3 albedo,float rough,float metal,vec3 f0) {
   vec3 H=normalize(V+L);
   float nv=max(.001,dot(N,V)),nl=sat(dot(N,L)),nh=sat(dot(N,H)),hv=sat(dot(H,V));
@@ -168,8 +141,11 @@ vec3 glossyRoom(vec3 p,vec3 dir,float rough) {
 void main(){
   if(vP.y<=clipPlane+.000073) discard;
   int id=int(vStyle.w+.1);
+  if(stage==7){frag=vec4(0.,0.,0.,1.);return;}
   if(stage!=0 && (id==11||id>=15&&id<=17))discard;
   vec3 V=normalize(eye-vP);
+  // Use the authored receiver normal. Reconstructing it from world-position
+  // derivatives is unstable when a bevel spans a fraction of a pixel.
   vec3 N0=normalize(vN);
   if(dot(N0,V)<0.) N0=-N0;
   vec3 an=abs(N0);
@@ -192,13 +168,20 @@ void main(){
   vec3 base=vStyle.rgb;
   float dist=distance(eye,vP);
   if(id==11) {
-    float wash=lum(scan(0.,st*.32));
+    float wash=lum(scan(0.,st*.42));
     float edge=min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y));
-    float speck=1.-smoothstep(.14,.59,wash);
-    float alpha=.047+speck*.34+(.085+.15*speck)*(1.-smoothstep(.0,.075,edge));
-    if(base.b>base.r || base.g<.8*base.r)alpha+=.42;
-    vec3 col=base*(1.6+1.5*pow(max(0.,dot(-V,sun)),5.));
-    frag=vec4(col,alpha);
+    float ridge=1.-smoothstep(.0,.086,edge);
+    float speck=1.-smoothstep(.134,.553,wash);
+    float streak=field(st*vec2(.937,.102));
+    float fresnel=pow(1.-abs(dot(N0,V)),4.);
+    float sunFace=max(0.,dot(-V,sun));
+    float scatter=.41*pow(sunFace,6.)+1.6*pow(sunFace,55.);
+    bool stained=base.b>base.r||base.g<.8*base.r;
+    float opacity=.031+.239*speck+(.119+.24*speck)*ridge+.089*streak+.19*fresnel;
+    vec3 col=base*(vec3(1.12,1.27,1.49)+vec3(1.34,1.1,.75)*scatter);
+    if(stained){opacity+=.37;col*=.86;}
+    col*=1.-.44*speck-.34*ridge;
+    frag=vec4(col,min(.94,opacity));
     return;
   }
   if(id==12 && stage==0){frag=vec4(base*3.,clipPlane> -10.?dist:1.);return;}
@@ -395,7 +378,12 @@ void main(){
   rough=sqrt(clamp(rough*rough+min(.098,.16*variance),.0064,1.));
   vec3 color=pow(clamp(base,vec3(.002),vec3(1.)),vec3(2.2));
   vec3 f0=mix(vec3(.036),color,metal);
-  vec4 baked=texture(irradiance,vChart.zw/atlasSize);
+  vec2 lightUV=vChart.zw/atlasSize;
+  vec4 baked=texture(irradiance,vec3(lightUV,0.));
+  vec4 fieldData=texture(irradiance,vec3(lightUV,1.));
+  // Props that do not own a chart use the reserved texel at the origin.
+  if(vChart.w<1.)fieldData=vec4(vec3(128./255.),0.);
+  float contact=fieldData.a*fieldData.a;
   baked*=baked;
   vec3 sky=skylight*baked.a;
   float sceneX=gl_FragCoord.x/max(1.,passWidth);
@@ -403,37 +391,48 @@ void main(){
   bool bounced=divider<0.?useGI:sceneX>=divider;
   vec3 gi=bounced?4.*baked.rgb:sky;
   if(id==15) gi=vec3(.36,.425,.41);
-  gi+=vec3(.009,.014,.023);
+  gi+=vec3(.009,.014,.023)*(1.-.75*contact);
   if(plasterWall||glazed||id==26||id==27)gi*=vec3(1.,1.19,1.39);
   if(paved||id>=28)gi*=vec3(1.186,1.364,1.571);
-  float directionality=relief(vP,N0,N,lum(4.*baked.rgb));
+  float directionality=bounced?relief(N0,N,fieldData.xyz):1.;
   gi*=(.9+.1*dot(N,N0))*directionality;
-  float vis=dot(N0,sun)>-.1||id==10||id==15?shadowAt(vP,N0):0.;
+  float vis=dot(N0,sun)>-.1||id==10||id==15?visibility(vP,N0,clipPlane> -10.):0.;
+  vec4 glass=vis>.0?panePass(vP):vec4(1.);
   vis*=microShade;
   if(stage!=0){
     vec3 inspected=vec3(0.);
     if(stage==1)inspected=base;
     if(stage==2)inspected=.5+.5*N;
-    if(stage==3)inspected=vec3(vis*max(0.,dot(N,sun)));
+    if(stage==3)inspected=glass.rgb*(vis*max(0.,dot(N,sun)));
     if(stage==4){
       vec3 diffuse=max(4.*baked.rgb-sky,vec3(0.))*directionality;
       inspected=sqrt(diffuse/(.24+diffuse));
     }
     if(stage==5)inspected=vec3(.23*wet,.59*wet,water);
+    if(stage==6)inspected=glass.rgb*vis*step(.0,dot(N0,sun));
     frag=vec4(inspected,1.);
     return;
   }
   vec3 surface=gi*(color*(1.-.76*metal)+f0*.21)*ao;
-  float direct=glazed?.241:(plasterWall?.325:1.);
+  float direct=glazed?.264:(plasterWall?.35:1.);
+  if(id==8)direct=.448;
+  if(id==5)direct=.563;
+  if(id==6||id==7)direct=.721;
   if(id==9 && vP.y<0.)direct=.193;
   if(id==26||id==27)direct=.344;
-  if(paved)direct=(id==23?.418:.378)*(1.-.31*water);
+  if(paved)direct=(id==23?.56:.52)*(1.-.28*water);
   if(id==4&&!glazed)direct=.523;
   if(id>=28)direct=.57;
   if(id==32)direct=.422;
   if((id==6||id==7) && abs(abs(vP.x)-5.208)<.04 && abs(vP.y+.689)<.165)direct=.386;
-  surface+=brdf(N,V,sun,color,rough,metal,f0)*sunlight*vis*ao*direct;
-  if(id==15||id==10)surface+=color*(vis*.58+.17)*vec3(1.43,1.25,.64);
+  surface+=brdf(N,V,sun,color,rough,metal,f0)*sunlight*glass.rgb*vis*ao*direct;
+  if(id==10||id==15){
+    // A leaf lit from behind transmits a little light. Trunks do not glow.
+    bool leaf=id==10||vStyle.g>vStyle.r;
+    float back=pow(max(0.,dot(-V,sun)),4.);
+    if(leaf)surface+=color*(vis*(.6+back*1.42)+.29)*vec3(1.35,1.38,.785);
+    else surface+=color*vec3(.31,.39,.51);
+  }
   if(vP.x>11.59 && vP.z< -2.21) {
     vec3 L=vec3(14.66,3.27,clamp(vP.z,-12.47,-10.64))-vP;
     float down=smoothstep(-.12,.62,L.y);
@@ -456,7 +455,7 @@ void main(){
     float coverage=id==7?.94:(id==6?.59:(tile?.535:.16));
     if(plasterWall||glazed||id==26||id==32)coverage=sheen;
     if(paved)coverage=sheen*(1.-wet)*.745;
-    surface+=min(env,vec3(6.))*reflectance*coverage*(1.-rough*.62)*ao;
+    surface+=min(env,vec3(6.))*reflectance*coverage*(1.-rough*.62)*ao*(1.-.84*contact);
   }else if(id==7||id==6){
     surface+=skyReflection(vP,reflect(-V,N))*(f0+(1.-f0)*fres)*(.12+.75*metal);
   }
@@ -479,8 +478,8 @@ void main(){
     if(bounced) surface+=bounceTint*color*(.41/(.81+dot(dv,dv)))*sat(.25+dot(N,normalize(dv)));
   }
   if(clipPlane> -10.) {
-    float air=1.-exp(-.015*dist);
-    surface=mix(surface,vec3(.094,.107,.126),air);
+    float air=1.-exp(-.0085*dist);
+    surface=mix(surface,vec3(.067,.085,.117),air);
   }
   // Store submerged depth in mm for refraction without masking out rubble.
   float depthTag=wetness>.0001 && mm>-.32?-(mm+1.):1.;

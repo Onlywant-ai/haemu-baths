@@ -1,15 +1,25 @@
 # 해무 수영장 · HAEMU
 
-[![해 질 무렵 해무 수영장의 계단에서 본 아치창, 구명환과 젖은 레인](study/img/13.webp)](https://onlywant-ai.github.io/haemu-baths/)
+[![해무 수영장의 회랑에서 본 저녁 햇빛과 수면에 비친 아치창](preview/afternoon.jpg)](https://onlywant-ai.github.io/haemu-baths/?spot=5)
 
-**[직접 걸어 보기 ↗](https://onlywant-ai.github.io/haemu-baths/)**　·　**[처음부터 14단계로 보기](https://onlywant-ai.github.io/haemu-baths/study/)**　·　[32초 산책](https://onlywant-ai.github.io/haemu-baths/preview/haemu-32s.mp4)　·　[오프라인 실행 파일과 소스](https://github.com/onlywant-ai/haemu-baths/releases/latest)
+**[직접 걸어 보기 ↗](https://onlywant-ai.github.io/haemu-baths/)**　·　**[처음부터 15단계로 보기](https://onlywant-ai.github.io/haemu-baths/study/)**　·　[32초 산책](https://onlywant-ai.github.io/haemu-baths/preview/haemu-32s.mp4)　·　[오프라인 실행 파일과 소스](https://github.com/onlywant-ai/haemu-baths/releases/latest)
 
 오후의 그늘에도 창밖의 색이 남을까. 물이 빠진 가상의 시립 수영장을 만들고, 같은 장소를 걸으며 빛의 경로를 하나씩 꺼 볼 수 있게 했습니다. 건물의 치수부터 카메라와 소리까지 코드로 만들었습니다. WebGL 2와 Three.js로 그리며 간접광은 C++로 미리 계산합니다.
 
-## 걸어 보며 확인할 세 곳
+## 창틀의 그림자가 끝나는 곳
+
+[![같은 회랑과 계단 아래에서 본 1.0과 1.1의 햇빛](preview/sun-comparison.jpg)](https://onlywant-ai.github.io/haemu-baths/preview/sun.html)
+
+창에서 먼 벽일수록 창살의 윤곽이 흐려집니다. 반대로 난간이 바닥과 만나는 곳에는 가느다란 그림자가 남습니다. 서쪽 창의 깨진 부분과 색유리를 구분하고 나뭇잎 사이를 통과한 빛까지 계산했습니다.
+
+**[9곳의 햇빛 전후 비교](https://onlywant-ai.github.io/haemu-baths/preview/sun.html)** · [20초 조명 영상](https://onlywant-ai.github.io/haemu-baths/preview/sun-20s.mp4) · [빛과 그림자를 계산한 방법](docs/LIGHTING.md) · [4K 사진](https://github.com/onlywant-ai/haemu-baths/releases/download/v1.1.0/Haemu-4K.png)
+
+## 걸어 보며 확인할 곳
 
 | 위치 | 무엇을 볼 수 있나요? |
 | --- | --- |
+| [햇살 회랑](https://onlywant-ai.github.io/haemu-baths/?spot=5) | [그림자와 유리](https://onlywant-ai.github.io/haemu-baths/?spot=5&stage=6)에서 `N`을 한 번 누르면 공기 중의 빛만 보입니다. 다시 누르면 전체 장면이 돌아옵니다. |
+| [서쪽 창의 역광](https://onlywant-ai.github.io/haemu-baths/?spot=17) | 옆으로 조금만 움직여도 창살이 해를 가립니다. `L`로 카메라 효과를 켜고 끄며 비교해 보세요. |
 | [수조 계단](https://onlywant-ai.github.io/haemu-baths/?spot=1) | `G`로 반사광을 끄면 직사광이 닿지 않는 창 아래 벽부터 어두워집니다. `V`는 공기 속 빛줄기를 바꿉니다. |
 | [수조 벽](https://onlywant-ai.github.io/haemu-baths/?spot=6) | 옆으로 조금씩 이동해 보세요. 줄눈을 사이에 두고 맞붙은 타일마다 하이라이트가 움직입니다. [벽 6곳 전후 비교](https://onlywant-ai.github.io/haemu-baths/preview/walls.html) |
 | [얕은 웅덩이](https://onlywant-ai.github.io/haemu-baths/?spot=9) | `E`로 파문을 만들고 `R`로 창틀의 반사를 끕니다. `O`에서 물기를 줄이면 높은 모서리부터 드러납니다. [바닥과 벽화 9곳 비교](https://onlywant-ai.github.io/haemu-baths/preview/floors.html) |
@@ -26,9 +36,13 @@
 | 직사광과 하늘빛 | 간접광까지 | 물이 고인 바닥 |
 | [![직접광](study/img/08.webp)](https://onlywant-ai.github.io/haemu-baths/study/?step=9) | [![간접광](study/img/09.webp)](https://onlywant-ai.github.io/haemu-baths/study/?step=10) | [![평면 반사](study/img/10.webp)](https://onlywant-ai.github.io/haemu-baths/study/?step=11) |
 
+| 입체 벽 타일 | 젖은 바닥과 새 벽화 | 햇빛과 그림자 |
+| --- | --- | --- |
+| [![벽의 변화](study/img/12.webp)](https://onlywant-ai.github.io/haemu-baths/study/?step=13) | [![물의 변화](study/img/13.webp)](https://onlywant-ai.github.io/haemu-baths/study/?step=14) | [![빛의 변화](study/img/14.webp)](https://onlywant-ai.github.io/haemu-baths/study/?step=15) |
+
 첫 일곱 장은 같은 모델링 코드를 단계별로 다시 실행해 그린 구조도입니다. 여덟 번째부터는 제작 중 보관한 실행본을 같은 카메라에서 촬영했습니다. 저장본별 소스와 조명 데이터도 [태그](https://github.com/onlywant-ai/haemu-baths/tags)로 보존했습니다.
 
-[제작 노트](docs/MAKING.md) · [세로 영상 21초](https://onlywant-ai.github.io/haemu-baths/study/process.mp4) · [벽 가까이 12초](https://onlywant-ai.github.io/haemu-baths/preview/walls-12s.mp4) · [물에 비친 창 18초](https://onlywant-ai.github.io/haemu-baths/preview/floors-18s.mp4)
+[제작 노트](docs/MAKING.md) · [세로 영상 22.5초](https://onlywant-ai.github.io/haemu-baths/study/process.mp4) · [벽 가까이 12초](https://onlywant-ai.github.io/haemu-baths/preview/walls-12s.mp4) · [물에 비친 창 18초](https://onlywant-ai.github.io/haemu-baths/preview/floors-18s.mp4)
 
 ## 내려받기
 

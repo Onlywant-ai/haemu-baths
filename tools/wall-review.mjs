@@ -8,12 +8,23 @@ import { STOPS } from '../src/engine/navigation.mjs';
 import assert from 'node:assert/strict';
 
 const out=process.env.HAEMU_REVIEW_DIR||'preview';
-const floors=process.argv[2]==='floors',kind=floors?'floor':'wall';
-const target=out+'/'+kind+'s.html',reference=process.argv[floors?3:2];
+const floors=process.argv[2]==='floors',sun=process.argv[2]==='sun';
+const kind=sun?'sun':floors?'floors':'walls';
+const target=out+'/'+kind+'.html',reference=process.argv[floors||sun?3:2];
 const width=2560,height=1440;
 const at=spot=>({spot,p:STOPS[spot-1].p,look:STOPS[spot-1].look,fov:STOPS[spot-1].fov??64});
 const launch=shot=>'../index.html?spot='+shot.spot+(shot.wetness===0?'&dry=1':'');
-const shots=floors?[
+const shots=sun?[
+  {key:'aisle',name:'회랑',note:'수면에서 난간까지 이어지는 창틀 그림자와 햇빛',...at(5),focus:46},
+  {key:'under',name:'계단 아래',note:'기둥 뒤로 길어진 그림자와 통로를 가로지른 오후의 볕',...at(18),focus:67},
+  {key:'entry',name:'수조 입구',note:'어두운 계단과 창 사이로 비쳐 들어오는 빛줄기',...at(1),focus:35},
+  {key:'shade',name:'반사광',note:'오른쪽 그늘의 벽 타일과 바닥에 내려앉은 푸른 하늘빛',...at(20),focus:60},
+  {key:'mullion',name:'회벽',note:'벽까지의 거리에 따라 번지는 창살 그림자의 가장자리',...at(7),focus:59},
+  {key:'grit',name:'구명환',note:'나무와 창틀이 만든 그림자 사이로 드러나는 파편',...at(19),focus:46},
+  {key:'sun',name:'역광',note:'부분적으로 남은 유리와 창살 너머로 보이는 태양',...at(17),focus:52},
+  {key:'vault',name:'천창',note:'천창을 지나 2층을 비스듬히 가르는 빛과 기둥 뒤의 그늘',...at(2),focus:59},
+  {key:'tile',name:'타일',note:'볕이 닿은 타일과 그림자 속 유약의 질감 차이',...at(6),focus:50}
+]:floors?[
   {key:'lane',name:'젖은 레인',note:'물에 잠긴 줄눈과 햇빛에 드러난 파편',...at(8),focus:48},
   {key:'drop',name:'물결',note:'물방울이 떨어진 뒤 둥글게 휘어지는 창틀',...at(9),focus:47},
   {key:'mural',name:'벽화',note:'다이빙대 너머로 팔을 뻗는 자유형 선수',...at(10),focus:54},
@@ -31,10 +42,10 @@ const shots=floors?[
   {key:'west',name:'창가',note:'그늘에 남은 물때와 낮은 각도의 반사',spot:4,p:[-3.391,-.18,2.239],look:[-5.24,-.754,-.21],fov:63},
   {key:'shower',name:'샤워실',note:'칸막이에 비친 창과 배관 주변의 침전물',spot:3,p:[16.623,1.556,-10.271],look:[17.752,1.746,-9.184],fov:65}
 ];
-if(floors)for(const shot of shots)shot.time=11.42;
+if(floors||sun)for(const shot of shots)shot.time=11.42;
 const signature=JSON.stringify([width,height,...shots.map(({key,p,look,fov,time,wetness})=>
-  floors?[key,p,look,fov,time,wetness??1]:[key,p,look,fov])]);
-const platesLabel=()=>floors?'floor-comparison.jpg, art-comparison.jpg':'wall-comparison.jpg';
+  floors||sun?[key,p,look,fov,time,wetness??1]:[key,p,look,fov])]);
+const platesLabel=()=>sun?'sun-comparison.jpg':floors?'floor-comparison.jpg, art-comparison.jpg':'wall-comparison.jpg';
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',headless:true,
   args:['--enable-gpu','--ignore-gpu-blocklist','--use-angle=d3d11']});
 const errors=[];
@@ -44,7 +55,7 @@ function monitor(page){
   page.on('pageerror',error=>errors.push(error.message));
   page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push('Unexpected network request '+r.url());});
 }
-async function capture(file){
+async function capture(file,stage=0){
   const page=await browser.newPage({viewport:{width,height}});
   monitor(page);
   try{
@@ -53,16 +64,16 @@ async function capture(file){
     await page.evaluate(([w,h])=>study.engine.resize(w,h,3,.8),[width,height]);
     const urls=[];
     for(const config of shots){
-      const data=await page.evaluate(({p,look,fov,time=11.025,wetness=1})=>{
+      const data=await page.evaluate(({p,look,fov,time=11.025,wetness=1,stage})=>{
         const {pose,engine}=window.study;
-        for(let i=0;i<24;i++)pose(p,look,{time,fov,wetness});
+        for(let i=0;i<24;i++)pose(p,look,{time,fov,wetness,stage});
         const c=engine.renderer.domElement;
         if(c.width!==2560||c.height!==1440)throw Error('Unexpected viewport');
         const image=c.toDataURL('image/webp',.946);
         if(engine.renderer.getContext().getError())throw Error('GL error during capture');
         return image;
-      },config);
-      assert.ok(data.startsWith('data:image/webp;base64,')&&data.length>100000);
+      },{...config,stage});
+      assert.ok(data.startsWith('data:image/webp;base64,')&&data.length>(stage?3000:100000));
       urls.push(data);
     }
     return urls;
@@ -73,7 +84,7 @@ async function plate(){
   monitor(page);
   try{
     await page.goto(fileURL(target));
-    const plates=floors?[[0,'floor'],[2,'art']]:[[0,'wall']];
+    const plates=sun?[[0,'sun']]:floors?[[0,'floor'],[2,'art']]:[[0,'wall']];
     for(const [start,name] of plates){
       const jpeg=await page.evaluate(async start=>{
         const {before,after}=JSON.parse(document.querySelector('#dataset').textContent);
@@ -102,6 +113,14 @@ async function plate(){
       assert.equal(await page.textContent('#note'),shots[i].note);
       assert.equal(await page.locator('#launch').getAttribute('href'),launch(shots[i]));
     }
+    if(sun){
+      for(const [layer,stage] of [['shadow',6],['air',7],['before',0]]){
+        await page.click('#layers [data-layer="'+layer+'"]');
+        await page.waitForFunction(k=>document.querySelector('#photo').dataset.layer===k,layer);
+        assert.equal(await page.locator('#launch').getAttribute('href'),launch(shots.at(-1))+(stage?'&stage='+stage:''));
+        assert.ok(await page.evaluate(()=>document.getElementById('old').naturalWidth===2560));
+      }
+    }
     const range=page.locator('#split'),box=await range.boundingBox();
     await page.mouse.click(box.x+box.width*.32,box.y+box.height*.5);
     assert.ok(Math.abs(Number(await range.inputValue())-32)<=2);
@@ -110,7 +129,7 @@ async function plate(){
     for(const [w,h] of [[390,844],[320,658],[900,640],[667,375],[1366,740]]){
       await page.setViewportSize({width:w,height:h});
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth &&
-        Array.from(document.querySelectorAll('#shots button')).every(b=>b.scrollWidth<=b.clientWidth+1)),w+'px overflow');
+        Array.from(document.querySelectorAll('#shots button,#layers:not([hidden]) button')).every(b=>b.scrollWidth<=b.clientWidth+1)),w+'px overflow');
     }
     await page.keyboard.press('1');
     await page.waitForFunction(()=>document.querySelector('#photo').dataset.ready==='0');
@@ -133,11 +152,13 @@ try{
       return 'data:image/webp;base64,'+readFileSync(out+'/'+path).toString('base64');
     });
   })();
-  const after=await capture(process.env.HAEMU_FILE||'index.html');
+  const build=process.env.HAEMU_FILE||'index.html';
+  const after=await capture(build);
+  const layers=sun?{shadow:await capture(build,6),air:await capture(build,7)}:{};
   assert.deepEqual(errors,[]);
   const html=readFileSync('tools/wall-review.html','utf8')
-    .replaceAll('벽 재질 비교',floors?'바닥과 물, 벽화 비교':'벽 재질 비교')
-    .replace('/* FRAMES */',()=>JSON.stringify({signature,shots,before,after}));
+    .replaceAll('벽 재질 비교',sun?'햇빛과 그림자 비교':floors?'바닥과 물, 벽화 비교':'벽 재질 비교')
+    .replace('/* FRAMES */',()=>JSON.stringify({signature,shots,before,after,...layers}));
   writeFileSync(target,html);
   await plate();
   assert.deepEqual(errors,[]);

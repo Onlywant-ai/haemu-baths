@@ -5,6 +5,7 @@ out vec4 frag;
 uniform sampler2D grade,history,zBuffer,image;
 uniform vec3 eye;
 uniform int stage;
+uniform float steadyFrames;
 uniform mat4 previousVP,stableInverse;
 uniform vec2 resolution;
 uniform bool fresh;
@@ -46,11 +47,16 @@ void main(){
   vec4 old=textureLod(history,st,0.);
   float mismatch=abs(old.a-prev.w/point.w)/max(.16,viewDepth);
   float inMotion=smoothstep(.35,4.8,speed);
-  float tolerance=mix(2.,1.19,inMotion);
-  vec3 lo=max(bottom,mean-tolerance*sigma)-.005;
-  vec3 hi=min(top,mean+tolerance*sigma)+.005;
+  // Short branches of a penumbra can disappear from all nine current samples.
+  // Give the static opaque surface a little room to retain those observations.
+  float steady=step(1.,steadyFrames)*(1.-inMotion)*step(abs(tag),.00001);
+  float tolerance=mix(2.,1.19,inMotion)+.42*steady;
+  float margin=.005+.02*steady;
+  vec3 lo=max(bottom,mean-tolerance*sigma)-margin;
+  vec3 hi=min(top,mean+tolerance*sigma)+margin;
   vec3 hist=clamp(ycc(old.rgb),lo,hi);
   float gate=mix(.898,.775,inMotion);
+  gate=mix(gate,steadyFrames/(steadyFrames+1.),steady);
   gate*=1.-.85*smoothstep(.16,.86,tag);
   if(tag<0.)gate*=1.-.224*inMotion;
   gate*=1.-.94*inMotion*smoothstep(.018,.13,mismatch);

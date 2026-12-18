@@ -148,11 +148,18 @@ h3{font-size:15px;margin-bottom:8px}
   h1{font-size:45px;margin:4px 0 15px}
   #locations{right:var(--side);left:auto;bottom:var(--foot)}
   .primary,.glass{height:42px;font-size:14px;padding:0 17px}
-  #tools{top:15px}
-  #tools .round,#locations .round{width:37px;height:37px}
+  #tools{top:max(15px,env(safe-area-inset-top))}
+  #tools .round,#locations .round{height:37px}
+  #tools .round:not(#compare),#locations .round{width:37px}
   #stick{width:97px;height:97px;bottom:28px}
   .kicker{font-size:9px}
   .kicker .brand{width:29px}
+}
+@media(max-height:530px) and (orientation:landscape) and (max-width:565px){
+  #locations{bottom:78px;gap:8px;right:20px}
+  #locations .stopName{display:none}
+  #welcome{left:20px}
+  h1{font-size:38px}
 }
 @media(max-height:928px) and (min-width:701px){
   dialog{padding:18px 24px}

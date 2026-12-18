@@ -35,16 +35,34 @@ function strand(w,r,p,span,swing,wind,scale=1) {
 }
 
 function outsideTrees(w,r){
+  // Extra twigs and folded leaves use their own stream. They refine the
+  // silhouette that filters the sun without moving the trees or indoor vines.
+  const fine=randomSource(74912);
+  function leaf(m,a,axis,across){
+    const node=add(a,mul(axis,.42));
+    const tip=add(a,axis);
+    const ridge=add(node,[0,.012,0]);
+    for(const sign of [-1,1]){
+      const edge=add(node,mul(across,sign));
+      w.tri(m,a,edge,ridge);
+      w.tri(m,ridge,edge,tip);
+    }
+  }
   function crown(p,R,n){
     for(let j=0;j<n;j++){
       const theta=r(0,tau),h=r(-1,1),d=R*Math.cbrt(r(.06,1));
       const X=add(p,[Math.cos(theta)*d,h*d*.74,Math.sin(theta)*d]);
       const m=foliage[Math.floor(r(0,foliage.length))];
       for(let k=0;k<3;k++){
-        const a=k*2.094+r(-.74,.74),s=r(.07,.214);
-        const D=[Math.cos(a)*s,r(-.118,.14),Math.sin(a)*s],E=[-Math.sin(a)*s*.6,s*.33,Math.cos(a)*s*.6];
-        const b=add(X,D),c=add(b,D);
-        w.face(m,X,add(b,E),c,sub(b,E));
+        const a=k*2.094+r(-.74,.74),s=r(.057,.125);
+        const D=[Math.cos(a)*s,r(-.092,.112),Math.sin(a)*s];
+        const E=[-Math.sin(a)*s*.573,s*fine(-.288,.486),Math.cos(a)*s*.573];
+        const junction=add(X,mul(D,.76));
+        if(k===0)w.tri(bark,p,add(p,[.003,.003,.002]),X);
+        w.tri(bark,X,add(X,mul(E,.05)),junction);
+        leaf(m,X,add(mul(D,1.51),E),mul(E,.89));
+        leaf(tint(m,fine(.79,1.12)),junction,sub(mul(D,1.73),E),mul(E,.95));
+        if(fine()<.51)leaf(m,junction,add(mul(D,.61),mul(E,-2.4)),mul(D,.382));
       }
     }
   }

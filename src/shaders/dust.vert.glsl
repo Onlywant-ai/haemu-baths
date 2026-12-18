@@ -6,6 +6,9 @@ uniform mat4 projectionMatrix,viewMatrix,lightVP;
 uniform float time;
 uniform vec2 resolution;
 uniform sampler2D shadowMap;
+uniform highp sampler2DArray scans;
+uniform vec3 sun;
+/* DAYLIGHT */
 void main(){
   float t=time*(.26+.21*seed);
   vec3 p=position+vec3(.174*sin(t+seed*1753.6),.144*cos(t+position.x*2.4),.158*sin(t*.481+seed*468.2));
@@ -16,5 +19,5 @@ void main(){
   float z=max(.1,clip.w);
   float screenScale=resolution.y/1080.;
   gl_PointSize=clamp(screenScale*(7.2+18.*seed)/z,1.,8.*max(screenScale,.7));
-  visibility=lit*(.068+.49*pow(seed,3.))*smoothstep(.45,2.27,z)*(1.-smoothstep(8.,18.,z))*(.69+.31*sin(t*3.72+seed*12.3));
+  visibility=lit*panePass(p).a*(.052+.583*pow(seed,3.))*smoothstep(.45,2.27,z)*(1.-smoothstep(8.,18.,z))*(.69+.31*sin(t*3.72+seed*12.3));
 }
