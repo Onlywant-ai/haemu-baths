@@ -1,5 +1,7 @@
 import * as T from 'three';
 import { withDaylight } from './daylight.mjs';
+import firstVertex from '../shaders/first/grit.vert.glsl';
+import firstFragment from '../shaders/first/grit.frag.glsl';
 import chipVertex from '../shaders/grit.vert.glsl';
 import chipFragment from '../shaders/grit.frag.glsl';
 import depth from '../shaders/shadow.frag.glsl';
@@ -32,12 +34,12 @@ function piece(type){
   return {vertices:new T.Float32BufferAttribute(vertices,4),index:new T.Uint16BufferAttribute(indices,1)};
 }
 
-export function granularLayers(scatter,u){
+export function granularLayers(scatter,u,first=false){
   const group=new T.Group(),entries=[];
   group.name='tile fragments and sand';
   const shapes=[0,1,2].map(piece);
-  const settings={glslVersion:T.GLSL3,uniforms:u,vertexShader:chipVertex,side:T.DoubleSide};
-  const visible=new T.RawShaderMaterial({...settings,fragmentShader:withDaylight(chipFragment)});
+  const settings={glslVersion:T.GLSL3,uniforms:u,vertexShader:first?firstVertex:chipVertex,side:T.DoubleSide};
+  const visible=new T.RawShaderMaterial({...settings,fragmentShader:first?firstFragment:withDaylight(chipFragment)});
   const caster=new T.RawShaderMaterial({...settings,fragmentShader:depth});
   for(const item of scatter.bins.values()){
     const {mode,points,minX,maxX,minZ,maxZ,y}=item;

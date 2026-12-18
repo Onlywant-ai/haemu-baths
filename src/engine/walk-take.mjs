@@ -1,7 +1,7 @@
 // A repeatable take on the real walking controller. Directions are world space
 // so the same stick path can be compared across different camera treatments.
 import { BODY, mountedPose } from './bodycam.mjs';
-import { Walker, EYE, clamp } from './navigation.mjs';
+import { Walker, ClassicWalker, EYE, clamp } from './navigation.mjs';
 import { inundated } from '../scene/bedding.mjs';
 
 export const takeDuration=18;
@@ -55,6 +55,7 @@ function drive(walker,t,dt,contact,endTime=t){
 }
 export function resumeTake(walker,time,locked=false){
   const t=clamp(time,0,takeDuration),end=Math.floor(t*takeRate);
+  if(walker instanceof ClassicWalker)walker.phase=walker.step=0;
   walker.place(takeStart);
   for(let i=0;i<=end;i++)drive(walker,i/takeRate,i?1/takeRate:0);
   if(t-end/takeRate>1e-9)drive(walker,t,t-end/takeRate,undefined,(end+1)/takeRate);
@@ -66,6 +67,8 @@ export function resumeTake(walker,time,locked=false){
 
 export function recordTake(blocks,Controller=Walker){
   const walker=new Controller(blocks),steps=[],frames=[];
+  const classic=Controller===ClassicWalker,live=classic||Controller===Walker;
+  const lateral=classic?1:BODY.lateral;
   walker.place(takeStart);
   const camera={position:{set(x,y,z){this.p=[x,y,z];}},rotation:{set(pitch,yaw,roll){Object.assign(this,{pitch,yaw,roll});}}};
   for(let i=0;i<=takeDuration*takeRate;i++){
@@ -73,28 +76,28 @@ export function recordTake(blocks,Controller=Walker){
     drive(walker,t,i?1/takeRate:0,(x,y,z,impact={})=>{
       steps.push({time:t-(impact.age??0),x,y,z,idx:0,wet:inundated(x,y,z),power:impact.power,side:impact.side});
     });
-    const aim=Controller===Walker?aimAt(t):walker;
-    if(Controller===Walker)walker.apply(camera,1,BODY.lateral,aim);
+    const aim=live?aimAt(t):walker;
+    if(live)walker.apply(camera,1,lateral,aim);
     else walker.apply(camera,1);
     const {yaw,pitch,roll}=camera.rotation;
     frames.push({p:camera.position.p,base:[walker.x,walker.eyeY,walker.z],yaw,pitch,roll,
       // Keep archived controllers' own camera outputs when measuring a prior version.
-      mount:Controller===Walker?{...walker.rig.offset}:null,
+      mount:classic?walker.mount():live?{...walker.rig.offset}:null,
       rawYaw:aim.yaw,rawPitch:aim.pitch,speed:walker.speed,effort:walker.rig?.effort??0,air:walker.rig?.air??0});
   }
-  return {frames,steps};
+  return {frames,steps,lateral};
 }
 
 // Scrub a cached take without integrating the springs a second time.
-function viewAt(frame,lateral,locked){
-  if(!frame.mount||(!locked&&lateral===BODY.lateral))return frame;
+function viewAt(frame,lateral,locked,normal){
+  if(!frame.mount||(!locked&&lateral===normal))return frame;
   const {yaw:rawYaw,pitch:rawPitch}=locked?aimAt(0,true):{yaw:frame.rawYaw,pitch:frame.rawPitch};
   const {x,y,z,yaw,pitch,roll}=mountedPose(...frame.base,rawYaw,rawPitch,frame.mount,1,lateral);
   return {...frame,p:[x,y,z],rawYaw,rawPitch,yaw,pitch,roll};
 }
-export function takeAt(take,time,strength=1,lateral=BODY.lateral,locked=false){
+export function takeAt(take,time,strength=1,lateral=take.lateral,locked=false){
   const frame=clamp(time,0,takeDuration)*takeRate,i=Math.floor(frame),f=frame-i;
-  const a=viewAt(take.frames[i],lateral,locked),b=f?viewAt(take.frames[i+1],lateral,locked):a;
+  const a=viewAt(take.frames[i],lateral,locked,take.lateral),b=f?viewAt(take.frames[i+1],lateral,locked,take.lateral):a;
   const mix=(p,q,k=f)=>p+(q-p)*k;
   const get=prop=>mix(a[prop],b[prop]);
   const p=a.p.map((x,j)=>mix(mix(a.base[j],b.base[j]),mix(x,b.p[j]),strength));

@@ -47,7 +47,7 @@
     $('count').textContent=id+' / '+total;
     $('type').textContent=category(index);
     $('source').textContent=editionNames[edition];
-    const ref=edition==='plan'?'main':edition==='camera'?'v1.2.2':'stage-'+edition;
+    const ref=edition==='plan'?'main':edition==='camera'?'v1.3.0':'stage-'+edition;
     $('code').textContent=file+' ↗';
     $('code').href='https://github.com/onlywant-ai/haemu-baths/blob/'+ref+'/'+file;
     $('code').setAttribute('aria-label',editionNames[edition]+'의 '+file+' 소스 열기');

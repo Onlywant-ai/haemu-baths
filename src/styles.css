@@ -219,3 +219,39 @@ body:not(.touch) .guide .mobileOnly,body.touch .guide div:not(.mobileOnly){displ
   .guide,.panelFoot{padding-top:7px;margin-top:7px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Independent comparisons. The top strip is also available at a paused frame. */
+#versions{top:max(26px,4.1vh,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:13px;background:rgba(13,23,23,.72);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:30px;padding:5px 7px;white-space:nowrap;pointer-events:auto;font-size:14px}
+#versions>div{display:flex;align-items:center;gap:2px}
+#versions>div+div{border-left:1px solid #fff3;padding-left:8px}
+#versions span{margin:0 9px;color:#f5dec0;font-weight:500}
+#versions button{height:34px;padding:0 13px;border-radius:22px;font-size:inherit;font-weight:500;color:#fff7e7}
+#versions button:hover{background:#ffffff21}
+#versions button[aria-pressed=true]{background:var(--paper);color:#1c302d;font-weight:600}
+#versions[aria-busy=true] button:disabled{opacity:.6;cursor:wait}
+body[data-mode=tour].interact #versions{opacity:1;visibility:visible}
+body[data-mode=tour] #versions{top:max(17px,3.4vh,env(safe-area-inset-top))}
+@media(max-width:1160px){
+  body[data-mode=home] #versions{top:calc(max(26px,4.1vh,env(safe-area-inset-top)) + 57px)}
+  #versions{font-size:13px;padding:4px;gap:8px}
+  #versions button{height:32px;padding-inline:10px}
+}
+@media(max-width:700px){
+  body[data-mode=home] #versions{top:calc(max(19px,env(safe-area-inset-top)) + 51px)}
+  #versions span{margin:0 6px}
+}
+@media(max-width:370px){
+  #versions span{margin:0 4px}
+  #versions{gap:4px;font-size:12px}
+  #versions>div+div{padding-left:4px}
+  #versions button{padding-inline:8px}
+}
+@media(max-height:530px) and (orientation:landscape){
+  body[data-mode=home] #versions{top:calc(max(15px,env(safe-area-inset-top)) + 44px)}
+  #versions{font-size:12px;gap:6px}
+  #versions button{height:28px;padding-inline:9px}
+}
+@media(max-height:350px) and (orientation:landscape){
+  body[data-mode=home] #versions{left:20px;transform:none}
+  #welcome .kicker{display:none}
+}

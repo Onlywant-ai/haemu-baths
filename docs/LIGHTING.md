@@ -6,6 +6,18 @@
 
 왼쪽 창에서 들어온 빛을 오른쪽 사다리까지 따라가 보자. 창틀의 그림자는 타일 여러 장에 걸쳐 옅어진다. 사다리가 바닥에 닿는 곳에는 금속의 폭만큼 짙고 가는 선이 남는다. 이 두 경계를 같은 장면에서 구분하는 것이 이번 작업의 출발점이었다.
 
+## 처음 햇빛과 현재 햇빛을 같은 자리에서 보기
+
+[회랑 22.7초](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=light&t=22.7) · [수면 30.63초](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=light&t=30.63&layout=slide) · [3D에서 초기 햇빛으로 열기](https://onlywant-ai.github.io/haemu-baths/?tour=1&t=22.7&light=first)
+
+**1.3의 기본 조명은 1.1.1이다.** 3D 화면에서 `Q`를 누르면 1.0으로 전환한다. 카메라와 실내 재질은 그대로다. 투어를 재생하고 있었다면 전환한 시각에 멈춘다. 1.0은 태양 고도가 약 20.5°이고, 1.1.1은 약 17.7°다. 창틀 아래의 긴 그림자, 물에 비친 창의 윤곽, 난간 밑 그늘을 순서대로 보면 차이를 읽기 쉽다.
+
+1.0은 벽과 바닥을 고친 뒤 햇빛을 손대기 직전의 저장본이다. [초기 조명](../src/engine/first-light.mjs)에는 당시의 그림자 지도, 창밖 수목, 간접광, 빛줄기, 노출과 후처리가 모두 들어 있다. 조명 비교는 이 전체를 바꾼다. [첫 작업본](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=hall&t=22.7)에서는 타일과 벽화, 수면까지 달라진다.
+
+[렌더러](../src/engine/renderer.mjs)는 두 조명이 같은 실내 형상과 재질을 사용하도록 한다. 1.0의 [간접광 데이터](../assets/first-light.bin)와 [당시 셰이더](../src/shaders/first)는 한 쌍이다. 웹에서는 선택한 조명 지도를 먼저 불러오고 다른 쪽은 필요할 때 읽는다. 담쟁이의 조명 좌표가 바뀌지 않도록 수목을 만들기 전의 빈 공간 배치도 보관한다.
+
+개발 PC의 Chrome에서 열세 지점을 1,600×900으로 렌더링해 1.0과 1.1.1의 저장본에 각각 대조했다. 시각과 화각을 맞추고 33프레임을 그린 뒤 측정한 RGB 채널별 최대 차이는 8비트 기준 1이었다. [브라우저 검사](../tools/versions-check.mjs)는 조명을 바꿀 때 카메라가 고정되는지, 다시 돌아왔을 때 같은 장면인지 검사한다.
+
 ## 같은 자리에서 세 가지로 비교하기
 
 [![해무 수영장 1.0과 1.1의 회랑과 계단 밑](../preview/sun-comparison.jpg)](https://onlywant-ai.github.io/haemu-baths/preview/sun.html)

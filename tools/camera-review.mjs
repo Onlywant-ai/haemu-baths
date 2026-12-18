@@ -1,4 +1,4 @@
-// Pack four versions of the same 18 s walk on one 60 Hz clock. Supply the
+// Historical v1.2.2 comparison. Pack four versions of the same 18 s walk on one 60 Hz clock. Supply the
 // v1.1.1 and v1.2.1 checkout directories with offline builds. An optional
 // ordered list of 1080p captures lets us reuse unmodified historical films.
 import {existsSync,mkdirSync,writeFileSync} from 'node:fs';
@@ -38,7 +38,7 @@ function capture(provided,out,file,controller=''){
   if(provided&&existsSync(provided))return provided;
   if(!existsSync(file))throw Error('Missing offline build '+file);
   run(process.execPath,['tools/film.mjs','camera'],{...process.env,
-    HAEMU_PREVIEW_DIR:out,HAEMU_FILE:file,HAEMU_PRIOR:controller});
+    HAEMU_PREVIEW_DIR:out,HAEMU_FILE:file,HAEMU_PRIOR:controller,HAEMU_CAMERA:'body'});
   return join(out,'bodycam-18s.mp4');
 }
 const old=join(prior,'index.html');
@@ -46,7 +46,7 @@ const films=[
   capture(oldCapture,'.work/camera/original',old,prior),
   capture(mountCapture,'.work/camera/stable-shoulders',old),
   capture(lastCapture,'.work/camera/previous',join(v121,'index.html'),v121),
-  capture(finalCapture,preview,'index.html')
+  capture(finalCapture,'.work/camera/release122','index.html')
 ];
 for(const film of films){
   const p=spawnSync('ffprobe',['-v','error','-select_streams','v:0','-of','json','-show_entries',

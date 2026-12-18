@@ -184,5 +184,5 @@ export class Sound {
     }
   }
   stir(pan){if(this.enabled)this.graph.stir(pan);}
-  step(wet,hit){if(this.enabled)this.graph.step(wet,undefined,1,hit.side,hit.power);}
+  step(wet,hit){if(this.enabled)this.graph.step(wet,undefined,1,hit?.side,hit?.power);}
 }

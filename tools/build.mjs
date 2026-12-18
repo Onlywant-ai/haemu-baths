@@ -13,6 +13,8 @@ const bake=JSON.parse(get('assets/bake.json'));
 const packed=(set,names)=>names.map(asset=>['color.webp','normal.jpg','har.jpg'].map(kind=>
   photo('assets/'+set+'/'+asset+'_'+kind,kind.endsWith('webp')?'webp':'jpeg')));
 const media={
+  firstBake:JSON.parse(get('assets/first-light.json')),
+  firstLight:web?url('assets/first-light.bin'):base64('assets/first-light.bin'),
   bake, light:web?url('assets/irradiance.bin'):base64('assets/irradiance.bin'),
   mural:photo('assets/art/freestyle.png','png'),
   walls:packed('walls',['cracked_concrete_wall','damaged_plaster','peeling_painted_wall']),
@@ -34,12 +36,17 @@ const notices=get('node_modules/three/LICENSE').replaceAll('--','–');
 const output=web?(process.argv[3]||'web.html'):(process.argv[2]||'index.html');
 if(web){
   const cover=JSON.parse(get('study/cover.json'));
+  page=page.replace('<!-- COMPARISON -->','<a id="sideBySide" href="./preview/compare.html?view=walk&amp;t=2.27" aria-label="카메라와 햇빛 나란히 비교" title="카메라와 햇빛 나란히 비교">나란히 ↗</a>');
   page=page.replace('</head>',`<meta property="og:title" content="해무 수영장 · HAEMU">
   <meta property="og:description" content="오후의 실내 수영장을 직접 걸어 보는 WebGL 2 조명 연구">
   <meta property="og:image" content="https://onlywant-ai.github.io/haemu-baths/preview/afternoon.jpg">
   <style>
     #loading{background:linear-gradient(#101c1dde,#101917f5),url("${url(cover.path)}") center/cover}
     #process{pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:9px;left:clamp(26px,3.5vw,72px);top:max(26px,4.1vh,env(safe-area-inset-top));width:auto;padding:0 17px;border-radius:24px;font-size:14px;text-decoration:none;color:var(--paper)}
+    #sideBySide{color:#f5dec0;text-decoration:none;padding:8px 9px 8px 12px;border-left:1px solid #fff3}
+    #sideBySide:hover,#sideBySide:focus-visible{color:#fff;text-decoration:underline;text-underline-offset:4px}
+    @media(max-width:700px){#sideBySide{padding:7px 5px 7px 8px}}
+    @media(max-width:387px){#versions button{padding-inline:6px}#versions{gap:4px;font-size:12px}#versions span{margin-inline:3px}}
     #process svg{width:18px;height:18px}
     #process:focus-visible{outline:2px solid #ffdc97;outline-offset:4px}
     @media(max-width:700px){#process{left:20px;top:max(19px,env(safe-area-inset-top));padding:0 14px;font-size:13px}}

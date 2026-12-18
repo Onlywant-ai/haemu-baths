@@ -6,7 +6,7 @@ import {chromium} from 'playwright-core';
 import {existsSync,mkdirSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {Walker,validFooting} from '../src/engine/navigation.mjs';
+import {ClassicWalker as Walker,validFooting} from '../src/engine/navigation.mjs';
 import {buildWorld} from '../src/scene/world.mjs';
 import {PerspectiveCamera,Vector3} from 'three';
 const [hall,walls,floors,sun,camera]=process.argv.slice(2);

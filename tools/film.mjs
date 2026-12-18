@@ -6,8 +6,8 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
-import {STOPS} from '../src/engine/navigation.mjs';
-import { duration,SHOTS } from '../src/engine/tour.mjs';
+import {STOPS,ClassicWalker,Walker} from '../src/engine/navigation.mjs';
+import { duration,SHOTS,classicTourAt,CLASSIC_STEPS } from '../src/engine/tour.mjs';
 import { soundtrack } from './ambience.mjs';
 import { wallCuts,wallDuration,wallPose } from './wall-film.mjs';
 import { floorCuts,floorDuration,floorPose } from './floor-film.mjs';
@@ -19,10 +19,11 @@ import {recordTake,takeAt,takeDuration} from '../src/engine/walk-take.mjs';
 const run=process.argv[2]||'film';
 const camera=run==='camera',fps=camera?60:30;
 const prior=process.env.HAEMU_PRIOR;
-const controller=camera&&prior?(await import(pathToFileURL(resolve(prior,'src/engine/navigation.mjs')))).Walker:undefined;
+const modern=process.env.HAEMU_CAMERA==='body',first=process.env.HAEMU_LIGHT==='first';
+const controller=camera&&prior?(await import(pathToFileURL(resolve(prior,'src/engine/navigation.mjs')))).Walker:modern?Walker:ClassicWalker;
 const take=camera?recordTake(buildWorld(true).colliders,controller):null;
 const preview=process.env.HAEMU_PREVIEW_DIR||'preview';
-const url=pathToFileURL(resolve(process.env.HAEMU_FILE||'index.html')).href+'?test=1';
+const url=pathToFileURL(resolve(process.env.HAEMU_FILE||'index.html')).href+'?test=1'+(modern?'&camera=body':'')+(first?'&light=first':'');
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',headless:true,
   args:['--enable-gpu','--ignore-gpu-blocklist','--use-angle=d3d11','--disable-background-timer-throttling']});
 const errors=[];
@@ -54,10 +55,10 @@ try{
     writeFileSync(preview+(poster?'/Haemu-4K.png':'/afternoon.jpg'),Buffer.from(image,'base64'));
   }
   if(detail)await soundtrack(page,{seconds,pose:detailPose,steps:take?.steps??[],output:audio});
-  if(run==='audio'||run==='film'||sample)await soundtrack(page);
+  if(run==='audio'||run==='film'||sample)await soundtrack(page,modern?{}:{pose:classicTourAt,steps:CLASSIC_STEPS});
   if(run==='stills'||run==='film'){
     // Uncropped, no UI. Settle the subpixel sequence for the stills.
-    const poses=[['entrance',.62],['gallery',6.787],['washroom',14.021],['sunlight',17.121],['deck',22.687],['reflections',30.617]];
+    const poses=[['entrance',.62],['gallery',6.787],['washroom',13.84],['sunlight',17.28],['deck',22.687],['reflections',30.617]];
     for(const [name,t] of poses) {
       const data=await page.evaluate(time=>{
         const {tour}=window.study;
@@ -68,7 +69,7 @@ try{
     }
   }
   if(detail||sample||run==='film'){
-    const output=sample?'.work/sample.mp4':preview+'/'+(camera?'bodycam-18s.mp4':sun?'sun-20s.mp4':floors?'floors-18s.mp4':walls?'walls-12s.mp4':'haemu-32s.mp4');
+    const output=sample?'.work/sample.mp4':preview+'/'+(camera?(modern?'bodycam-18s.mp4':'classic-18s.mp4'):sun?'sun-20s.mp4':floors?'floors-18s.mp4':walls?'walls-12s.mp4':'haemu-32s.mp4');
     const encoder=spawn('ffmpeg',[
       '-loglevel','error','-y','-framerate',String(fps),'-f','image2pipe','-vcodec','mjpeg','-i','pipe:0',
       '-f','s16le','-ar','48000','-ac','2','-i',audio,

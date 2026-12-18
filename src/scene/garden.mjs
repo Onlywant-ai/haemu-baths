@@ -34,7 +34,7 @@ function strand(w,r,p,span,swing,wind,scale=1) {
   }
 }
 
-function outsideTrees(w,r){
+function outsideTrees(w,r,first){
   // Extra twigs and folded leaves use their own stream. They refine the
   // silhouette that filters the sun without moving the trees or indoor vines.
   const fine=randomSource(74912);
@@ -54,6 +54,14 @@ function outsideTrees(w,r){
       const X=add(p,[Math.cos(theta)*d,h*d*.74,Math.sin(theta)*d]);
       const m=foliage[Math.floor(r(0,foliage.length))];
       for(let k=0;k<3;k++){
+        // Preserve the original tree silhouettes and their exact random stream.
+        if(first){
+          const a=k*2.094+r(-.74,.74),s=r(.07,.214);
+          const D=[Math.cos(a)*s,r(-.118,.14),Math.sin(a)*s],E=[-Math.sin(a)*s*.6,s*.33,Math.cos(a)*s*.6];
+          const b=add(X,D),c=add(b,D);
+          w.face(m,X,add(b,E),c,sub(b,E));
+          continue;
+        }
         const a=k*2.094+r(-.74,.74),s=r(.057,.125);
         const D=[Math.cos(a)*s,r(-.092,.112),Math.sin(a)*s];
         const E=[-Math.sin(a)*s*.573,s*fine(-.288,.486),Math.cos(a)*s*.573];
@@ -102,11 +110,11 @@ function headlands(w,r) {
     }
   }
 }
-export function garden(w){
+export function garden(w,first=false){
   const rnd=randomSource(4663);
   headlands(w,rnd);
   w.current=w.batches.garden;
-  outsideTrees(w,rnd);
+  outsideTrees(w,rnd,first);
   // Small clustered drapes leave clear windows between the denser vegetation.
   for(const [z,y,reach,n] of [[-13.442,7.291,3.561,13],[-6.07,5.637,2.35,8],
       [-3.938,7.124,1.519,6],[1.76,5.682,2.532,7],[8.12,7.125,2.984,14],

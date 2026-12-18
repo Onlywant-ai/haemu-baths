@@ -18,7 +18,8 @@ const open=async(params='',opts={})=>{
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,320));});
   page.setDefaultTimeout(50000);
-  await page.goto(source+params);
+  // This suite exercises the retained 1.2.2 body camera and sensor model.
+  await page.goto(source+params+(params?'&':'?')+'camera=body');
   await page.waitForSelector('body:not([data-mode=loading])');
   return page;
 };

@@ -117,30 +117,31 @@ function noise(){
   tex.minFilter=T.LinearMipmapLinearFilter;tex.needsUpdate=true;
   return tex;
 }
-async function lightmap(world) {
-  const {width,height,samples,layers}=media.bake;
+export async function lightmap(world,first=false) {
+  const {width,height,samples,layers=1}=first?media.firstBake:media.bake;
+  const source=first?media.firstLight:media.light;
   if(world.height!==height||world.samples!==samples)throw Error('장면이 변경되어 조명을 다시 계산해야 합니다. npm run bake');
   let packed;
-  if(online)packed=new Uint8Array(await (await download(media.light)).arrayBuffer());
+  if(online)packed=new Uint8Array(await (await download(source)).arrayBuffer());
   else{
-    const raw=atob(media.light);
+    const raw=atob(source);
     packed=new Uint8Array(raw.length);
     for(let i=0;i<raw.length;i++)packed[i]=raw.charCodeAt(i);
   }
   const gzip=packed[0]===31&&packed[1]===139;
   const bytes=gzip?new Uint8Array(await new Response(new Blob([packed]).stream().pipeThrough(
     new DecompressionStream('gzip'))).arrayBuffer()):packed;
-  if(layers!==2||bytes.length!==width*height*4*layers) throw Error('조명 데이터의 길이가 맞지 않습니다.');
-  const tex=new T.DataArrayTexture(bytes,width,height,layers);
+  if(layers!==(first?1:2)||bytes.length!==width*height*4*layers) throw Error('조명 데이터의 길이가 맞지 않습니다.');
+  const tex=first?new T.DataTexture(bytes,width,height):new T.DataArrayTexture(bytes,width,height,layers);
   tex.magFilter=tex.minFilter=T.LinearFilter;
   tex.needsUpdate=true;
   return tex;
 }
-export async function loadTextures(world,contact) {
+export async function loadTextures(world,contact,first=false) {
   const mural=new Image();
   mural.src=media.mural;
   const [scans,irradiance,wallMap,floorMap]=await Promise.all([
-    surfaces(world),lightmap(world),packedScans(media.walls),packedScans(media.floors,contact),decode(mural)
+    surfaces(world),lightmap(world,first),packedScans(media.walls),packedScans(media.floors,contact),decode(mural)
   ]);
   const artMap=new T.CanvasTexture(createArtwork(mural));
   artMap.anisotropy=8;

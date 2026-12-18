@@ -13,6 +13,9 @@ export function buildWorld(baking=false){
   architecture(w);
   fittings(w);
   annex(w);
+  // Both tree versions place their ivy on exactly the same lightmap charts.
+  // Retain the allocator at the entrance to this batch for a later Q switch.
+  if(!baking)w.gardenAtlas={height:w.height,rows:structuredClone(w.rows)};
   garden(w);
   weathering(w);
   buildTiles(w);

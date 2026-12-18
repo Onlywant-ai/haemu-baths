@@ -34,7 +34,9 @@ const licence=readFileSync('node_modules/three/LICENSE','utf8').replaceAll('\r',
 const html=readFileSync(process.env.HAEMU_FILE||'index.html','utf8').replaceAll('\r','');
 assert.ok(readFileSync('THIRD_PARTY.md','utf8').replaceAll('\r','').includes(licence),'Three.js terms missing from notices');
 assert.ok(html.includes(licence),'Three.js notice missing');
-const assets=[...maps,'art/freestyle.png','irradiance.bin'];
+const assets=[...maps,'art/freestyle.png','irradiance.bin','first-light.bin'];
+assert.equal(createHash('sha256').update(readFileSync('assets/first-light.bin')).digest('hex'),
+  'be539b3cd7173cace7873af4b5e7175a77d11f321ae5411b6e013536a0dd0a08','Initial lightmap must match v1.0.0');
 const web=html.includes('property="og:image"');
 for(const name of assets){
   const path='assets/'+name;

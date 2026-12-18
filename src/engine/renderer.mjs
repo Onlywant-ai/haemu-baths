@@ -6,7 +6,9 @@ import { waterline,bedHeight,DRIPS } from '../scene/bedding.mjs';
 import { contactAt } from '../scene/paving.mjs';
 import { scatter } from '../scene/scree.mjs';
 import { granularLayers } from './scree.mjs';
-import { loadTextures } from './textures.mjs';
+import { early,firstGarden,firstSun } from './first-light.mjs';
+import classicLens from '../shaders/classic-lens.frag.glsl';
+import { loadTextures,lightmap } from './textures.mjs';
 import { solarCamera } from './solar.mjs';
 import { SKY_COLOR } from '../scene/daylight.mjs';
 import { withDaylight } from './daylight.mjs';
@@ -35,7 +37,12 @@ import dropsFrag from '../shaders/drops.frag.glsl';
 import sprayVert from '../shaders/spray.vert.glsl';
 import sprayFrag from '../shaders/spray.frag.glsl';
 const sheetFrag=sheetSource.replace('/* MIRROR */',()=>mirror);
-const surfaceFrag=withDaylight(surfaceTemplate)
+const late={
+  surface:withDaylight(surfaceTemplate),sky:skyFrag,dust:withDaylight(dustVert),
+  air:withDaylight(atmosphereFrag),exposure:withDaylight(meterFrag),finish:finishFrag,resolve:resolveFrag,
+  sun:SUN,colour:SUN_COLOR,steps:[24,40,56,88]
+};
+const surfaceSource=source=>source
   .replace('/* MIRROR */',()=>mirror)
   .replace('/* PAVING */',()=>paving)
   .replace('/* MARKS */',()=>marks)
@@ -65,7 +72,7 @@ function screen(f,u) {
 }
 const glimmer={transparent:true,depthWrite:false,blending:T.CustomBlending,
   blendSrc:T.SrcAlphaFactor,blendDst:T.OneFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor};
-function airborne(u){
+function airborne(u,vertex){
   const random=randomSource(38214),n=8400;
   const geometry=new T.BufferGeometry();
   const points=new Float32Array(3*n),seed=new Float32Array(n);
@@ -77,7 +84,7 @@ function airborne(u){
   }
   geometry.setAttribute('position',new T.BufferAttribute(points,3));
   geometry.setAttribute('seed',new T.BufferAttribute(seed,1));
-  const dust=new T.Points(geometry,shader(withDaylight(dustVert),dustFrag,u,glimmer));
+  const dust=new T.Points(geometry,shader(vertex,dustFrag,u,glimmer));
   dust.renderOrder=4;
   return dust;
 }
@@ -129,7 +136,7 @@ const vec=(...a)=>new T.Vector3(...a);
 const matrix=()=>new T.Matrix4();
 const setVP=(out,camera)=>out.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
 
-export async function createEngine(canvas,world) {
+export async function createEngine(canvas,world,initialFirst=false) {
   const renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:true});
   if(!renderer.extensions.has('EXT_color_buffer_float'))throw Error('이 기기에서는 WebGL 2 HDR 렌더링을 지원하지 않습니다.');
   renderer.debug.onShaderError=(gl,program,vert,frag)=>{
@@ -139,20 +146,16 @@ export async function createEngine(canvas,world) {
   const coarse=matchMedia('(pointer:coarse)').matches;
   const fragments=scatter(world,coarse?1024:2048,coarse);
   world.scatterStats={tally:fragments.tally,count:fragments.count,cells:fragments.bins.size};
-  const textures=await loadTextures(world,fragments.mask);
+  const {irradiance,...textures}=await loadTextures(world,fragments.mask,initialFirst);
   fragments.mask=null;
-  const scene=new T.Scene();
+  const geometryCache=new Map();
+  const stepsInWater=Array.from({length:6},()=>new T.Vector4(0,0,0,-100));
   const camera=new T.PerspectiveCamera(64,1,.055,160);
   camera.rotation.order='YXZ';
   const mirrorCam=camera.clone();
-  const sun=vec(...SUN).normalize();
   const gl=renderer.getContext();
   const limit=Math.min(renderer.capabilities.maxTextureSize,gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),
     ...gl.getParameter(gl.MAX_VIEWPORT_DIMS));
-  const solar=solarCamera(sun,world,limit,coarse);
-  const {camera:light,w,h}=solar;
-  const shadows=new T.WebGLRenderTarget(w,h,{format:T.RedFormat,generateMipmaps:false});
-  shadows.depthTexture=depthTexture(w,h);
   const torchCam=new T.PerspectiveCamera(76,1,.048,19);
   const torchShadow=new T.WebGLRenderTarget(1024,1024,{format:T.RedFormat});
   torchShadow.depthTexture=depthTexture(1024,1024);
@@ -166,69 +169,105 @@ export async function createEngine(canvas,world) {
   let history=hdrTarget(1,1,false,false),resolved=hdrTarget(1,1,false,false);
   let meterA=hdrTarget(1,1,false,false),meterB=hdrTarget(1,1,false,false),lastTime=0;
   for(const rt of [grade,history,resolved])rt.texture.minFilter=rt.texture.magFilter=T.LinearFilter;
-  const values={
-    ...textures,eye:vec(),sun,sunlight:vec(...SUN_COLOR),skylight:vec(...SKY_COLOR),lightVP:setVP(matrix(),light),invVP:matrix(),clipPlane:-200.,
-    sunDisk:new T.Vector2(-1,-1),optics:true,wallRelief:false,
-    distortion:vec(overscan,LENS.radial,LENS.quartic),turnVP:matrix(),
-    sensorTime:new T.Vector4(0,0,LENS.maxReadout,LENS.maxTravel),
-    rasterVP:matrix(),dryImage:main.texture,levelY:waterline(1),fineWater:true,emitters:[],emitterGround:[],
-    basinVP:matrix(),deckVP:matrix(),basinMirror:null,deckMirror:null,shadowMap:shadows.depthTexture,
-    solarRight:solar.axisX,solarUp:solar.axisY,solarScale:solar.footprint,pane:solar.pane,
-    shadowQuality:coarse?0:1,wetness:1,useGI:true,useMirror:true,torchOn:false,
-    torchPos:vec(),torchDir:vec(),torchBounce:vec(),time:0,
-    torchMap:torchShadow.depthTexture,torchVP:matrix(),bounceTint:vec(),
-    stepsInWater:Array.from({length:6},()=>new T.Vector4(0,0,0,-100)),
-    depthFactors:new T.Vector2(camera.near*camera.far/(camera.far-camera.near),camera.far/(camera.far-camera.near)),
-    resolution:new T.Vector2(),image:combined.texture,zBuffer:main.depthTexture,fog:volume.texture,
-    exposure:.89,bloom:.58,fade:1,steps:48,shafts:true,occlusion:true,jitter:.5,
-    cut:true,seconds:0,priorMeter:null,meter:null,divider:-1,passWidth:1,stage:0,
-    grade:grade.texture,history:null,resolved:null,steadyFrames:0,previousVP:matrix(),stableInverse:matrix(),fresh:true,probesReady:false
-  };
-  for(const [name,point] of Object.entries(captures)){
-    values[name]=null;
-    values[name+'Pos']=vec(...point);
+  // Compile the alternate lighting only when requested. The two versions use
+  // one WebGL context, the same indoor buffers and a single set of HDR targets.
+  // Cast shadows and capture the room probes once for each sun and tree canopy.
+  function lighting(first,map){
+    const profile=first?early:late;
+    const sun=vec(...profile.sun).normalize(),scene=new T.Scene();
+    const solar=first?firstSun(sun,limit,coarse):solarCamera(sun,world,limit,coarse);
+    const {camera:light,w,h}=solar;
+    const shadows=new T.WebGLRenderTarget(w,h,{format:T.RedFormat,generateMipmaps:false});
+    shadows.depthTexture=depthTexture(w,h);
+    const values={
+      ...textures,irradiance:map,eye:vec(),sun,sunlight:vec(...profile.colour),skylight:vec(...SKY_COLOR),lightVP:setVP(matrix(),light),invVP:matrix(),clipPlane:-200.,
+      shadowPixel:1/w,sunDisk:first?new T.Vector4(-1,-1,0,0):new T.Vector2(-1,-1),classicShutter:1,optics:true,wallRelief:false,
+      distortion:vec(overscan,LENS.radial,LENS.quartic),turnVP:matrix(),
+      sensorTime:new T.Vector4(0,0,LENS.maxReadout,LENS.maxTravel),
+      rasterVP:matrix(),dryImage:main.texture,levelY:waterline(1),fineWater:true,emitters:[],emitterGround:[],
+      basinVP:matrix(),deckVP:matrix(),basinMirror:null,deckMirror:null,shadowMap:shadows.depthTexture,
+      solarRight:solar.axisX,solarUp:solar.axisY,solarScale:solar.footprint,pane:solar.pane,
+      shadowQuality:coarse?0:1,wetness:1,useGI:true,useMirror:true,torchOn:false,
+      torchPos:vec(),torchDir:vec(),torchBounce:vec(),time:0,
+      torchMap:torchShadow.depthTexture,torchVP:matrix(),bounceTint:vec(),
+      stepsInWater,
+      depthFactors:new T.Vector2(camera.near*camera.far/(camera.far-camera.near),camera.far/(camera.far-camera.near)),
+      resolution:new T.Vector2(),image:combined.texture,zBuffer:main.depthTexture,fog:volume.texture,
+      exposure:.89,bloom:.58,fade:1,steps:48,shafts:true,occlusion:true,jitter:.5,
+      cut:true,seconds:0,priorMeter:null,meter:null,divider:-1,passWidth:1,stage:0,
+      grade:grade.texture,history:null,resolved:null,steadyFrames:0,previousVP:matrix(),stableInverse:matrix(),fresh:true,probesReady:false
+    };
+    for(const [name,point] of Object.entries(captures)){
+      values[name]=null;
+      values[name+'Pos']=vec(...point);
+    }
+    const u=Object.fromEntries(Object.entries(values).map(([k,value])=>[k,{value}]));
+    const surfaceFrag=surfaceSource(profile.surface);
+    const opaque=shader(surfaceVert,surfaceFrag,u);
+    const transparent=shader(surfaceVert,surfaceFrag,u,{transparent:true,depthWrite:false,
+      blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,
+      blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor
+    });
+    const models={};
+    for(const [name,batch] of Object.entries(world.batches)){
+      if(!batch.position.length)continue;
+      const key=first&&name==='garden'?'firstGarden':name;
+      if(!geometryCache.has(key))geometryCache.set(key,geometry(key==='firstGarden'?firstGarden(world):batch));
+      const m=new T.Mesh(geometryCache.get(key),name==='glazing'?transparent:opaque);
+      m.name=name;
+      scene.add(m);
+      models[name]=m;
+    }
+    const gravel=granularLayers(fragments,u,first);
+    // Static sun, so only one rasterization is needed for the whole walkthrough.
+    if(models.glazing)models.glazing.visible=false;
+    if(models.vista)models.vista.visible=false;
+    const depthMaterial=shader(shadowVert,shadowFrag,{});
+    scene.overrideMaterial=depthMaterial;
+    renderer.setRenderTarget(shadows);
+    renderer.render(scene,light);
+    scene.overrideMaterial=null;
+    gravel.cast(renderer,light);
+    if(models.glazing)models.glazing.visible=true;
+    if(models.vista)models.vista.visible=true;
+    const sky=screen(profile.sky,u);
+    sky.renderOrder=-150;
+    scene.add(sky);
+    const rooms=captureRooms(renderer,scene,u,matchMedia('(pointer:coarse)').matches?96:256);
+    const puddles=screen(sheetFrag,u);
+    const atmosphere=screen(profile.air,u);
+    const meter=screen(profile.exposure,u);
+    const finish=screen(profile.finish,u);
+    const temporal=screen(profile.resolve,u);
+    const lens=screen(lensFrag,u),original=screen(classicLens,u);
+    const dust=airborne(u,profile.dust);
+    const drops=leaks(u);
+    scene.add(dust,drops,gravel.group);
+    return {scene,sun,models,u,depthMaterial,gravel,sky,rooms,puddles,atmosphere,meter,finish,temporal,lens,original,dust,drops};
   }
-  const u=Object.fromEntries(Object.entries(values).map(([k,value])=>[k,{value}]));
-  const opaque=shader(surfaceVert,surfaceFrag,u);
-  const transparent=shader(surfaceVert,surfaceFrag,u,{transparent:true,depthWrite:false,
-    blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,
-    blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor
-  });
-  const models={};
-  for(const [name,batch] of Object.entries(world.batches)){
-    if(!batch.position.length)continue;
-    const m=new T.Mesh(geometry(batch),name==='glazing'?transparent:opaque);
-    m.name=name;
-    scene.add(m);
-    models[name]=m;
-  }
-  const gravel=granularLayers(fragments,u);
-  // Static sun, so only one rasterization is needed for the whole walkthrough.
-  if(models.glazing)models.glazing.visible=false;
-  if(models.vista)models.vista.visible=false;
-  const depthMaterial=shader(shadowVert,shadowFrag,{});
-  scene.overrideMaterial=depthMaterial;
-  renderer.setRenderTarget(shadows);
-  renderer.render(scene,light);
-  scene.overrideMaterial=null;
-  gravel.cast(renderer,light);
-  if(models.glazing)models.glazing.visible=true;
-  if(models.vista)models.vista.visible=true;
-  const sky=screen(skyFrag,u);
-  sky.renderOrder=-150;
-  scene.add(sky);
-  const rooms=captureRooms(renderer,scene,u,matchMedia('(pointer:coarse)').matches?96:256);
-  const puddles=screen(sheetFrag,u);
-  const atmosphere=screen(withDaylight(atmosphereFrag),u);
-  const meter=screen(withDaylight(meterFrag),u);
-  const finish=screen(finishFrag,u);
-  const temporal=screen(resolveFrag,u);
-  const lens=screen(lensFrag,u);
-  const dust=airborne(u);
-  const drops=leaks(u);
-  scene.add(dust,drops,gravel.group);
+  const cache=new Map();
+  let first=initialFirst,classic=true;
+  const initial=lighting(first,irradiance);
+  cache.set(first,initial);
+  let {scene,sun,models,u,depthMaterial,gravel,sky,rooms,puddles,atmosphere,meter,finish,temporal,lens,original,dust,drops}=initial;
   let quality=2;
   let frame=0,previousFlags='';
+  function configure(){
+    frame=0;
+    u.steps.value=(first?early:late).steps[quality];
+    u.shadowQuality.value=quality;
+    u.wallRelief.value=u.fineWater.value=quality>=2;
+    u.resolution.value.set(main.width,main.height);
+  }
+  async function setLight(next){
+    if(next===first)return;
+    if(!cache.has(next))cache.set(next,lighting(next,await lightmap(world,next)));
+    ({scene,sun,models,u,depthMaterial,gravel,sky,rooms,puddles,atmosphere,meter,finish,temporal,lens,original,dust,drops}=cache.get(next));
+    first=next;
+    configure();
+    lastTorch=-1;
+    renderer.setRenderTarget(null);
+  }
   function resize(width,height,level=quality,density=window.devicePixelRatio){
     quality=level;
     const scale=Math.min(density*[.72,1,1,1.25][level],Math.sqrt([1050000,2100000,4050000,8900000][level]/(width*height)));
@@ -241,12 +280,7 @@ export async function createEngine(canvas,world) {
     volume.setSize(Math.ceil(W/(level<2?3:2)),Math.ceil(H/(level<2?3:2)));
     grade.setSize(W,H);
     for(const rt of [history,resolved])rt.setSize(level===0?1:W,level===0?1:H);
-    frame=0;
-    u.steps.value=[24,40,56,88][level];
-    u.shadowQuality.value=level;
-    u.wallRelief.value=level>=2;
-    u.fineWater.value=level>=2;
-    u.resolution.value.set(W,H);
+    configure();
     camera.aspect=width/height;
     camera.updateProjectionMatrix();
   }
@@ -332,8 +366,10 @@ export async function createEngine(canvas,world) {
   function disturb(x=.5,y=.5){
     if(!frame||u.stage.value||u.wetness.value<.002)return false;
     const masked=u.optics.value&&u.divider.value<0;
-    if(masked&&!insideGate(x,y,main.width,main.height))return false;
-    const [s,t]=sensorUV(x,y,main.width,main.height,masked,u.turnVP.value,u.sensorTime.value.x);
+    if(!classic&&masked&&!insideGate(x,y,main.width,main.height))return false;
+    const a=2*x-1,b=1-2*y,warp=quality&&masked?.488+.006*(a*a+b*b):.5;
+    const [s,t]=classic?[.5+a*warp,.5+b*warp]:
+      sensorUV(x,y,main.width,main.height,masked,u.turnVP.value,u.sensorTime.value.x);
     const i=Math.floor(s*main.width),j=Math.floor(t*main.height);
     if(i<0||j<0||i>=main.width||j>=main.height)return false;
     renderer.readRenderTargetPixels(main,i,j,1,1,touch);
@@ -362,7 +398,8 @@ export async function createEngine(canvas,world) {
     for(const k of ['useGI','useMirror','wetness','torchOn','exposure','bloom','fade','shafts','occlusion','optics']){
       if(k in settings)u[k].value=settings[k];
     }
-    const zoom=u.optics.value&&u.divider.value<0?overscan:1;
+    classic=settings.classic??true;
+    const zoom=!classic&&u.optics.value&&u.divider.value<0?overscan:1;
     if(zoom!==camera.zoom){
       camera.zoom=zoom;
       camera.updateProjectionMatrix();
@@ -400,14 +437,15 @@ export async function createEngine(canvas,world) {
     u.basinMirror.value=pool.texture;
     u.deckMirror.value=deck.texture;
     dust.visible=u.shafts.value && !u.stage.value;
-    const flags=[u.useGI.value,u.useMirror.value,u.torchOn.value,u.shafts.value,u.wetness.value,u.divider.value>=0,u.stage.value,u.optics.value,u.exposure.value,u.bloom.value].join(',');
+    const flags=[classic,u.useGI.value,u.useMirror.value,u.torchOn.value,u.shafts.value,u.wetness.value,u.divider.value>=0,u.stage.value,u.optics.value,u.exposure.value,u.bloom.value].join(',');
     const cut=!!settings.cut||frame===0||t<lastTime||t-lastTime>.125||
       previousEye.distanceTo(camera.position)>.85||previousDir.dot(dir)<.93||Math.abs(camera.fov-previousFov)>5;
     const reset=cut||flags!==previousFlags;
     u.cut.value=cut;
     u.seconds.value=Math.max(0,Math.min(.125,t-lastTime));
     const motion=u.divider.value<0&&!u.stage.value?(settings.motionBlur??1):0;
-    const [readout,shutter]=exposureTiming(u.seconds.value,reset,motion);
+    u.classicShutter.value=motion;
+    const [readout,shutter]=exposureTiming(u.seconds.value,reset,classic?0:motion);
     u.sensorTime.value.x=readout;
     u.sensorTime.value.y=shutter;
     lastTime=t;
@@ -434,8 +472,10 @@ export async function createEngine(canvas,world) {
     previousFov=camera.fov;
     // Keep the lens flare anchored to the stable direction at infinity.
     sunClip.set(sun.x,sun.y,sun.z,0).applyMatrix4(stableVP);
-    if(sunClip.w>.05)u.sunDisk.value.set(.5+sunClip.x*.5/sunClip.w,.5+sunClip.y*.5/sunClip.w);
-    else u.sunDisk.value.set(-1,-1);
+    if(sunClip.w>.05){
+      const r=.00465*.5*camera.projectionMatrix.elements[5]/sunClip.w;
+      u.sunDisk.value.set(.5+sunClip.x*.5/sunClip.w,.5+sunClip.y*.5/sunClip.w,r/camera.aspect,r);
+    }else u.sunDisk.value.set(-1,-1,0,0);
     const sub=(frame%16)+1;
     if(quality>0) {
       camera.projectionMatrix.elements[8]=2*halton(sub,2)/main.width;
@@ -456,7 +496,9 @@ export async function createEngine(canvas,world) {
     [meterA,meterB]=[meterB,meterA];
     renderer.setRenderTarget(volume);
     renderer.render(atmosphere,camera);
-    renderer.setRenderTarget(grade);
+    // The original lightweight path finishes directly on the display.
+    const direct=classic&&quality===0;
+    renderer.setRenderTarget(direct?null:grade);
     renderer.render(finish,camera);
     if(quality>0){
       renderer.setRenderTarget(resolved);
@@ -465,11 +507,14 @@ export async function createEngine(canvas,world) {
       u.resolved.value=resolved.texture;
       [history,resolved]=[resolved,history];
     }else u.resolved.value=grade.texture;
-    renderer.setRenderTarget(null);
-    renderer.render(lens,camera);
+    if(!direct){
+      renderer.setRenderTarget(null);
+      renderer.render(classic?original:lens,camera);
+    }
     u.previousVP.value.copy(stableVP);
     frame++;
   }
   renderer.setRenderTarget(null);
-  return {camera,renderer,resize,render,uniforms:u,rooms,splash,clearSplashes,disturb};
+  return {camera,renderer,resize,render,setLight,splash,clearSplashes,disturb,
+    get firstLight(){return first;},get uniforms(){return u;},get rooms(){return rooms;}};
 }

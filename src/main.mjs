@@ -1,9 +1,9 @@
 import {buildWorld} from './scene/world.mjs';
 import {inundated} from './scene/bedding.mjs';
 import {createEngine} from './engine/renderer.mjs';
-import {clamp,STOPS,Walker,validFooting} from './engine/navigation.mjs';
+import {clamp,STOPS,Walker,ClassicWalker,switchWalker,validFooting} from './engine/navigation.mjs';
 import {BODY} from './engine/bodycam.mjs';
-import {tourAt,resumeTour,duration,FOOTFALLS} from './engine/tour.mjs';
+import {tourAt,resumeTour,duration,FOOTFALLS,classicTourAt,CLASSIC_STEPS} from './engine/tour.mjs';
 import {recordTake,resumeTake,takeAt,takeDuration} from './engine/walk-take.mjs';
 import {Sound,createAmbience} from './engine/audio.mjs';
 
@@ -12,23 +12,32 @@ const canvas=$('view'),body=document.body;
 const params=new URLSearchParams(location.search);
 const testMode=params.get('test')==='1';
 const pad=n=>String(n).padStart(2,'0');
-const labels={useGI:'간접광',useMirror:'물 반사',shafts:'빛줄기',torchOn:'손전등',optics:'바디캠 렌즈'};
+const labels={useGI:'간접광',useMirror:'물 반사',shafts:'빛줄기',torchOn:'손전등',optics:'렌즈 효과'};
 const levels={sway:'몸 움직임',lateral:'좌우 흔들림',motionBlur:'모션 블러'};
-const gains={sway:1,lateral:BODY.lateral,motionBlur:0};
-const onLevels={sway:1,lateral:.05,motionBlur:1};
-const restore={...onLevels};
 const touch=matchMedia('(pointer:coarse)').matches;
 const reduced=params.get('comfort')==='1'||matchMedia('(prefers-reduced-motion: reduce)').matches;
-const defaults={useGI:true,useMirror:true,shafts:true,torchOn:false,...(reduced?{sway:0,lateral:0,motionBlur:0}:gains),optics:!reduced,ev:0,wetness:1,quality:touch?0:2,stage:0};
-const options={...defaults},sound=new Sound();
+const initialFirst=params.get('light')==='first';
+let classic=params.get('camera')!=='body',switching=false;
+const cameraDefaults=()=>({sway:reduced?0:1,lateral:reduced?0:classic?1:BODY.lateral,
+  motionBlur:!reduced&&classic?1:0,optics:!reduced});
+const onLevels=()=>({sway:1,lateral:classic?1:.05,motionBlur:1});
+const restore=onLevels();
+const defaults={useGI:true,useMirror:true,shafts:true,torchOn:false,ev:0,wetness:1,quality:touch?0:2,stage:0};
+const options={...defaults,...cameraDefaults()},sound=new Sound();
 let mode='loading',resume=false,stop=0,playing=false,playhead=0,t=0,last=0;
 let showUntil=0,toastTimer,hintTimer,viewDrag=null,moved=false;
 let divider=.5,discontinuity=true,previousShot=-1;
-let take=null,oneTake=false,calm=false,walkingFov=64;
+let oneTake=false,calm=false,walkingFov=64;
+const takes=new Map(),tuning=new Map();
+function take(){
+  if(!takes.has(classic))takes.set(classic,recordTake(world.colliders,classic?ClassicWalker:Walker));
+  return takes.get(classic);
+}
 const lengthOfTour=()=>oneTake?takeDuration:duration;
-const footfalls=()=>oneTake?take.steps:FOOTFALLS;
+const footfalls=()=>oneTake?take().steps:classic?CLASSIC_STEPS:FOOTFALLS;
 function poseAt(time,strength,lateral=options.lateral){
-  return oneTake?takeAt(take,time,strength,lateral,calm):tourAt(time,strength,calm,lateral);
+  if(oneTake)return takeAt(take(),time,strength,lateral,calm);
+  return (classic?classicTourAt:tourAt)(time,strength,calm,lateral);
 }
 const keys=new Set(),stick={x:0,z:0,run:false};
 let world,engine,camera,player;
@@ -55,7 +64,65 @@ function icon(id,name,label,key=''){
   e.querySelector('use').setAttribute('href','#'+name);
   e.title=label+(key?' · '+key:'');e.setAttribute('aria-label',label);
 }
+let comparingLight=initialFirst;
+function matchReview(){
+  const link=$('sideBySide');
+  if(!link)return;
+  const inTour=mode==='tour';
+  const view=inTour&&oneTake?'walk':comparingLight?'light':inTour?'tour':'walk';
+  const time=inTour?playhead.toFixed(3):view==='light'?'22.7':'2.27';
+  link.href='./preview/compare.html?view='+view+'&t='+time;
+}
+function versionControls(){
+  const first=engine.firstLight;
+  matchReview();
+  for(const [name,on] of [['classic',classic],['bodycam',!classic],['firstLight',first],['lateLight',!first]])
+    $(name).setAttribute('aria-pressed',String(on));
+  $('versions').setAttribute('aria-busy',String(switching));
+  $('firstLight').disabled=$('lateLight').disabled=switching;
+  for(const item of [...$('stage').options].slice(6))item.disabled=first;
+}
+function changeCamera(useClassic){
+  comparingLight=false;matchReview();
+  if(useClassic===classic)return;
+  if(mode==='tour')play(false);
+  const {sway,lateral,motionBlur,optics}=options;
+  tuning.set(classic,{values:{sway,lateral,motionBlur,optics},restore:{...restore}});
+  classic=useClassic;
+  const saved=tuning.get(classic);
+  Object.assign(options,saved?.values??cameraDefaults());
+  Object.assign(restore,saved?.restore??onLevels());
+  player=switchWalker(player,classic);
+  previousShot=-1;
+  discontinuity=true;
+  renderTools();
+  if(mode==='walk')toast(classic?'처음 카메라':'직전 바디캠');
+}
+async function changeLight(first){
+  comparingLight=true;matchReview();
+  if(switching||first===engine.firstLight)return;
+  if(mode==='tour')play(false);
+  switching=true;
+  versionControls();
+  const timer=setTimeout(()=>toast('햇빛과 그림자를 준비하는 중'),180);
+  try{
+    await engine.setLight(first);
+    if(first&&options.stage>5)options.stage=0;
+    discontinuity=true;
+    if(mode==='walk')toast(first?'초기 햇빛':'현재 햇빛');
+    else $('toast').classList.remove('show');
+  }catch(error){
+    console.error(error);
+    toast('조명을 바꾸지 못했습니다. 다시 시도해 주세요.');
+  }finally{
+    clearTimeout(timer);
+    switching=false;
+    last=0;
+    renderTools();
+  }
+}
 function renderTools(){
+  versionControls();
   for(const k of Object.keys(labels))$(k).checked=options[k];
   for(const k of Object.keys(levels)){
     $(k).value=Math.round(100*options[k]);
@@ -156,7 +223,11 @@ async function explore(lock=true){
   if(fromTour){
     playing=false;
     if(oneTake)resumeTake(player,playhead,calm);
-    else walkingFov=resumeTour(player,playhead,calm);
+    else if(classic){
+      const pose=poseAt(playhead,options.sway);
+      player.place(pose);
+      walkingFov=pose.fov;
+    }else walkingFov=resumeTour(player,playhead,calm);
     if(!validFooting(player.x,player.z,player.floor,world.colliders))selectStop(poseAt(playhead,0).stop);
   }
   canvas.focus({preventScroll:true});
@@ -166,7 +237,7 @@ async function explore(lock=true){
   }else if(!touch)body.classList.add('fallback');
   if(mode==='walk'){
     const view=body.classList.contains('fallback')?'드래그':'마우스';
-    hint(touch?'왼쪽 스틱을 끝까지 밀면 달리기 · 오른쪽으로 둘러보기':'WASD 이동　·　'+view+' 시선　·　Shift 달리기　·　J 상하 움직임　·　Esc 돌아가기');
+    hint(touch?'왼쪽 스틱을 끝까지 밀면 달리기 · 오른쪽으로 둘러보기':'WASD 이동　·　'+view+' 시선　·　I 카메라　·　Q 햇빛　·　Esc 돌아가기');
   }
 }
 function wakeBar(){
@@ -183,7 +254,7 @@ function play(active){
 function beginTour(single=false,autoPlay=true){
   options.stage=0;renderTools();
   oneTake=single;
-  if(single)take??=recordTake(world.colliders);
+  if(single)take();
   // Lock the view per shot when entering without bob. Do not snap to a new
   // heading if J is pressed in the middle of a shot.
   calm=options.sway===0;
@@ -239,6 +310,12 @@ function save(){
   },'image/png');
 }
 function bindControls(){
+  const sideBySide=$('sideBySide');
+  if(sideBySide)sideBySide.onpointerenter=sideBySide.onfocus=sideBySide.onclick=matchReview;
+  $('classic').onclick=()=>changeCamera(true);
+  $('bodycam').onclick=()=>changeCamera(false);
+  $('firstLight').onclick=()=>changeLight(true);
+  $('lateLight').onclick=()=>changeLight(false);
   $('compare').onclick=$('endCompare').onclick=compare;
   const boundary=$('divider');
   boundary.onpointerdown=e=>{boundary.setPointerCapture(e.pointerId);divide(e.clientX/innerWidth);};
@@ -274,7 +351,7 @@ function bindControls(){
   $('wetness').oninput=e=>{options.wetness=+e.target.value*.01;renderTools();};
   $('quality').onchange=e=>{options.quality=+e.target.value;resize();};
   $('stage').onchange=e=>{options.stage=+e.target.value;};
-  $('reset').onclick=()=>{Object.assign(options,defaults);Object.assign(restore,onLevels);discontinuity=true;renderTools();resize();};
+  $('reset').onclick=()=>{Object.assign(options,defaults,cameraDefaults());Object.assign(restore,onLevels());discontinuity=true;renderTools();resize();};
   if(!document.fullscreenEnabled)$('full').hidden=true;
   $('full').onclick=async()=>{
     try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}
@@ -330,7 +407,7 @@ function bindKeyboard(){
     if(code==='KeyB')compare();
     if(code==='KeyN'){
       if(mode==='compare')home(true);
-      options.stage=(options.stage+1)%$('stage').options.length;
+      options.stage=(options.stage+1)%(engine.firstLight?6:$('stage').options.length);
       renderTools();
       toast($('stage').selectedOptions[0].textContent);
     }
@@ -339,6 +416,8 @@ function bindKeyboard(){
       toggle(hotkeys[code]);
     }
     if(code==='KeyO')panel();
+    if(code==='KeyI')changeCamera(!classic);
+    if(code==='KeyQ')changeLight(!engine.firstLight);
     if(code==='KeyJ')toggleLevel('sway');
     if(code==='KeyU')toggleLevel('lateral');
     if(code==='KeyK')toggleLevel('motionBlur');
@@ -426,7 +505,7 @@ function bindLook(){
 }
 function render(t,extra={}){
   const exposure=.886*Math.pow(2,options.ev);
-  engine.render(t,{...options,exposure,cut:discontinuity,divider:mode==='compare'?divider:-1,...extra});
+  engine.render(t,{...options,classic,exposure,cut:discontinuity,divider:mode==='compare'?divider:-1,...extra});
   discontinuity=false;
 }
 function frame(now){
@@ -481,13 +560,13 @@ async function start(){
   body.classList.toggle('touch',touch);
   $('help').open=!touch&&innerHeight>=952;
   world=buildWorld();
-  player=new Walker(world.colliders);
-  engine=await createEngine(canvas,world);
+  player=classic?new ClassicWalker(world.colliders):new Walker(world.colliders);
+  engine=await createEngine(canvas,world,initialFirst);
   camera=engine.camera;
   resize();
   const spot=Number(params.get('spot'));
   const stage=Number(params.get('stage'));
-  if(Number.isInteger(stage)&&stage>0&&stage<$('stage').options.length)options.stage=stage;
+  if(Number.isInteger(stage)&&stage>0&&stage<(engine.firstLight?6:$('stage').options.length))options.stage=stage;
   if(params.get('dry')==='1')options.wetness=0;
   renderTools();
   selectStop(Number.isInteger(spot)&&spot>=1&&spot<=STOPS.length ? spot-1 : 0);
@@ -500,15 +579,18 @@ async function start(){
   viewpoint(STOPS[stop].fov??64);
   render(0);
   const sequence=params.get('tour');
-  if(!testMode&&(sequence==='body'||sequence==='1'))beginTour(sequence==='body',false);
+  if(!testMode&&['body','walk','1'].includes(sequence)){
+    beginTour(sequence!=='1',false);
+    const at=Number(params.get('t'));
+    if(Number.isFinite(at))playhead=clamp(at,0,lengthOfTour());
+  }
   if(testMode){
     body.classList.add('hide');
     $('loading').style.display='none';
-    window.study={engine,world,player,options,createAmbience,
+    window.study={engine,world,get player(){return player;},options,createAmbience,changeCamera,changeLight,
       pose(p,look,extra={}){setPose(p,look,extra.fov||63,extra.roll||0);render(extra.time??2,extra);},
       tour(time,extra={}){
         oneTake=!!extra.oneTake;
-        if(oneTake)take??=recordTake(world.colliders);
         const s=tourPose(time,extra.sway??1,extra.lateral);render(time,extra);return s;
       },
       live(){body.classList.remove('hide');requestAnimationFrame(frame);}

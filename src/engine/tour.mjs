@@ -2,7 +2,7 @@ import { clamp, floorAt, EYE } from './navigation.mjs';
 import { BODY, Bodycam, angleDelta, mountedPose, sight } from './bodycam.mjs';
 import { inundated } from '../scene/bedding.mjs';
 
-// Original shot keys: path, subject position and framing. Use a fixed lens during playback.
+// Original shot keys: path, subject position and framing. Both tours use this geometry.
 export const SHOTS=[
   {start:0,stop:0,keys:[
     [1.22,1.71,12.78, -.94,-.67,.29, 62],
@@ -108,6 +108,39 @@ function advanceRig(rig,prev,p,dt){
   return rig.advance(dt,p.x-prev.x,p.z-prev.z,p.floor-prev.floor,p.yaw,
     angleDelta(p.yaw,prev.yaw),p.pitch-prev.pitch);
 }
+// First release: evaluate the same spline for position, target and lens.
+// A fixed foot count per shot sets both the original bob and contact times.
+const strides=[10,12,10,8,11,9];
+export function classicTourAt(t,motion=1,locked=false,side=1) {
+  const idx=SHOTS.findLastIndex(s=>s.start<=Math.max(0,t));
+  const shot=SHOTS[idx];
+  const progress=clamp((t-shot.start)/(shotEnd(idx)-shot.start),0,1);
+  const pose=interpolate(shot.keys,progress);
+  const p=pose.slice(0,3);
+  let look=pose.slice(3,6);
+  const fov=pose[6];
+  const gait=Math.PI*(progress*strides[idx]-.46);
+  const yaw=Math.atan2(p[0]-look[0],p[2]-look[2]);
+  const lateral=.016*motion*side*Math.cos(gait);
+  p[0]+=lateral*Math.cos(yaw);
+  p[2]-=lateral*Math.sin(yaw);
+  p[1]-=.017*motion*Math.cos(gait*2-.55);
+  const roll=(.009*Math.sin(t*1.836)+.006*Math.cos(gait))*motion*side;
+  if(locked)look=sight({x:p[0],y:p[1],z:p[2],...framing[idx]});
+  return {p,look,fov:locked?64:fov,roll,idx,stop:shot.stop};
+}
+
+// Event positions follow the same spline during live playback, seeking and export.
+export const CLASSIC_STEPS=SHOTS.flatMap(({start},i)=>Array.from({length:strides[i]},(_,k)=>{
+  const time=start+(k+.46)*(shotEnd(i)-start)/strides[i];
+  const {p,look}=classicTourAt(time,0);
+  const y=floorAt(p[0],p[2],p[1]-EYE);
+  const yaw=Math.atan2(p[0]-look[0],p[2]-look[2]);
+  const side=k%2?-.114:.114;
+  const x=p[0]+side*Math.cos(yaw),z=p[2]-side*Math.sin(yaw);
+  return {time,x,y,z,idx:i,wet:inundated(x,y,z)};
+}));
+
 // Integrate only once, on a fixed timeline. Seeking and offline export read
 // these samples in any order. Every cut starts with an unloaded mount.
 const tracks=SHOTS.map(({start},idx)=>{

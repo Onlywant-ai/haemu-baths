@@ -64,12 +64,8 @@ export function validFooting(x,z,from,colliders) {
   return true;
 }
 
-export class Walker {
-  constructor(blocks) {
-    this.blocks=blocks;
-    this.rig=new Bodycam();
-    this.place(STOPS[0]);
-  }
+class Capsule {
+  constructor(blocks){this.blocks=blocks;}
   place({p,look}){
     const [x,y,z]=p;
     this.x=x;this.z=z;
@@ -78,12 +74,6 @@ export class Walker {
     this.yaw=Math.atan2(x-look[0],z-look[2]);
     this.pitch=Math.atan2(look[1]-y,Math.hypot(look[0]-x,look[2]-z));
     this.brake();
-  }
-  brake(){
-    this.vx=this.vz=this.speed=this.roll=0;
-    this.rig.reset();
-    this.lastYaw=this.yaw;this.lastPitch=this.pitch;
-    this.height=this.eyeY-this.floor;
   }
   turn(dx,dy) {
     this.yaw-=dx;
@@ -103,6 +93,20 @@ export class Walker {
         this.z=Z;this.floor=floorAt(this.x,Z,this.floor);
       }
     }
+  }
+}
+
+export class Walker extends Capsule {
+  constructor(blocks){
+    super(blocks);
+    this.rig=new Bodycam();
+    this.place(STOPS[0]);
+  }
+  brake(){
+    this.vx=this.vz=this.speed=this.roll=0;
+    this.rig.reset();
+    this.lastYaw=this.yaw;this.lastPitch=this.pitch;
+    this.height=this.eyeY-this.floor;
   }
   update(dt,fwd,strafe,running,crouch,sway,stepEvent) {
     if(!(dt>0))return;
@@ -146,4 +150,67 @@ export class Walker {
     camera.position.set(p.x,p.y,p.z);
     camera.rotation.set(p.pitch,p.yaw,p.roll,'YXZ');
   }
+}
+
+// Camera used from the first hall through v1.1.1. Keep the actual velocity
+// filter, distance phase and head response so this remains a direct comparison.
+export class ClassicWalker extends Capsule {
+  constructor(blocks){
+    super(blocks);
+    this.step=this.phase=0;
+    this.place(STOPS[0]);
+  }
+  brake(){
+    this.vx=this.vz=this.speed=this.motion=this.roll=0;
+  }
+  update(dt,fwd,strafe,running,crouch,sway,stepEvent) {
+    const speed=(crouch?1.47:running?4.07:2.34)/Math.max(1,Math.hypot(fwd,strafe));
+    const c=Math.cos(this.yaw),s=Math.sin(this.yaw);
+    this.vx=approach(this.vx,(strafe*c-fwd*s)*speed,14,dt);
+    this.vz=approach(this.vz,(-strafe*s-fwd*c)*speed,14,dt);
+    const x=this.x,z=this.z;
+    this.walk(this.vx*dt,this.vz*dt);
+    const moved=Math.hypot(this.x-x,this.z-z);
+    this.speed=moved/Math.max(.001,dt);
+    this.motion=approach(this.motion,Math.min(1.3,this.speed*.43),9,dt);
+    this.phase+=moved*(running?3.4:4.08);
+    if(this.phase>this.step*Math.PI+.64){
+      this.step++;
+      const side=(this.step%2===0?-.109:.109);
+      stepEvent?.(this.x+side*c,this.floor,this.z-side*s,{age:0});
+    }
+    this.eyeY=approach(this.eyeY,this.floor+(crouch?1.01:EYE),crouch?9:13,dt);
+    this.roll=approach(this.roll,(-.009*strafe+Math.sin(this.phase)*.008)*this.motion,9,dt);
+  }
+  mount(){
+    return {right:.018*Math.cos(this.phase)*this.motion,up:.024*this.motion*Math.sin(2*this.phase),
+      pitch:.0032*Math.cos(2*this.phase)*this.motion,roll:this.roll,forward:0,yaw:0};
+  }
+  apply(camera,sway=1,lateral=1,aim=this){
+    const p=mountedPose(this.x,this.eyeY,this.z,aim.yaw,aim.pitch,this.mount(),sway,lateral);
+    camera.position.set(p.x,p.y,p.z);
+    camera.rotation.set(p.pitch,p.yaw,p.roll,'YXZ');
+  }
+}
+
+// Transfer the physical state, not the lens or the previous camera offset.
+// At a footfall both phases coincide. Preserve velocity and the next foot
+// when changing camera in the middle of a walk.
+export function switchWalker(from,classic){
+  if(classic===(from instanceof ClassicWalker))return from;
+  const next=classic?new ClassicWalker(from.blocks):new Walker(from.blocks);
+  for(const k of ['x','z','eyeY','floor','yaw','pitch','speed','vx','vz'])next[k]=from[k];
+  if(classic){
+    next.phase=Math.max(0,(from.rig.gait-1)*Math.PI+.64);
+    next.step=Math.floor(from.rig.gait);
+    next.motion=from.rig.gain;
+  }else{
+    next.height=next.eyeY-next.floor;
+    next.lastYaw=next.yaw;
+    next.lastPitch=next.pitch;
+    next.rig.gait=from.phase>0?1+(from.phase-.64)/Math.PI:next.rig.gait;
+    next.rig.gain=Math.min(1,from.motion);
+    next.rig.pace=from.speed;
+  }
+  return next;
 }

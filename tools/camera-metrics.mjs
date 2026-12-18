@@ -5,10 +5,14 @@ import { buildWorld } from '../src/scene/world.mjs';
 import { recordTake,resumeTake,takeAt,takeDuration,takeRate } from '../src/engine/walk-take.mjs';
 import { PerspectiveCamera } from 'three';
 
-const handoff=process.argv[2]==='--handoff';
-const dir=handoff?'.':process.argv[2]||'.';
-const {Walker}=await import(pathToFileURL(resolve(dir,'src/engine/navigation.mjs')));
-const {tourAt,resumeTour,FOOTFALLS,duration}=await import(pathToFileURL(resolve(dir,'src/engine/tour.mjs')));
+const handoff=process.argv[2]==='--handoff',classic=process.argv[2]==='--classic';
+const dir=handoff||classic?'.':process.argv[2]||'.';
+const navigation=await import(pathToFileURL(resolve(dir,'src/engine/navigation.mjs')));
+const tour=await import(pathToFileURL(resolve(dir,'src/engine/tour.mjs')));
+const Walker=classic?navigation.ClassicWalker:navigation.Walker;
+const {resumeTour,duration}=tour;
+const tourAt=classic?tour.classicTourAt:tour.tourAt;
+const FOOTFALLS=classic?tour.CLASSIC_STEPS:tour.FOOTFALLS;
 const blocks=buildWorld(true).colliders;
 const take=recordTake(blocks,Walker);
 const {frames,steps}=take;
