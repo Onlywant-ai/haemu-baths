@@ -2,14 +2,14 @@ precision highp float;
 in vec3 position;
 in vec4 timing;
 uniform mat4 projectionMatrix,viewMatrix,lightVP;
-uniform float time,clipPlane,wetness;
+uniform float time,clipPlane,wetness,levelY;
 uniform sampler2D shadowMap;
 out float glint;
 void main(){
   // A drip's phase reaches zero at the time its matching surface ripple starts.
   float interval=timing.x;
   float toImpact=interval-mod(time+timing.y,interval);
-  float elapsed=sqrt(2.*(position.y-timing.z)/9.81)-toImpact;
+  float elapsed=sqrt(2.*(position.y-timing.z-levelY)/9.81)-toImpact;
   float dt=timing.w*.0074;
   vec3 p=position;
   p.y-=4.905*pow(max(.0,elapsed-dt),2.);

@@ -4,13 +4,20 @@ import { tourAt,duration,FOOTFALLS } from '../src/engine/tour.mjs';
 // Render the same local Web Audio graph as the interactive project, on the tour clock.
 export async function soundtrack(page,{seconds=duration,pose=tourAt,steps=FOOTFALLS,output='.work/room.pcm'}={}){
   const path=[];
-  for(let i=0;i<seconds*10;i++)path.push(pose(i/10).p);
+  for(let i=0;i<seconds*10;i++){
+    const {p,look,time=i/10}=pose(i/10);
+    path.push([...p,Math.atan2(p[0]-look[0],p[2]-look[2]),time]);
+  }
   const pcm=await page.evaluate(async ({seconds,path,steps})=>{
     const rate=48000;
     const ctx=new OfflineAudioContext(2,rate*seconds,rate);
     const {createAmbience}=window.study;
     const mix=createAmbience(ctx);
-    for(let i=0;i<path.length;i++)mix.room(path[i][0],path[i][2],i*.1);
+    for(let i=0;i<path.length;i++){
+      const [x,y,z,yaw,time]=path[i];
+      mix.room(x,z,i*.1);
+      if(i)mix.impacts(path[i-1][4],time,x,y,z,yaw,1,i*.1);
+    }
     for(const {wet,time} of steps)mix.step(wet,time,.78);
     mix.master.gain.setValueAtTime(0,0);
     mix.master.gain.linearRampToValueAtTime(.817,.47);

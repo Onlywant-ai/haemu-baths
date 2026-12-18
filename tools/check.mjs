@@ -32,10 +32,20 @@ try{
     assert.equal(await desktop.textContent('#counter'),pad(index+1)+' / '+pad(count));
     assert.equal(await desktop.textContent('#spot'),STOPS[index].name);
   }
-  for(const number of [6,7,1]){
-    await desktop.keyboard.press(String(number));
+  for(const number of [6,7,8,9,10,11,1]){
+    await desktop.keyboard.press(number===11?'-':String(number%10));
     assert.equal(await desktop.textContent('#spot'),STOPS[number-1].name);
   }
+  await desktop.keyboard.press('9');
+  await desktop.waitForTimeout(220);
+  await desktop.keyboard.press('e');
+  assert.ok(!(await desktop.locator('#toast').evaluate(el=>el.classList.contains('show'))),
+    'The puddle at stop 9 must receive the keyboard gesture');
+  await desktop.keyboard.press('0');
+  await desktop.waitForTimeout(180);
+  await desktop.keyboard.press('e');
+  assert.match(await desktop.textContent('#toast'),/물웅덩이/);
+  await desktop.keyboard.press('1');
   await desktop.click('#compare');
   assert.equal(await mode(),'compare');
   await desktop.mouse.move(640,360);
@@ -95,7 +105,13 @@ try{
   const mobile=await browser.newPage({viewport:{width:393,height:851},isMobile:true,hasTouch:true});
   observe(mobile);await home(mobile);
   assert.ok(await mobile.evaluate(()=>document.body.scrollWidth<=innerWidth));
+  await mobile.keyboard.press('9');
   await mobile.tap('#explore');await mobile.waitForSelector('#stick',{state:'visible'});
+  await mobile.waitForTimeout(250);
+  await mobile.touchscreen.tap(196,425);
+  assert.ok(!(await mobile.locator('#toast').evaluate(el=>el.classList.contains('show'))),
+    'Tapping a puddle on touch devices should disturb the water');
+  await mobile.keyboard.press('1');
   const finger=await mobile.context().newCDPSession(mobile);
   const stick=await mobile.locator('#stick').boundingBox();
   const position=(x,y)=>[{id:1,x:stick.x+stick.width*x,y:stick.y+stick.height*y}];
@@ -176,21 +192,73 @@ try{
       return pixels.slice();
     }
     const flat=wallFrame(false),raised=wallFrame(true),repeat=wallFrame(false);
-    function fractionChanged(other) {
+    function fractionChanged(other,reference=flat) {
       let shifted=0;
-      for(let k=0;k<flat.length;k+=4){
-        if(Math.abs(flat[k]-other[k])+Math.abs(flat[k+1]-other[k+1])+Math.abs(flat[k+2]-other[k+2])>7)shifted++;
+      for(let k=0;k<reference.length;k+=4){
+        if(Math.abs(reference[k]-other[k])+Math.abs(reference[k+1]-other[k+1])+Math.abs(reference[k+2]-other[k+2])>7)shifted++;
       }
       return shifted/(w*h);
     }
     const wallStats={dims,shifted:fractionChanged(raised),control:fractionChanged(repeat)};
-    return {tests,layers,empty,solar,mini,maxi,black,wallStats,gl:gl.getError()};
+    // Compare the very same pose, waterline, jitter and sun. The only moving
+    // contribution in the second pair is a fresh footfall at the drip site.
+    const near=[[-1.093,-.687,4.385],[-2.223,-1.437,3.71]];
+    const wash=[[15.253,.941,-6.367],[14.817,.104,-9.422]];
+    function waterFrame(where,extra={}){
+      engine.resize(w,h,2,1);
+      pose(...where,{fov:60,time:11.42,optics:false,...extra});
+      measure();
+      return pixels.slice();
+    }
+    const still=waterFrame(near),repeatStill=waterFrame(near);
+    const off=waterFrame(near,{useMirror:false});
+    const noWater=waterFrame(near,{wetness:0});
+    const dryAgain=waterFrame(near,{wetness:0,useMirror:false});
+    const shower=waterFrame(wash),noShower=waterFrame(wash,{useMirror:false});
+    engine.splash(-2.13,-1.62,3.8,11.13);
+    const step=waterFrame(near);
+    engine.clearSplashes();
+    const clear=waterFrame(near);
+    const aimHit=engine.disturb();
+    const moved=waterFrame(near,{time:11.75});
+    engine.clearSplashes();
+    const noHit=waterFrame(near,{time:11.75});
+    waterFrame(near,{wetness:0});
+    const dryHit=engine.disturb();
+    waterFrame([[2.522,1.623,-14.36],[2.161,1.474,-15.26]]);
+    const wallHit=engine.disturb();
+    const fill=[0,.5,1,1.5,2].map(wetness=>{
+      const mask=waterFrame(near,{stage:5,wetness});
+      let water=0;
+      for(let i=2;i<mask.length;i+=4)water+=mask[i];
+      return water/(w*h*255);
+    });
+    const floorStats={
+      dims:[u.floorMap.value.image.width,u.floorMap.value.image.depth],
+      drops:u.emitters.value.length,fragments:window.study.world.scatterStats.count,fill,
+      reflection:fractionChanged(off,still),shower:fractionChanged(noShower,shower),
+      aimHit,dryHit,wallHit,manual:fractionChanged(moved,noHit),
+      splash:fractionChanged(step,still),clear:fractionChanged(clear,still),
+      repeat:fractionChanged(repeatStill,still),dry:fractionChanged(dryAgain,noWater)
+    };
+    return {tests,layers,empty,solar,mini,maxi,black,wallStats,floorStats,gl:gl.getError()};
   });
   console.log('Luminance and rendering checks',stats);
   assert.equal(stats.gl,0);
   assert.deepEqual(stats.wallStats.dims,[2048,6,15]);
   assert.ok(stats.wallStats.control<.001,'The same wall pass should be repeatable');
   assert.ok(stats.wallStats.shifted>.04,'Missing height-dependent wall relief');
+  const floor=stats.floorStats;
+  assert.deepEqual(floor.dims,[2048,7]);
+  assert.equal(floor.drops,15);
+  assert.ok(floor.fragments>150000);
+  assert.ok(floor.repeat<.001 && floor.clear<.001 && floor.dry<.001);
+  assert.ok(floor.reflection>.1 && floor.shower>.018,'Both mirror cameras must affect visible water');
+  assert.ok(floor.splash>.003,'A local disturbance must bend the reflected window');
+  assert.ok(floor.aimHit && !floor.dryHit && !floor.wallHit && floor.manual>.001,
+    'Screen-space water picking must respect visible depth');
+  assert.equal(floor.fill[0],0);
+  assert.ok(floor.fill.slice(1).every((v,i)=>v>floor.fill[i]));
   assert.equal(new Set(stats.layers.map(x=>x.toFixed(1))).size,5);
   assert.ok(stats.layers.every(x=>x>.1&&x<251));
   assert.equal(stats.empty,0);

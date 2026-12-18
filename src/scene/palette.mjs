@@ -12,8 +12,8 @@ export const M = {
   ceiling: mat(0, 'b59c7c', 3),
   cement: mat(1, 'b9afa0', 8),
   grey: mat(1, '837c70', 3),
-  deck: mat(2, 'ddc5a0', 17),
-  basin: mat(3, 'bed7c8', 24),
+  deck: mat(2, 'c1b398', 24),
+  basin: mat(3, 'c5cfc8', 34),
   porcelain: mat(4, 'b7cfc1', 12),
   poolLining: mat(4, '87b5a8', 32),
   turquoise: mat(4, '479d93', 5),
@@ -48,7 +48,7 @@ export const M = {
   skyTree: mat(15, '67844a', 0),
   distant: mat(16, '9aaea9', 0),
   sea: mat(17, 'aebfbd', 0),
-  showerFloor: mat(18, '8fa59a', 18),
+  showerFloor: mat(18, '94b4ad', 26),
   brick: mat(19, 'aa694c', 4)
 };
 

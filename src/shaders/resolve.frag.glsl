@@ -2,7 +2,9 @@
 precision highp float;
 in vec2 uv;
 out vec4 frag;
-uniform sampler2D grade,history,zBuffer;
+uniform sampler2D grade,history,zBuffer,image;
+uniform vec3 eye;
+uniform int stage;
 uniform mat4 previousVP,stableInverse;
 uniform vec2 resolution;
 uniform bool fresh;
@@ -16,6 +18,13 @@ void main(){
   float z=texture(zBuffer,uv).r;
   vec4 point=stableInverse*vec4(uv*2.-1.,z*2.-1.,1.);
   float viewDepth=1./point.w;
+  float tag=stage==0?texelFetch(image,ivec2(gl_FragCoord.xy),0).a:0.;
+  if(tag<0.){
+    vec3 ray=point.xyz*viewDepth-eye;
+    float k=-tag/max(.0001,length(ray));
+    viewDepth*=k;
+    point=vec4(eye+ray*k,1.)/viewDepth;
+  }
   vec3 current=texture(grade,uv).rgb;
   vec4 prev=previousVP*point;
   vec2 st=prev.xy/prev.w*.5+.5;
@@ -42,6 +51,8 @@ void main(){
   vec3 hi=min(top,mean+tolerance*sigma)+.005;
   vec3 hist=clamp(ycc(old.rgb),lo,hi);
   float gate=mix(.898,.775,inMotion);
+  gate*=1.-.85*smoothstep(.16,.86,tag);
+  if(tag<0.)gate*=1.-.224*inMotion;
   gate*=1.-.94*inMotion*smoothstep(.018,.13,mismatch);
   gate*=1.-.54*inMotion*smoothstep(.12,.53,abs(hist.x-ycc(current).x));
   frag=vec4(mix(current,clamp(rgb(hist),0.,1.),gate),viewDepth);

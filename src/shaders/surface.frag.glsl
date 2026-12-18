@@ -5,11 +5,10 @@ in vec4 vChart;
 flat in vec4 vStyle;
 out vec4 frag;
 uniform sampler2DArray scans;
-uniform sampler2D noiseTex,irradiance,shadowMap,artMap,basinMirror,deckMirror,torchMap;
+uniform sampler2D noiseTex,irradiance,shadowMap,artMap,torchMap;
 uniform mat4 torchVP;
 uniform vec3 bounceTint;
-uniform vec4 stepsInWater[6];
-uniform mat4 lightVP,basinVP,deckVP;
+uniform mat4 lightVP;
 uniform vec3 eye,sun,torchPos,torchDir,torchBounce;
 uniform vec2 atlasSize;
 uniform float clipPlane,time,wetness,shadowPixel,jitter,divider,passWidth;
@@ -37,6 +36,8 @@ vec2 bumps(float layer,vec2 st){return scan(layer+6.,st).xy*2.-1.;}
 /* MARKS */
 /* MASONRY */
 /* CERAMIC */
+/* MIRROR */
+/* PAVING */
 // Blend the color and normal maps with identical triangle weights. The explicit
 // derivatives avoid seams at boundaries where the random texture offset changes.
 vec3 plasterPatch(vec2 uv,vec2 key,vec2 dx,vec2 dy){
@@ -114,13 +115,6 @@ vec3 brdf(vec3 N,vec3 V,vec3 L,vec3 albedo,float rough,float metal,vec3 f0) {
   vec3 spec=F*min(240.,D*G)*(1.+f0*(loss/(1.-loss)));
   return ((1.-F)*(1.-metal)*albedo+spec)*nl;
 }
-vec2 wave(vec2 point,vec2 center,float age,float speed){
-  vec2 q=point-center;
-  float r=length(q);
-  float x=r-age*speed;
-  float envelope=exp(-max(6.*abs(x),20.*x)-1.65*age)*smoothstep(0.,.058,age);
-  return q/max(.001,r)*sin(76.*x)*envelope;
-}
 float localVisibility(vec3 P,vec3 N) {
   vec4 h=torchVP*vec4(P+N*.013,1.);
   vec3 q=h.xyz/h.w*.5+.5;
@@ -131,15 +125,6 @@ float localVisibility(vec3 P,vec3 N) {
     sum+=step(q.z-.00009,d);
   }
   return sum/9.;
-}
-vec3 mirrorColor(vec3 pos,bool pool,vec2 slope,float roughness) {
-  mat4 project=pool?basinVP:deckVP;
-  vec4 h=project*vec4(pos,1.);
-  vec2 uv=h.xy/h.w*.5+.5;
-  uv+=clamp(slope,vec2(-.042),vec2(.042));
-  float level=clamp(roughness*7.2-.74,0.,5.5);
-  vec3 c=pool?textureLod(basinMirror,uv,level).rgb:textureLod(deckMirror,uv,level).rgb;
-  return c;
 }
 vec3 skyReflection(vec3 p,vec3 dir) {
   // Highlights on curved metal come from the angular extent of the western arcade.
@@ -181,7 +166,7 @@ vec3 glossyRoom(vec3 p,vec3 dir,float rough) {
   return c;
 }
 void main(){
-  if(vP.y<=clipPlane+.0015) discard;
+  if(vP.y<=clipPlane+.000073) discard;
   int id=int(vStyle.w+.1);
   if(stage!=0 && (id==11||id>=15&&id<=17))discard;
   vec3 V=normalize(eye-vP);
@@ -191,6 +176,8 @@ void main(){
   bool horizontal=an.y>max(an.x,an.z);
   vec3 T=horizontal||an.z>an.x?vec3(1,0,0):vec3(0,0,1);
   vec3 B=horizontal?vec3(0,0,-1):vec3(0,1,0);
+  bool paved=id==2||id==3||id==18||(id>=23&&id<=25);
+  if(paved){T=vec3(1.,0.,0.);B=vec3(0.,0.,-1.);}
   bool glazed=id==20||id==21||id==22||(id==4&&!horizontal);
   if(id==21||id==22){
     T=id==21?vec3(0.,0.,1.):vec3(1.,0.,0.);
@@ -214,11 +201,11 @@ void main(){
     frag=vec4(col,alpha);
     return;
   }
-  if(id==12 && stage==0){frag=vec4(base*3.,1.);return;}
+  if(id==12 && stage==0){frag=vec4(base*3.,clipPlane> -10.?dist:1.);return;}
   if(id==16||id==17) {
     float seaNoise=id==17?field(vP.xz*vec2(.03,.6)):.5;
     float d=smoothstep(25.,120.,dist);
-    frag=vec4(mix(base*(.71+seaNoise*.54),vec3(2.25,2.11,1.84),d*.71),1.);
+    frag=vec4(mix(base*(.71+seaNoise*.54),vec3(2.25,2.11,1.84),d*.71),clipPlane> -10.?dist:1.);
     return;
   }
   vec4 grain=texture(noiseTex,st*.147+vec2(vP.y*.032,vP.x*.015));
@@ -228,9 +215,12 @@ void main(){
   float dirt=lum(scan(3.,st/4.87));
   float rough=.75,metal=0.,wet=0.,water=0.,ao=1.,microShade=1.,sheen=0.;
   vec2 bump=vec2(0.);
-  bool tile=glazed||id==2||id==3||id==4||id==18;
+  float mm=-42.;
+  bool tile=glazed||paved||id==4;
   bool plasterWall=(id==0||id==1||id==19)&&an.y<.415;
-  if(glazed){
+  if(paved){
+    paving(base,bump,rough,ao,wet,water,mm,sheen,id,faceST);
+  }else if(glazed){
     ceramicSurface(base,bump,rough,ao,sheen,id,faceST,st);
   }else if(plasterWall){
     plasterSurface(base,bump,rough,ao,microShade,sheen,N0,T,B,V,id,st,dist);
@@ -254,84 +244,27 @@ void main(){
     }
     bump=plasterData.yz*.64+bumps(1.,st/3.93+.57)*(.27+exposed*.68);
     rough=.86;
-  }else if(tile){
-    float side=id==2?.38:(id==3?.235:(id==18?.147:.18));
-    vec2 grid=(faceST+vec2(.001,.006))/side;
-    vec2 coord=fract(grid)-.5;
-    vec2 outside=abs(coord);
-    vec2 width=clamp(fwidth(grid),vec2(.002),vec2(.4));
-    vec2 d=.5-outside;
-    float gap=.0028/side;
-    vec2 inside=smoothstep(vec2(gap)-width*.55,vec2(gap)+width*.55,d);
+  }else if(id==4){
+    // The pool coping and stair nosings have smaller, non-slip ribbed mosaics.
+    vec2 grid=faceST/.18;
+    vec2 t=fract(grid)-.5,d=.5-abs(t);
+    vec2 width=clamp(fwidth(grid),vec2(.002),vec2(.45));
+    vec2 inside=smoothstep(vec2(.012)-width*.58,vec2(.012)+width*.58,d);
     float grout=1.-inside.x*inside.y;
-    vec2 bevel=sign(coord)*(1.-smoothstep(vec2(gap),vec2(gap+.008/side),d))*inside;
-    bevel*=1.-smoothstep(vec2(.015),vec2(.087),width);
-    vec2 tileId=floor(grid)+floor(planeOffset*3.)*vec2(57.,18.);
-    float key=hash(tileId);
-    float edge=0.;
-    if(id==3){
-      float X=abs(vP.x);
-      float Z=abs(vP.z);
-      float lane=abs(mod(vP.x+1.41,2.82)-1.41);
-      float stripe=1.-smoothstep(.113,.126,lane);
-      stripe*=step(-9.38,vP.z)*step(vP.z,6.5)*step(X,4.72);
-      stripe=max(stripe,(1.-smoothstep(.11,.127,abs(vP.z+9.26)))*step(lane,.68));
-      base=mix(base,vec3(.052,.177,.204),stripe);
-      edge=exp(-1.72*max(0.,min(5.25-X,11.-Z)));
-      edge=max(edge,exp(-2.25*abs(vP.z-7.76))*step(X,3.));
-    }else if(id==4 && vP.y<-.05){
-      float mark=smoothstep(-.54,-.44,vP.y);
-      base*=mix(vec3(.82,.91,.86),vec3(.64,.81,.78),mark);
-      edge=exp(-3.21*(1.62+vP.y))+.48*exp(-16.*abs(vP.y+.43));
-    }else {
-      edge=exp(-1.8*min(abs(vP.x+8.32),abs(abs(vP.z)-15.3)));
-    }
-    float amt=sat((.48-dirt)*1.14+(.44-moss)*1.14+.74*(clouds-.38)+edge*.34);
-    float broken=smoothstep(.53,.79,key)*smoothstep(.42,.62,amt+.68*(.5-moss));
-    base*=.925+key*.14;
-    base*=mix(vec3(1.),vec3(.32,.34,.225),amt*.89);
-    base=mix(base,vec3(.76,.71,.6)*(.33+dirt),grout*.86);
-    base=mix(base,chip*vec3(.8,.76,.73),broken);
-    ao*=1.-grout*.23-broken*.27;
-    bump=bevel*(.23-.15*broken)+(bumps(3.,st/4.87)*.38+bumps(0.,st/3.17)*.32)*(.32+amt*1.35);
-    bump+=bumps(1.,st/3.93+.57)*broken;
-    bump+=(vec2(hash(tileId+9.),hash(tileId-27.))-.5)*.032*(1.-grout);
-    rough=.27+key*.16+grout*.29+amt*.35;
-    bool pool=id==3;
-    if(horizontal && N0.y>.81 && (pool || ((id==2 || id==18)&&abs(vP.y)<.03))) {
-      vec2 p=vP.xz;
-      // Leaf litter and efflorescence accumulate along the perimeter, not in the lanes.
-      float seam=pool?min(5.25-abs(p.x),11.-abs(p.y)):min(abs(p.x+8.26),abs(abs(p.y)-15.21));
-      float along=pool?min(seam,abs(abs(p.x)-4.3)+.81):min(seam,abs(p.x-6.91)+.35);
-      float grime=exp(-.77*max(0.,along))*.45+(.45-moss)*.71+(.37-dirt)*.54;
-      float soilMask=smoothstep(.36,.65,grime+.49*(grain.b-.28)+.106*(grain.a-.5));
-      vec3 debris=scan(5.,p/2.51);
-      float dry=lum(debris);
-      base=mix(base,vec3(.78,.746,.58)*dry*dry+.071,soilMask*.97);
-      bump+=bumps(5.,p/2.51)*soilMask*.73;
-      ao*=1.-soilMask*.38;
-      float f=field(p*.063+vec2(.124,.486))*.69+field(p*.192)*.26+.05*grain.a;
-      float threshold=pool?.479:(id==18?.477:.597);
-      float height=f+.051*(moss-.42)+.134*(wetness-1.)-.053*soilMask;
-      float leak=pool?min(length(p-vec2(-2.13,3.8)),length(p-vec2(2.7,-6.3)))
-                     :min(length(p-vec2(14.5,-8.2)),length(p-vec2(17.309,-8.527)));
-      height+=.203*(1.-smoothstep(.17,1.13,leak));
-      wet=smoothstep(threshold-.136,threshold+.04,height)*sat(wetness*2.);
-      water=smoothstep(threshold-.003,threshold+.011,height)*sat(wetness*2.);
-      base*=1.-.19*wet-.13*water;
-      rough=mix(rough,.18,wet*.85);
-      rough=mix(rough,.105,water);
-      vec2 micro=bumps(3.,st/2.72)*.046;
-      vec2 rip=pool?(wave(p,vec2(-2.13,3.8),mod(time+.3,3.7),.48)+wave(p,vec2(2.7,-6.3),mod(time+2.1,4.3),.48))
-                   :wave(p,vec2(14.5,-8.2),mod(time+1.,2.7),.48);
-      if(id==18)rip+=wave(p,vec2(17.309,-8.527),mod(time,1.08),.52)*.82;
-      for(int k=0;k<6;k++){
-        vec4 stepInfo=stepsInWater[k];
-        float age=time-stepInfo.w;
-        if(age>.0 && age<2.01 && abs(vP.y-stepInfo.z)<.1) rip+=wave(p,stepInfo.xy,age,.89)*1.6;
-      }
-      bump=mix(bump,micro+rip*.084,water*.986);
-    }
+    vec2 bevel=sign(t)*(1.-smoothstep(vec2(.012),vec2(.046),d))*inside;
+    bevel*=1.-smoothstep(vec2(.012),vec2(.174),width);
+    float key=hash(floor(grid));
+    vec4 stone=texture(floorMap,vec3(st*.563,0.));
+    vec4 relief=texture(floorMap,vec3(st*.563,3.));
+    float soil=sat((.415-moss)*1.09+.48*(clouds-.31)+(.36-lum(stone.rgb))*.91);
+    base*=.884+key*.148;
+    base*=mix(vec3(1.),vec3(.298,.288,.196),soil);
+    base=mix(base,vec3(.51,.458,.372)*(.388+dirt),grout);
+    ao*=1.-grout*.34;
+    float tread=dot(st,vec2(0.,467.));
+    float rib=cos(tread)*(1.-smoothstep(1.2,3.8,fwidth(tread)))*step(-1.48,vP.y);
+    bump=bevel*.227+(relief.xy*2.-1.)*(.54+soil)+vec2(0.,rib*.021);
+    rough=.261+key*.166+grout*.33+soil*.367;
   }else if(id==5){
     vec2 q=st/2.15;
     if(!horizontal)q=q.yx;
@@ -347,17 +280,94 @@ void main(){
     metal=mix(id==7?.84:.51,.13,rust);
     rough=(id==7?.183:.39)+rust*.38;
     bump=bumps(2.,a)*(.135+.69*rust);
-  }else if(id==9){
+  }else if(id==9||id==26||id==27){
     vec4 art=texture(artMap,uv);
     if(art.a<.45)discard;
-    base=art.rgb*(.524+.841*moss+.21*clouds);
-    base=mix(base,chip*.71,smoothstep(.49,.69,(.51-moss)+clouds*.51+dirt*.25)*.74);
-    bump=bumps(0.,st/3.17)*.42;
-    rough=.67;
+    float wear=smoothstep(.47,.734,(.51-moss)+clouds*.52+dirt*.25);
+    vec2 aging=bumps(0.,st/3.17);
+    if(id==26){
+      // The original inlay follows the swimmer's contours. Find its fine relief
+      // in the atlas, rather than embossing a second square grid on top.
+      vec2 a=vec2(1./4096.,0.),b=vec2(0.,1./3072.);
+      vec2 chips=vec2(lum(texture(artMap,uv-a).rgb)-lum(texture(artMap,uv+a).rgb),
+                      lum(texture(artMap,uv-b).rgb)-lum(texture(artMap,uv+b).rgb));
+      float salt=smoothstep(.54,.811,.6*clouds+.29*field(st*vec2(.4,.063))+.49*(.58-moss));
+      float dark=exp(-6.*max(0.,min(5.847-abs(vP.x+.22),2.584-abs(vP.y-5.))));
+      base=art.rgb*(.79+.365*moss+.108*clouds);
+      base=mix(base,chip*.61,sat(.8*wear+.36*salt));
+      base*=mix(vec3(1.),vec3(.47,.493,.337),salt)*(.99-.317*dark);
+      bump=aging*(.16+.53*wear)+chips*.78;
+      rough=clamp(.265+.25*clouds+.29*wear+.22*salt,.21,.87);
+      sheen=.36*(1.-wear);
+    }else if(id==27){
+      base=art.rgb*(.74+.418*moss+.118*clouds);
+      base=mix(base,chip*.68,wear*.47);
+      rough=.812;
+      bump=aging*.19+bumps(3.,st/.518)*.127;
+    }else{
+      base=art.rgb*(.524+.841*moss+.21*clouds);
+      base=mix(base,chip*.71,wear*.74);
+      bump=aging*.42;
+      rough=.67;
+    }
   }else if(id==10||id==15){
     base*=.684+clouds*.53;
     base*=1.-.26*abs(uv.y-.5);
     rough=.74;
+  }else if(id==32){
+    vec2 q=(vP.xz+vec2(.367,.71)*vP.y)*1.689;
+    vec4 salt=texture(floorMap,vec3(q,0.));
+    vec4 chalk=texture(floorMap,vec3(q,3.));
+    float worn=smoothstep(.24,.651,.531-salt.r+.32*grain.b+.442*uv.y);
+    float belly=1.-smoothstep(-1.601,-1.504,vP.y);
+    float seam=1.-smoothstep(.003,.017,abs(abs(uv.x-.5)-.123));
+    float ends=1.-smoothstep(.0,.195,min(uv.x,1.-uv.x));
+    float scratch=smoothstep(.196,.379,lum(scan(3.,q*5.46)));
+    base*=.737+.091*scratch+.25*salt.r;
+    base=mix(base,vec3(.489,.415,.316)*(.18+.62*salt.r),.378*worn+.277*belly);
+    base=mix(base,vec3(.245,.173,.092),.64*seam+.36*ends);
+    ao*=1.-.272*seam-.222*ends-.261*belly;
+    bump=(chalk.xy*2.-1.)*.496;
+    sheen=.674;
+    rough=.26+.141*worn+.053*belly;
+  }else if(id==34){
+    vec2 q=cornerSpin*faceST*.923;
+    vec4 slab=texture(floorMap,vec3(q,1.));
+    vec4 depth=texture(floorMap,vec3(q,4.));
+    base=slab.rgb*vec3(.813,.762,.654)*(.54+1.12*(depth.z-.19)+.33*clouds);
+    ao*=depth.a*.72;
+    bump=transpose(cornerSpin)*(depth.xy*2.-1.)*.81;
+    rough=slab.a;
+    mm=(levelY-(vP.y+(vP.y<-.9?1.62:0.)))*1000.;
+    wet=smoothstep(-6.,1.,mm)*smoothstep(0.,.11,wetness);
+    base*=1.-.31*wet;
+  }else if(id==28||id==30){
+    vec2 ston=cornerSpin*st*1.331;
+    vec4 rock=texture(floorMap,vec3(ston,1.));
+    vec4 dust=texture(floorMap,vec3(ston,4.));
+    float shade=.625+.451*clouds+.421*(moss-.46)+.75*(lum(rock.rgb)-.611);
+    base*=shade;
+    bump=transpose(cornerSpin)*(dust.xy*2.-1.)*(id==30?.82:.32);
+    rough=(id==30?.804:.471)+.132*clouds;
+    ao*=dust.a*.87;
+    if(vP.y<.035 && (abs(vP.y)<.039||vP.y< -1.573)){
+      mm=(levelY-(vP.y+(vP.y< -1.?1.62:0.)))*1000.;
+      wet=smoothstep(-8.,.5,mm)*smoothstep(.0,.16,wetness);
+      base*=1.-.319*wet;
+    }
+  }else if(id==29){
+    float midrib=1.-smoothstep(.008,.044,abs(uv.y));
+    float x=uv.x*8.-abs(uv.y)*.723;
+    float veins=1.-smoothstep(.02,.088,abs(fract(x)-.5));
+    float worn=lum(scan(5.,vP.xz*1.45));
+    base*=.522+1.39*worn+.419*midrib+.174*veins+.119*abs(uv.y);
+    bump=bumps(5.,vP.xz*1.45)*.227;
+    rough=.518+.122*clouds;
+    ao=.873;
+    if(vP.y<.02 && (abs(vP.y)<.03||vP.y< -1.59)){
+      mm=(levelY-(vP.y+(vP.y< -1.?1.62:0.)))*1000.;
+      base*=1.-.253*smoothstep(-6.,1.,mm)*smoothstep(0.,.086,wetness);
+    }
   }else if(id==13||id==14) {
     vec3 soil=scan(5.,st/2.37);
     base*=id==13?vec3(.81+.72*(moss-.36)):(soil*vec3(2.,2.63,2.81));
@@ -367,6 +377,18 @@ void main(){
     base*=.85+.41*clouds-.21*sat(.43-moss);
     bump=bumps(0.,st/.79)*.139;
     rough=.54;
+  }
+  // The rope, timber and rusty hardware can pierce a puddle. Include just
+  // the submerged portion, keeping the deck water off the basin walls.
+  if((id>=5&&id<=8)||id==32){
+    bool inPool=abs(vP.x)<5.25 && abs(vP.z)<11.;
+    float h=vP.y+(inPool?1.62:0.);
+    if(abs(h)<.025){
+      mm=(levelY-h)*1000.;
+      wet=smoothstep(-8.,-.3,mm)*smoothstep(0.,.12,wetness);
+      base*=1.-(id==5?.246:.11)*wet;
+      rough*=1.-.34*wet;
+    }
   }
   vec3 N=normalize(N0+T*bump.x+B*bump.y);
   float variance=dot(dFdx(N),dFdx(N))+dot(dFdy(N),dFdy(N));
@@ -382,7 +404,8 @@ void main(){
   vec3 gi=bounced?4.*baked.rgb:sky;
   if(id==15) gi=vec3(.36,.425,.41);
   gi+=vec3(.009,.014,.023);
-  if(plasterWall||glazed)gi*=vec3(1.,1.19,1.39);
+  if(plasterWall||glazed||id==26||id==27)gi*=vec3(1.,1.19,1.39);
+  if(paved||id>=28)gi*=vec3(1.186,1.364,1.571);
   float directionality=relief(vP,N0,N,lum(4.*baked.rgb));
   gi*=(.9+.1*dot(N,N0))*directionality;
   float vis=dot(N0,sun)>-.1||id==10||id==15?shadowAt(vP,N0):0.;
@@ -403,6 +426,11 @@ void main(){
   vec3 surface=gi*(color*(1.-.76*metal)+f0*.21)*ao;
   float direct=glazed?.241:(plasterWall?.325:1.);
   if(id==9 && vP.y<0.)direct=.193;
+  if(id==26||id==27)direct=.344;
+  if(paved)direct=(id==23?.418:.378)*(1.-.31*water);
+  if(id==4&&!glazed)direct=.523;
+  if(id>=28)direct=.57;
+  if(id==32)direct=.422;
   if((id==6||id==7) && abs(abs(vP.x)-5.208)<.04 && abs(vP.y+.689)<.165)direct=.386;
   surface+=brdf(N,V,sun,color,rough,metal,f0)*sunlight*vis*ao*direct;
   if(id==15||id==10)surface+=color*(vis*.58+.17)*vec3(1.43,1.25,.64);
@@ -426,18 +454,19 @@ void main(){
       env+=skyReflection(vP,ray)*window*1.02;
     }
     float coverage=id==7?.94:(id==6?.59:(tile?.535:.16));
-    if(plasterWall||glazed)coverage=sheen;
-    if(id==2||id==3||id==18)coverage*=.48*(1.-wet);
+    if(plasterWall||glazed||id==26||id==32)coverage=sheen;
+    if(paved)coverage=sheen*(1.-wet)*.745;
     surface+=min(env,vec3(6.))*reflectance*coverage*(1.-rough*.62)*ao;
   }else if(id==7||id==6){
     surface+=skyReflection(vP,reflect(-V,N))*(f0+(1.-f0)*fres)*(.12+.75*metal);
   }
-  if(useMirror && clipPlane< -10. && wet>.018) {
-    vec2 distortion=bump*mix(.095,.45,water)+bumps(3.,st/2.17)*.002;
-    vec3 reflected=mirrorColor(vP,id==3,distortion,rough);
-    float amount=mix(.12,.81,water)*wet;
-    float F=.053+.88*fres;
-    surface=mix(surface,reflected,amount*F);
+  if(useMirror && clipPlane< -10. && paved && vP.y<.03 && eye.y>(vP.y<-.82?-1.62:0.)+levelY && wetness>.002 && sheen>.015 && water<.997 && N0.y>.7){
+    float glaze=(1.-water)*mix(.671*sheen,.35+.65*sheen,wet);
+    vec3 coat=normalize(mix(vec3(0.,1.,0.),N,mix(.85,.53,wet)));
+    float pathLength;
+    vec3 reflected=mirrorColor(vP,V,coat,rough*(.793+.189*wet),id==3||id==24,pathLength);
+    float film=fresnelWater(sat(dot(coat,V)));
+    surface+=reflected*glaze*(film+.037)*(1.-.56*rough);
   }
   if(torchOn) {
     vec3 offset=torchPos-vP;
@@ -453,5 +482,7 @@ void main(){
     float air=1.-exp(-.015*dist);
     surface=mix(surface,vec3(.094,.107,.126),air);
   }
-  frag=vec4(min(surface,vec3(38.)),1.);
+  // Store submerged depth in mm for refraction without masking out rubble.
+  float depthTag=wetness>.0001 && mm>-.32?-(mm+1.):1.;
+  frag=vec4(min(surface,vec3(38.)),clipPlane> -10.?dist:depthTag);
 }

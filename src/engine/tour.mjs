@@ -1,4 +1,5 @@
 import { clamp, floorAt, EYE } from './navigation.mjs';
+import { inundated } from '../scene/bedding.mjs';
 
 // Each shot is a separate dolly move. Coordinates are eye, target, vertical field of view.
 export const SHOTS=[
@@ -79,5 +80,5 @@ export const FOOTFALLS=SHOTS.flatMap(({start},i)=>Array.from({length:strides[i]}
   const yaw=Math.atan2(p[0]-look[0],p[2]-look[2]);
   const side=k%2?-.114:.114;
   const x=p[0]+side*Math.cos(yaw),z=p[2]-side*Math.sin(yaw);
-  return {time,x,y,z,idx:i,wet:y< -1.42||x>11.7};
+  return {time,x,y,z,idx:i,wet:inundated(x,y,z)};
 }));

@@ -11,8 +11,10 @@
     "check": "node tools/check.mjs",
     "overview": "node tools/overview.mjs",
     "walls": "node tools/wall-review.mjs",
+    "floors": "node tools/wall-review.mjs floors",
     "film": "node tools/film.mjs",
-    "wall-film": "node tools/film.mjs walls"
+    "wall-film": "node tools/film.mjs walls",
+    "floor-film": "node tools/film.mjs floors"
   },
   "dependencies": {
     "three": "0.187.0"

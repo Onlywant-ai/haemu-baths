@@ -4,10 +4,13 @@ const scans=['worn_mossy_plasterwall','rough_plaster_broken','rusty_metal_04','c
 const get=(p)=>readFileSync(p,'utf8');
 const base64=p=>readFileSync(p).toString('base64');
 const bake=JSON.parse(get('assets/bake.json'));
+const packed=(set,names)=>names.map(asset=>['color.webp','normal.jpg','har.jpg'].map(kind=>
+  'data:image/'+(kind.endsWith('webp')?'webp':'jpeg')+';base64,'+base64('assets/'+set+'/'+asset+'_'+kind)));
 const media={
   bake, light:base64('assets/irradiance.bin'),
-  walls:['cracked_concrete_wall','damaged_plaster','peeling_painted_wall'].map(asset=>['color.webp','normal.jpg','har.jpg'].map(kind=>
-    'data:image/'+(kind.endsWith('webp')?'webp':'jpeg')+';base64,'+base64('assets/walls/'+asset+'_'+kind))),
+  mural:'data:image/png;base64,'+base64('assets/art/freestyle.png'),
+  walls:packed('walls',['cracked_concrete_wall','damaged_plaster','peeling_painted_wall']),
+  floors:packed('floors',['worn_concrete_floor','rubble','old_mosaic_floor']),
   images:['Diffuse','nor_gl'].flatMap(kind=>scans.map(s=>'data:image/jpeg;base64,'+base64('assets/'+s+'_'+kind+'.jpg')))
 };
 const result=await build({

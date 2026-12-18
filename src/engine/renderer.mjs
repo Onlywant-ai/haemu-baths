@@ -1,6 +1,10 @@
 import * as T from 'three';
-import { SUN,SUN_COLOR,POOL } from '../scene/palette.mjs';
+import { SUN,SUN_COLOR,POOL,M } from '../scene/palette.mjs';
 import { randomSource } from '../scene/mesh.mjs';
+import { waterline,bedHeight,DRIPS } from '../scene/bedding.mjs';
+import { contactAt } from '../scene/paving.mjs';
+import { scatter } from '../scene/scree.mjs';
+import { granularLayers } from './scree.mjs';
 import { loadTextures } from './textures.mjs';
 import { captures,captureRooms } from './probes.mjs';
 import surfaceVert from '../shaders/surface.vert.glsl';
@@ -8,6 +12,9 @@ import surfaceTemplate from '../shaders/surface.frag.glsl';
 import masonry from '../shaders/masonry.glsl';
 import ceramic from '../shaders/ceramic.glsl';
 import marks from '../shaders/marks.glsl';
+import paving from '../shaders/paving.glsl';
+import mirror from '../shaders/mirror.glsl';
+import sheetSource from '../shaders/sheet.frag.glsl';
 import skyFrag from '../shaders/sky.frag.glsl';
 import shadowVert from '../shaders/shadow.vert.glsl';
 import shadowFrag from '../shaders/shadow.frag.glsl';
@@ -21,7 +28,12 @@ import dustFrag from '../shaders/dust.frag.glsl';
 import meterFrag from '../shaders/exposure.frag.glsl';
 import dropsVert from '../shaders/drops.vert.glsl';
 import dropsFrag from '../shaders/drops.frag.glsl';
+import sprayVert from '../shaders/spray.vert.glsl';
+import sprayFrag from '../shaders/spray.frag.glsl';
+const sheetFrag=sheetSource.replace('/* MIRROR */',()=>mirror);
 const surfaceFrag=surfaceTemplate
+  .replace('/* MIRROR */',()=>mirror)
+  .replace('/* PAVING */',()=>paving)
   .replace('/* MARKS */',()=>marks)
   .replace('/* MASONRY */',()=>masonry)
   .replace('/* CERAMIC */',()=>ceramic);
@@ -47,6 +59,8 @@ function screen(f,u) {
   mesh.frustumCulled=false;
   return mesh;
 }
+const glimmer={transparent:true,depthWrite:false,blending:T.CustomBlending,
+  blendSrc:T.SrcAlphaFactor,blendDst:T.OneFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor};
 function airborne(u){
   const random=randomSource(38214),n=8400;
   const geometry=new T.BufferGeometry();
@@ -59,9 +73,7 @@ function airborne(u){
   }
   geometry.setAttribute('position',new T.BufferAttribute(points,3));
   geometry.setAttribute('seed',new T.BufferAttribute(seed,1));
-  const dust=new T.Points(geometry,shader(dustVert,dustFrag,u,{
-    transparent:true,blending:T.AdditiveBlending,depthWrite:false
-  }));
+  const dust=new T.Points(geometry,shader(dustVert,dustFrag,u,glimmer));
   dust.renderOrder=4;
   return dust;
 }
@@ -73,14 +85,14 @@ function halton(n,b){
 function leaks(u){
   const positions=[],timing=[];
   function emitter(x,y,z,ground,period,phase) {
+    u.emitters.value.push(new T.Vector4(x,z,period,phase));
+    u.emitterGround.value.push(bedHeight(x,z,ground<-.5?3:18));
     for(let j=0;j<2;j++){
       positions.push(x,y,z);
       timing.push(period,phase,ground,j);
     }
   }
-  emitter(-2.13,11.69,3.8,POOL.bottom,3.7,.3);
-  emitter(2.7,12.1,-6.3,POOL.bottom,4.3,2.1);
-  emitter(14.5,4.74,-8.2,0,2.7,1.);
+  for(const source of DRIPS)emitter(...source);
   const r=randomSource(103481);
   for(let j=0;j<12;j++){
     emitter(17.309+r(-.09,.09),2.268,-8.527+r(-.085,.085),0,r(.872,1.652),r(.04,1.8));
@@ -88,10 +100,17 @@ function leaks(u){
   const geometry=new T.BufferGeometry();
   geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
   geometry.setAttribute('timing',new T.Float32BufferAttribute(timing,4));
-  const mesh=new T.LineSegments(geometry,shader(dropsVert,dropsFrag,u,{
-    transparent:true,blending:T.AdditiveBlending,depthWrite:false
-  }));
+  const mesh=new T.LineSegments(geometry,shader(dropsVert,dropsFrag,u,glimmer));
   mesh.frustumCulled=false;
+  // The same sources drive the line streak, the impact, and the capillary wave.
+  const sites=[];
+  for(let i=0;i<21;i++)for(let k=0;k<(i>=15?23:i>=3?4:11);k++)
+    sites.push(i,r(),r(0,Math.PI*2));
+  const sprayGeo=new T.BufferGeometry();
+  sprayGeo.setAttribute('position',new T.Float32BufferAttribute(sites,3));
+  const spray=new T.Points(sprayGeo,shader(sprayVert,sprayFrag,u,glimmer));
+  spray.frustumCulled=false;
+  mesh.add(spray);
   return mesh;
 }
 function geometry(batch) {
@@ -113,7 +132,11 @@ export async function createEngine(canvas,world) {
     console.error(gl.getProgramInfoLog(program),gl.getShaderInfoLog(vert),gl.getShaderInfoLog(frag));
     throw Error('그래픽 드라이버에서 셰이더를 준비하지 못했습니다. 하드웨어 가속이 켜진 최신 Chrome 또는 Edge에서 열어 주세요.');
   };
-  const textures=await loadTextures(world);
+  const coarse=matchMedia('(pointer:coarse)').matches;
+  const fragments=scatter(world,coarse?1024:2048,coarse);
+  world.scatterStats={tally:fragments.tally,count:fragments.count,cells:fragments.bins.size};
+  const textures=await loadTextures(world,fragments.mask);
+  fragments.mask=null;
   const scene=new T.Scene();
   const camera=new T.PerspectiveCamera(64,1,.055,160);
   camera.rotation.order='YXZ';
@@ -130,7 +153,9 @@ export async function createEngine(canvas,world) {
   const torchCam=new T.PerspectiveCamera(76,1,.048,19);
   const torchShadow=new T.WebGLRenderTarget(1024,1024,{format:T.RedFormat});
   torchShadow.depthTexture=depthTexture(1024,1024);
-  const main=hdrTarget(1,1);
+  const main=hdrTarget(1,1,true,false);
+  main.texture.minFilter=main.texture.magFilter=T.LinearFilter;
+  const combined=hdrTarget(1,1,false,true);
   main.depthTexture=depthTexture(1,1);
   const pool=hdrTarget(1,1),deck=hdrTarget(1,1);
   const volume=hdrTarget(1,1,false,false);
@@ -141,12 +166,13 @@ export async function createEngine(canvas,world) {
   const values={
     ...textures,eye:vec(),sun,sunlight:vec(...SUN_COLOR),lightVP:setVP(matrix(),light),invVP:matrix(),clipPlane:-200.,
     sunDisk:new T.Vector4(-1,-1,0,0),optics:true,wallRelief:false,
+    rasterVP:matrix(),dryImage:main.texture,levelY:waterline(1),fineWater:true,emitters:[],emitterGround:[],
     basinVP:matrix(),deckVP:matrix(),basinMirror:null,deckMirror:null,shadowMap:shadows.depthTexture,
     shadowPixel:1/shadowSize,wetness:1,useGI:true,useMirror:true,torchOn:false,
     torchPos:vec(),torchDir:vec(),torchBounce:vec(),time:0,
     torchMap:torchShadow.depthTexture,torchVP:matrix(),bounceTint:vec(),
     stepsInWater:Array.from({length:6},()=>new T.Vector4(0,0,0,-100)),
-    resolution:new T.Vector2(),image:main.texture,zBuffer:main.depthTexture,fog:volume.texture,
+    resolution:new T.Vector2(),image:combined.texture,zBuffer:main.depthTexture,fog:volume.texture,
     exposure:.89,bloom:.58,fade:1,steps:48,shafts:true,occlusion:true,jitter:.5,
     cut:true,seconds:0,priorMeter:null,meter:null,divider:-1,passWidth:1,stage:0,
     grade:grade.texture,history:null,resolved:null,previousVP:matrix(),stableInverse:matrix(),fresh:true,probesReady:false
@@ -157,7 +183,10 @@ export async function createEngine(canvas,world) {
   }
   const u=Object.fromEntries(Object.entries(values).map(([k,value])=>[k,{value}]));
   const opaque=shader(surfaceVert,surfaceFrag,u);
-  const transparent=shader(surfaceVert,surfaceFrag,u,{transparent:true,depthWrite:false});
+  const transparent=shader(surfaceVert,surfaceFrag,u,{transparent:true,depthWrite:false,
+    blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,
+    blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor
+  });
   const models={};
   for(const [name,batch] of Object.entries(world.batches)){
     if(!batch.position.length)continue;
@@ -166,6 +195,7 @@ export async function createEngine(canvas,world) {
     scene.add(m);
     models[name]=m;
   }
+  const gravel=granularLayers(fragments,u);
   // Static sun, so only one rasterization is needed for the whole walkthrough.
   if(models.glazing)models.glazing.visible=false;
   if(models.vista)models.vista.visible=false;
@@ -174,12 +204,14 @@ export async function createEngine(canvas,world) {
   renderer.setRenderTarget(shadows);
   renderer.render(scene,light);
   scene.overrideMaterial=null;
+  gravel.cast(renderer,light);
   if(models.glazing)models.glazing.visible=true;
   if(models.vista)models.vista.visible=true;
   const sky=screen(skyFrag,u);
   sky.renderOrder=-150;
   scene.add(sky);
   const rooms=captureRooms(renderer,scene,u,matchMedia('(pointer:coarse)').matches?96:256);
+  const puddles=screen(sheetFrag,u);
   const atmosphere=screen(atmosphereFrag,u);
   const meter=screen(meterFrag,u);
   const finish=screen(finishFrag,u);
@@ -187,7 +219,7 @@ export async function createEngine(canvas,world) {
   const lens=screen(lensFrag,u);
   const dust=airborne(u);
   const drops=leaks(u);
-  scene.add(dust,drops);
+  scene.add(dust,drops,gravel.group);
   let quality=2;
   let frame=0,previousFlags='';
   function resize(width,height,level=quality,density=window.devicePixelRatio){
@@ -195,35 +227,84 @@ export async function createEngine(canvas,world) {
     const scale=Math.min(density*[.72,1,1,1.25][level],Math.sqrt([1050000,2100000,4050000,8900000][level]/(width*height)));
     const W=Math.max(2,Math.round(width*scale)),H=Math.max(2,Math.round(height*scale));
     renderer.setSize(W,H,false);main.setSize(W,H);
-    const f=[.3,.43,.63,.87][level];
+    combined.setSize(W,H);
+    const f=[.38,.57,.814,1.062][level];
     pool.setSize(Math.ceil(f*W),Math.ceil(f*H));
-    deck.setSize(Math.ceil(.77*f*W),Math.ceil(.77*f*H));
+    deck.setSize(Math.ceil(.918*f*W),Math.ceil(.918*f*H));
     volume.setSize(Math.ceil(W/(level<2?3:2)),Math.ceil(H/(level<2?3:2)));
     for(const rt of [grade,history,resolved])rt.setSize(level===0?1:W,level===0?1:H);
     frame=0;
     u.steps.value=[20,36,52,76][level];
     u.wallRelief.value=level>=2;
+    u.fineWater.value=level>=2;
     u.resolution.value.set(W,H);
     camera.aspect=width/height;
     camera.updateProjectionMatrix();
   }
   function view(cam,rt,height){
+    gravel.select(cam.position,quality,height< -10?-1:height< -1.?1:0);
     cam.updateMatrixWorld();
     u.eye.value.copy(cam.position);
     u.clipPlane.value=height;
     u.passWidth.value=rt.width;
-    setVP(u.invVP.value,cam).invert();
+    setVP(u.rasterVP.value,cam);
+    u.invVP.value.copy(u.rasterVP.value).invert();
     renderer.setRenderTarget(rt);
     renderer.render(scene,cam);
   }
   const dir=vec(),target=vec(),raycaster=new T.Raycaster();
+  const torchModels=[models.building,models.detail];
+  // The beam's diffuse bounce is broad. Solve its centre against the actual
+  // bedding height without testing half a million individual bevel faces.
+  function torchHit(){
+    const origin=camera.position;
+    raycaster.set(origin,dir);
+    raycaster.far=12;
+    const hit=raycaster.intersectObjects(torchModels,false)[0];
+    let distance=hit?hit.distance:12;
+    const tint=u.bounceTint.value.set(0,0,0);
+    if(hit){
+      const attr=hit.object.geometry.getAttribute('style'),i=hit.face.a;
+      tint.set(attr.getX(i),attr.getY(i),attr.getZ(i));
+    }
+    if(dir.y<-.001)for(const q of world.floors){
+      let t=(q.a[1]-origin.y)/dir.y;
+      if(t<0||t>=distance+.1)continue;
+      const x=origin.x+t*dir.x,z=origin.z+t*dir.z;
+      if(x<q.a[0]||x>q.b[0]||z<q.d[2]||z>q.a[2])continue;
+      t=(contactAt(q,x,z).y-origin.y)/dir.y;
+      if(t<=0||t>=distance)continue;
+      distance=t;
+      tint.fromArray(q.zone===3?M.basin:q.zone===18?M.showerFloor:M.deck);
+    }
+    u.torchBounce.value.copy(origin).addScaledVector(dir,Math.max(.02,distance-.24));
+    tint.y*=.91;tint.z*=.71;
+    tint.multiplyScalar(1.7/(1+.063*distance*distance));
+  }
+  // Cull the two reflectors by projected floor bounds. A doorway in another
+  // room may still give a clear view of the basin.
+  const frustum=new T.Frustum(),boundsVP=matrix();
+  const receivers=world.floors.filter(q=>q.zone!==31).map(q=>({
+    pool:q.zone===3,box:new T.Box3(vec(...q.d),vec(...q.b)).expandByScalar(.07)
+  }));
+  const visible=pool=>receivers.some(r=>r.pool===pool&&frustum.intersectsBox(r.box));
   function reflect(height,rt,projection) {
     mirrorCam.copy(camera);
     mirrorCam.position.y=height*2-camera.position.y;
     target.copy(dir);target.y=-target.y;
     target.add(mirrorCam.position);
-    mirrorCam.up.set(0,-1,0);
+    // Preserve the roll of the handheld camera and allow perturbed rays
+    // to reach a little beyond the four screen edges.
+    mirrorCam.up.set(0,1,0).applyQuaternion(camera.quaternion);
+    mirrorCam.up.y*=-1;
     mirrorCam.lookAt(target);
+    mirrorCam.projectionMatrix.elements[0]*=.928;
+    mirrorCam.projectionMatrix.elements[5]*=.928;
+    if(quality>0){
+      mirrorCam.projectionMatrix.elements[8]=2.*halton(1+frame%16,3)/rt.width;
+      mirrorCam.projectionMatrix.elements[9]=2.*halton(1+frame%16,2)/rt.height;
+    }
+    mirrorCam.projectionMatrixInverse.copy(mirrorCam.projectionMatrix).invert();
     view(mirrorCam,rt,height);
     setVP(projection,mirrorCam);
   }
@@ -235,6 +316,31 @@ export async function createEngine(canvas,world) {
   function splash(x,y,z,t){
     const step=u.stepsInWater.value[splashIndex++%6];
     step.set(x,z,y,t);
+  }
+  // Read the actual visible water tag just once per user gesture. A ray to
+  // the nominal pool plane alone could hit water through a wall or a chair.
+  const touch=new Uint16Array(4),ray=vec(),hitPoint=vec();
+  function disturb(x=.5,y=.5){
+    if(!frame||u.stage.value||u.wetness.value<.002)return false;
+    const a=x*2-1,b=1-y*2;
+    const warp=quality&&u.optics.value&&u.divider.value<0?.488+.006*(a*a+b*b):.5;
+    const i=Math.floor((.5+a*warp)*main.width),j=Math.floor((.5+b*warp)*main.height);
+    if(i<0||j<0||i>=main.width||j>=main.height)return false;
+    renderer.readRenderTargetPixels(main,i,j,1,1,touch);
+    if(!(T.DataUtils.fromHalfFloat(touch[3])< -1.18))return false;
+    ray.set(2*(i+.5)/main.width-1,2*(j+.5)/main.height-1,0);
+    ray.applyMatrix4(u.invVP.value).sub(u.eye.value).normalize();
+    if(ray.y>=-.001)return false;
+    for(const level of [0,POOL.bottom]){
+      const t=(level+u.levelY.value-u.eye.value.y)/ray.y;
+      if(t<=0||t>32)continue;
+      hitPoint.copy(u.eye.value).addScaledVector(ray,t);
+      if(!world.floors.some(q=>q.a[1]===level && hitPoint.x>=q.a[0] && hitPoint.x<=q.b[0] &&
+          hitPoint.z<=q.a[2] && hitPoint.z>=q.d[2]))continue;
+      splash(hitPoint.x,level,hitPoint.z,u.time.value);
+      return true;
+    }
+    return false;
   }
   const previousEye=vec(),previousDir=vec(),stableVP=matrix(),sunClip=new T.Vector4();
   function render(t,settings={}) {
@@ -254,32 +360,25 @@ export async function createEngine(canvas,world) {
       torchCam.quaternion.copy(camera.quaternion);
       torchCam.updateMatrixWorld();
       setVP(u.torchVP.value,torchCam);
-      drops.visible=sky.visible=models.glazing.visible=models.vista.visible=false;
+      gravel.group.visible=drops.visible=sky.visible=models.glazing.visible=models.vista.visible=false;
       scene.overrideMaterial=depthMaterial;
       renderer.setRenderTarget(torchShadow);
       renderer.render(scene,torchCam);
       scene.overrideMaterial=null;
-      drops.visible=sky.visible=models.glazing.visible=models.vista.visible=true;
+      gravel.group.visible=drops.visible=sky.visible=models.glazing.visible=models.vista.visible=true;
       if(t-lastTorch>.08 || t<lastTorch) {
         lastTorch=t;
-        raycaster.set(camera.position,dir);
-        raycaster.far=12;
-        const hit=raycaster.intersectObjects([models.building,models.detail],false)[0];
-        u.torchBounce.value.copy(camera.position).addScaledVector(dir,hit?hit.distance-.24:12);
-        const tint=u.bounceTint.value.set(0,0,0);
-        if(hit){
-          const attr=hit.object.geometry.getAttribute('style');
-          const index=hit.face.a;
-          tint.set(attr.getX(index),attr.getY(index)*.91,attr.getZ(index)*.71);
-          tint.multiplyScalar(1.7/(1+.063*hit.distance*hit.distance));
-        }
+        torchHit();
       }
     }
+    const levelY=waterline(u.wetness.value);
+    u.levelY.value=levelY;
     u.basinMirror.value=u.deckMirror.value=null;
     sky.visible=drops.visible=models.glazing.visible=u.stage.value===0;
     if(!u.stage.value && u.useMirror.value && u.wetness.value>.002) {
-      if(camera.position.x<12)reflect(POOL.bottom,pool,u.basinVP.value);
-      if(camera.position.y>0)reflect(0,deck,u.deckVP.value);
+      frustum.setFromProjectionMatrix(setVP(boundsVP,camera));
+      if(camera.position.y>POOL.bottom+levelY && visible(true))reflect(POOL.bottom+levelY,pool,u.basinVP.value);
+      if(camera.position.y>levelY && visible(false))reflect(levelY,deck,u.deckVP.value);
     }
     u.basinMirror.value=pool.texture;
     u.deckMirror.value=deck.texture;
@@ -311,6 +410,11 @@ export async function createEngine(canvas,world) {
     }else u.jitter.value=0;
     view(camera,main,-200.);
     camera.projectionMatrix.elements[8]=camera.projectionMatrix.elements[9]=0;
+    if(!u.stage.value){
+      renderer.setRenderTarget(combined);
+      renderer.render(puddles,camera);
+      u.image.value=combined.texture;
+    }else u.image.value=main.texture;
     u.priorMeter.value=meterA.texture;
     renderer.setRenderTarget(meterB);
     renderer.render(meter,camera);
@@ -333,5 +437,5 @@ export async function createEngine(canvas,world) {
     frame++;
   }
   renderer.setRenderTarget(null);
-  return {camera,renderer,resize,render,uniforms:u,rooms,splash,clearSplashes};
+  return {camera,renderer,resize,render,uniforms:u,rooms,splash,clearSplashes,disturb};
 }

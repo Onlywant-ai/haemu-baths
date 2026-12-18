@@ -1,9 +1,10 @@
 import { M, mat, tint, POOL, UPSTAIRS } from './palette.mjs';
 import { add,sub,mul,cross,norm,mix,randomSource,pi,tau,arc } from './mesh.mjs';
+import { landAt } from './bedding.mjs';
 
-const fragments=['c9bdaa','a99c84','968979','695947','483e2f','565348','d6c8ae','b8ae8f','a2aa9b','406058','6a9182'].map(c=>mat(13,c,.7));
-const fallen=['623b1c','5b4220','8f6220','68451f','ad7330','936827','bc7a2d','5d4f26','473521','8c6e33'].map(c=>mat(10,c,.5));
-const concrete=mat(13,'8d836b',.77);
+const fragments=['cfbca2','b6ad97','998c78','765240','413930','504940','d6c8ae','8a847b','c4cfbd','406058','6a9182'].map(c=>mat(28,c,.7));
+const fallen=['633b1c','5b4220','916324','614326','ad7330','936827','bc7a2d','5d4f26','473521','8c6e33'].map(c=>mat(29,c,.5));
+const concrete=mat(30,'8d836b',.77);
 const paint=mat(6,'94a398',1.5);
 const hose=mat(8,'333129',1);
 const choose=(r,list)=>list[Math.floor(r(0,list.length))];
@@ -11,30 +12,39 @@ const choose=(r,list)=>list[Math.floor(r(0,list.length))];
 function shard(w,r,x,y,z,radius,thick) {
   const n=Math.floor(r(3,7)),angle=r(0,tau),tilt=r(-.65,.65);
   const stretch=r(.45,1.26),m=choose(r,fragments);
-  const base=[],top=[];
+  const base=[],top=[],lip=[];
   for(let i=0;i<n;i++){
     const a=i/n*tau+r(-.25,.25)+angle;
     const d=radius*r(.74,1.25),dx=Math.sin(a)*d,dz=Math.cos(a)*d*stretch;
-    base.push([x+dx,y-.008,z+dz]);
-    top.push([x+dx*.91,y+thick*(1+tilt*Math.cos(a)+r(-.2,.2)),z+dz*.91]);
+    const h=y+thick*(1+tilt*Math.cos(a)+r(-.135,.135));
+    base.push([x+dx,y-.003,z+dz]);
+    lip.push([x+dx*.96,h-thick*.21,z+dz*.96]);
+    top.push([x+dx*.91,h,z+dz*.91]);
   }
+  w.prints.push([x,y,z,radius,.751]);
   const side=tint(concrete,r(.61,1.08));
   for(let i=0;i<n;i++){
     const j=(i+1)%n;
-    w.face(side,base[i],base[j],top[j],top[i]);
+    w.face(side,base[i],base[j],lip[j],lip[i]);
+    w.face(tint(side,1.17),lip[i],lip[j],top[j],top[i]);
   }
   for(let i=1;i<n-1;i++)w.tri(m,top[0],top[i],top[i+1]);
 }
 function leaf(w,r,p,s) {
   const t=r(0,tau),X=[Math.cos(t)*s,0,Math.sin(t)*s],Y=[-X[2],0,X[0]];
-  const q=add(p,[0,.006+r(0,.006),0]);
-  const up=[0,s*r(.1,.48),0],back=add(q,mul(X,-.82)),tip=add(add(q,X),up);
-  const m=choose(r,fallen),mid=add(q,mul(up,.54));
+  const q=add(p,[0,.0016+r(0,.0014),0]);
+  w.prints.push([p[0],p[1],p[2],s*.62,.354]);
+  const curl=s*r(.075,.437);
+  const m=choose(r,fallen);
   for(const k of [-1,1]){
-    const u=add(q,mul(Y,r(.39,.64)*k));
-    const v=add(add(q,mul(X,-.37)),mul(Y,.41*k));
-    w.face(k===1?m:tint(m,.73),back,v,u,mid);
-    w.tri(m,mid,u,tip);
+    const width=r(.29,.52);
+    const at=(u,v)=>add(add(add(q,mul(X,1.83*u-.86)),mul(Y,k*v*width)),
+      [0,curl*(.11*v+.18*v*v+.81*u*u*u+.13*Math.sin(5.74*u)),0]);
+    for(let j=0;j<6;j++){
+      const a=j/6,b=a+1/6,t=v=>.015+Math.pow(Math.sin(Math.PI*Math.min(1,v)),.77)*(1.12-.29*v);
+      const v=t(a),w2=t(b);
+      w.face(m,at(a,0),at(a,v),at(b,w2),at(b,0),null,[a,0,a,k*v,b,k*w2,b,0]);
+    }
   }
 }
 function chips(w,r,x,y,z,rx,rz,count,clutter=1) {
@@ -45,18 +55,18 @@ function chips(w,r,x,y,z,rx,rz,count,clutter=1) {
     if(!w.sampleFloor(px,y,pz))continue;
     if(y===0 && Math.abs(px)<5.25 && Math.abs(pz)<11)continue;
     if(y< -1 && Math.abs(px)<3.02 && pz>7.71)continue;
-    const p=[px,y,pz];
+    const h=landAt(px,y,pz),p=[px,h,pz];
     if(size<.048*clutter){
       w.contact=null;
-      shard(w,r,px,y,pz,r(.071,.211)*(1.28-.62*d),r(.015,.098)*(1.33-.67*d));
+      shard(w,r,px,h,pz,r(.056,.166)*(1.28-.62*d),r(.013,.068)*(1.33-.67*d));
     }else if(size<.25*clutter){
-      shard(w,r,px,y,pz,r(.023,.117),r(.009,.046));
+      shard(w,r,px,h,pz,r(.021,.092),r(.007,.038));
     }else if(size<.59){
-      leaf(w,r,p,r(.035,.114));
+      leaf(w,r,p,r(.026,.085));
     }else{
       const c=choose(r,fragments),m=tint(c,r(.48,1.05));
-      const s=r(.008,.065);
-      const q=add(p,[0,.0045+r(0,.005),0]);
+      const s=r(.007,.044);
+      const q=add(p,[0,.0018+r(0,.002),0]);
       const side=r(-1,1);
       w.tri(m,add(q,[s,0,s*side]),add(q,[-s*.59,0,s*.57]),add(q,[-s*.48,s*.44,-s*.95]));
     }
@@ -112,6 +122,46 @@ function crate(w,p,angle=0) {
   }
   w.block(x,z,.843,.709,y,.51);
 }
+// Coarse cylinders remain the bake proxies. Roll the visible ends and add a
+// narrow joint in the middle, sharing the upper irradiance sample per float.
+function mouldedFloat(w,a,b,m,index) {
+  const batch=w.current,from=batch.position.length/3,offset=batch.index.length;
+  w.rod(m,a,b,.072,9);
+  const mid=mix(a,b,.5);
+  w.rod(m,mix(a,mid,.72),mix(mid,b,.28),.086,10);
+  let best=from;
+  for(let i=from;i<from+108;i+=12)
+    if(batch.normal[3*i+1]>batch.normal[3*best+1])best=i;
+  const skyChart=batch.uv.slice(best*4+2,best*4+4);
+  for(const k of ['normal','position'])batch[k].length=3*from;
+  for(const k of ['color','uv'])batch[k].length=4*from;
+  batch.index.length=offset;
+  w.contact=skyChart;
+  const rest=p=>[p[0],landAt(p[0],POOL.bottom,p[2])+.081+.003*Math.sin(p[2]*5.137),p[2]];
+  const ta=rest(a),tb=rest(b);
+  const D=norm(sub(tb,ta)),X=norm(cross(D,[0,1,0])),Z=cross(D,X);
+  const circle=arc(22,0,tau,t=>add(mul(X,Math.cos(t)),mul(Z,Math.sin(t))));
+  const section=[[0,.017,-8],[.004,.048,-5],[.014,.058,-1.3],[.04,.066,-.62],
+    [.081,.07,-.18],[.162,.071,0],[.227,.069,0],[.343,.071,.13],
+    [.373,.069,0],[.423,.071,-.3],[.44,.078,-.5],[.458,.081,0.]];
+  const profile=[...section,...section.map(([s,r,k])=>[1-s,r,-k]).reverse()];
+  const coating=mat(32,m===M.red?'b4442a':'e3d7b8',0);
+  let last,prior;
+  for(let row=0;row<profile.length;row++) {
+    const [s,r,bend]=profile[row],center=mix(ta,tb,s);
+    const ring=circle.map(u=>add(center,mul(u,r)));
+    const normals=circle.map(u=>norm(add(u,mul(D,bend))));
+    if(row>0)for(let i=0;i<circle.length-1;i++){
+      const t=profile[row-1][0],key=index*.009;
+      w.face(coating,last[i],last[i+1],ring[i+1],ring[i],
+        [prior[i],prior[i+1],normals[i+1],normals[i]],[t,key,t,key,s,key,s,key]);
+    }
+    last=ring;prior=normals;
+  }
+  w.contact=null;
+  w.prints.push([mid[0],POOL.bottom,mid[2],.119,.61]);
+}
+
 function ropeLine(w) {
   const y=POOL.bottom;
   const path=arc(102,0,1,t=>[-4.25+1.126*Math.sin(2.2*pi*t)+2.43*t,
@@ -120,9 +170,7 @@ function ropeLine(w) {
   for(let j=0;j<path.length-2;j+=2){
     const m=Math.floor(j/10)%2===0?M.red:M.white;
     const a=mix(path[j],path[j+2],.073),b=mix(path[j],path[j+2],.927);
-    w.rod(m,a,b,.072,9);
-    const mid=mix(a,b,.5);
-    w.rod(m,mix(a,mid,.72),mix(mid,b,.28),.086,10);
+    mouldedFloat(w,a,b,m,j);
   }
 }
 function rubbish(w,r) {
@@ -164,6 +212,7 @@ function rubbish(w,r) {
 }
 export function weathering(w) {
   const r=randomSource(70551);
+  w.prints=[];
   w.current=w.batches.detail;
   const y=POOL.bottom;
   ropeLine(w);

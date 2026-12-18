@@ -46,10 +46,19 @@
     footer p{color:#d5ded8;font-size:14px;margin:0}
     #reset{color:#93afab}
     #reset:hover{color:var(--gold)}
+    main{container-type:inline-size}
+    @container(max-width:1070px){
+      #shots{gap:6px}
+      #shots button{font-size:14px;gap:5px}
+    }
+    @container(max-width:896px){
+      #shots button span{display:none}
+    }
     @media(max-width:850px){
       main{width:calc(100% - 34px);min-width:0}
       #shots{display:grid;grid-template-columns:repeat(3,1fr);gap:3px 8px}
-      #shots button{font-size:14px;gap:6px}
+      #shots button{font-size:14px;gap:6px;padding:10px 0}
+      #shots button span{display:inline}
       footer{align-items:flex-start;flex-wrap:wrap;gap:7px}
       h1 span{display:block;border:0;font-size:12px;margin:0;padding:0}
       .brand{gap:9px}.brand svg{width:30px}h1{font-size:16px}
@@ -59,6 +68,10 @@
       #expand{bottom:8px;right:8px;padding:7px}
       #expand svg{width:15px}
       .line svg{width:33px;height:33px;padding:6px}
+    }
+    @media(max-width:367px){
+      #shots button span{display:none}
+      #shots button{font-size:13px}
     }
     @media(max-aspect-ratio:3/4) and (max-width:740px){
       main{width:calc(100% - 28px)}
@@ -74,7 +87,7 @@
     @media(max-height:490px) and (orientation:landscape){
       main{width:min(calc(100% - 34px),calc((100svh - 64px)*1.77778));min-width:0}
       header{min-height:56px}
-      #shots{display:flex;gap:5px}
+      #shots{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 8px}
       #shots button span{display:none}
     }
   </style>
@@ -121,7 +134,8 @@
   async function select(index){
     if(index===current)return
     current=index
-    const {name,note,spot}=shots[index]
+    const {name,note,spot,focus}=shots[index]
+    if(focus)$('photo').style.setProperty('--focus',focus+'%')
     delete $('photo').dataset.ready
     buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
     const frames=await Promise.all([before[index],after[index]].map(async src=>{
@@ -138,7 +152,7 @@
       $(img.id).replaceWith(img)
     })
     $('note').textContent=note
-    $('launch').setAttribute('href','../index.html?spot='+spot)
+    $('launch').setAttribute('href','../index.html?spot='+spot+(shots[index].wetness===0?'&dry=1':''))
     $('photo').dataset.ready=index
   }
   $('split').oninput=e=>position(+e.target.value)
@@ -151,10 +165,15 @@
   }
   addEventListener('keydown',e=>{
     if(e.altKey||e.metaKey||e.ctrlKey)return
-    if(/^[1-6]$/.test(e.key))select(+e.key-1)
+    if(/^[1-9]$/.test(e.key)&&+e.key<=shots.length)select(+e.key-1)
   })
   position(matchMedia('(max-aspect-ratio:3/4)').matches?44:36)
-  select(0)
+  function fromUrl(){
+    const n=Number(location.hash.slice(1)||new URLSearchParams(location.search).get('view'))
+    select(Number.isInteger(n)&&n>0&&n<=shots.length?n-1:0)
+  }
+  addEventListener('hashchange',fromUrl)
+  fromUrl()
 </script>
 </body>
 </html>

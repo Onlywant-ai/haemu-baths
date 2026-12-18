@@ -1,5 +1,6 @@
 // Optional offline conversion of Poly Haven's CC0 data maps to runtime assets.
 // node tools/pack-walls.mjs <directory containing the original 2k JPEG maps>
+// Pass "floors" as the second argument to pack only the three floor scans.
 // Accept either Poly Haven's standard filenames or <asset>_<API channel>_2k.jpg.
 import {join} from 'node:path';
 import {mkdirSync,existsSync,statSync} from 'node:fs';
@@ -15,9 +16,11 @@ const pipe=(args,input)=>{
   if(r.error || r.status!==0)throw r.error||new Error(r.stderr.toString());
   return r.stdout;
 };
-const out='assets/walls';
+const floors=process.argv[3]==='floors';
+const out=floors?'assets/floors':'assets/walls';
 mkdirSync(out,{recursive:true});
-for(const asset of ['cracked_concrete_wall','damaged_plaster','peeling_painted_wall']){
+for(const asset of floors?['worn_concrete_floor','rubble','old_mosaic_floor']:
+                          ['cracked_concrete_wall','damaged_plaster','peeling_painted_wall']){
   const input=k=>{
     const paths=[channels[k],k].map(kind=>join(root,asset+'_'+kind+'_2k.jpg'));
     const file=paths.find(p=>existsSync(p));

@@ -49,7 +49,7 @@ export class World {
   constructor(baking=false) {
     this.baking=baking;
     this.batches={};
-    for(const name of ['building','detail','garden','glazing','vista','loose','enamel']) this.batches[name]=new Batch(name);
+    for(const name of ['building','detail','garden','glazing','vista','loose','enamel','pavers','apron','washPavers']) this.batches[name]=new Batch(name);
     this.wallPanels=[];
     this.current=this.batches.building;
     this.charts=[];
@@ -93,7 +93,7 @@ export class World {
       if(transpose)[w,h]=[h,w];
       [x,y]=this.chart(w,h);
       if((m[3]===2 || m[3]===3 || m[3]===18) && N[1]>.99)
-        this.floors.push({x,y,w,h,a,b,d,transpose});
+        this.floors.push({x,y,w,h,a,b,d,transpose,first:batch.position.length/3,offset:batch.index.length,batch:batch.name,id:m[3]});
       if(this.baking) {
         // 4 chart coordinates, 12 positions and 12 normals, 3 linear reflectances.
         this.charts.push(x,y,w,h,...a,...(transpose?d:b),...c,...(transpose?b:d));
@@ -180,7 +180,7 @@ export class World {
       if(Math.abs(q.a[1]-y)>.165)continue;
       const u=(x-q.a[0])/(q.b[0]-q.a[0]),v=(z-q.a[2])/(q.d[2]-q.a[2]);
       if(u<0 || u>1 || v<0 || v>1)continue;
-      this.contact=[q.x+(q.w-1)*(q.transpose?v:u),q.y+(q.h-1)*(q.transpose?u:v)];
+      this.contact=[q.x+.5+(q.w-1)*(q.transpose?v:u),q.y+.5+(q.h-1)*(q.transpose?u:v)];
       return true;
     }
     return false;

@@ -4,13 +4,22 @@ export const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const approach=(x,end,k,dt)=>x+(end-x)*(1-Math.exp(-k*dt));
 export const EYE=1.63;
 export const STOPS=[
-  {name:'수조 입구',p:[1.24,1.68,12.46],look:[-1.08,-.69,.4]},
+  {name:'수조 입구',fov:61,p:[1.24,1.68,12.46],look:[-1.08,-.69,.4]},
   {name:'2층 탈의실',p:[8.76,5.392,4.661],look:[3.91,4.327,-3.993]},
   {name:'샤워실',p:[13.658,1.611,-4.379],look:[15.328,1.477,-12.81]},
   {name:'수조 바닥',p:[2.21,.023,-5.25],look:[-4.561,1.275,3.722]},
   {name:'햇살 회랑',p:[6.08,1.655,8.122],look:[-1.311,.395,-3.21]},
   {name:'수조 타일',p:[3.347,.015,2.313],look:[5.25,-.729,.164]},
-  {name:'계단 회벽',p:[9.243,4.398,7.87],look:[11.4,4.563,8.22]}
+  {name:'계단 회벽',p:[9.243,4.398,7.87],look:[11.4,4.563,8.22]},
+  {name:'젖은 레인',fov:61,p:[1.263,-.207,-6.947],look:[-.131,-1.54,-5.896]},
+  {name:'창가의 물결',fov:60,p:[-1.093,-.687,4.385],look:[-2.223,-1.437,3.71]},
+  {name:'자유형 모자이크',fov:58,p:[3.75,.014,-7.68],look:[-.256,4.762,-15.18]},
+  {name:'레인 안내문',p:[2.522,1.623,-14.36],look:[2.161,1.474,-15.26]},
+  {name:'레인 바닥',fov:62,p:[.645,-.699,-2.251],look:[-.071,-1.62,-2.169]},
+  {name:'레인 줄',fov:59,p:[-1.676,-.672,-1.16],look:[-2.76,-1.595,-1.79]},
+  {name:'창가 통로',fov:63,p:[-6.828,1.674,1.77],look:[-6.574,.091,-1.097]},
+  {name:'샤워실 벤치',fov:63,p:[15.253,.941,-6.367],look:[14.817,.104,-9.422]},
+  {name:'수면의 아치창',fov:60,p:[.789,-.937,1.923],look:[-1.37,-1.67,3.893]}
 ];
 
 export function floorAt(x,z,from=0){
@@ -98,7 +107,8 @@ export class Walker {
     this.phase+=moved*(running?3.4:4.08);
     if(this.phase>this.step*Math.PI+.64){
       this.step++;
-      stepEvent?.(this.floor< -1.42 || this.x>11.7);
+      const side=(this.step%2===0?-.109:.109);
+      stepEvent?.(this.x+side*c,this.floor,this.z-side*s);
     }
     this.eyeY=approach(this.eyeY,this.floor+(crouch?1.01:EYE),crouch?9:13,dt);
     this.roll=approach(this.roll,(-.009*strafe+Math.sin(this.phase)*.008)*this.motion*sway,9,dt);

@@ -1,13 +1,16 @@
-// One hand-drawn atlas. Geometry uses this layout in both Node and the browser.
+// One atlas for the inlaid mural, hand-lettered signs and four paper notices.
+// Geometry uses the same layout in Node and the browser.
+import { drawNotices,paperGeometry } from './notices.mjs';
 import { M } from './palette.mjs';
-import { add,mul,randomSource,tau,pi } from './mesh.mjs';
+import { add,mul,tau,pi } from './mesh.mjs';
 
-const W=3072,H=3072;
+const W=4096,H=3072;
 const rect={
   mural:[0,0,3072,1376], title:[0,1380,2048,498],clock:[2052,1380,496,496],
   shower:[0,1884,816,185], stair:[820,1884,816,185], storage:[1640,1884,816,185],
   exit:[0,2074,816,185], depth:[820,2074,504,185], closed:[1330,2074,816,185],
-  safety:[0,2266,528,790], poster:[536,2266,528,790], meet:[1072,2266,528,790],
+  safety:[0,2266,528,790], laneNotice:[536,2266,528,790], meet:[1072,2266,528,790],
+  washNotice:[3080,8,656,984], timeNotice:[3080,1004,656,984], lockerNotice:[3080,2000,656,984],
   noDive:[1610,2266,416,416], valve:[2030,2266,416,416],
   faded:[2456,2266,602,786], directions:[1610,2690,830,356],
 };
@@ -20,15 +23,17 @@ export function painting(w,key,origin,width,height,yaw=0,roll=0) {
   const d=mul(add(mul(X,Math.cos(roll)),mul(Y,Math.sin(roll))),width/2);
   const e=mul(add(mul(Y,Math.cos(roll)),mul(X,-Math.sin(roll))),height/2);
   const corner=(a,b)=>add(origin,add(mul(d,a),mul(e,b)));
-  w.face(M.art,corner(-1,-1),corner(1,-1),corner(1,1),corner(-1,1),null,[u,v,s,v,s,t,u,t]);
+  const paper=key.endsWith('Notice'),mural=key==='mural';
+  const surface=mural?[.73,.802,.811,26,17]:paper?[.88,.814,.694,27,9]:M.art;
+  w.face(surface,corner(-1,-1),corner(1,-1),corner(1,1),corner(-1,1),null,[u,v,s,v,s,t,u,t]);
+  if(paper)paperGeometry(w.current,key,[Math.sin(yaw),0,Math.cos(yaw)]);
 }
 
-export function createArtwork() {
+export function createArtwork(mosaic) {
   const canvas=document.createElement('canvas');
   canvas.width=W;canvas.height=H;
   const g=canvas.getContext('2d');
-  const ink='#17393c',jade='#22656a',aqua='#82a89c',rust='#b74321',ivory='#f5e5bb',paper='#dac189',gold='#dc943b';
-  const rnd=randomSource(937);
+  const ink='#17393c',jade='#22656a',rust='#b74321',ivory='#f5e5bb',paper='#dac189';
   const sans='"Noto Sans KR","Malgun Gothic",sans-serif';
   const serif='"Noto Serif KR",Batang,serif';
   const condensed='"Bahnschrift","Arial Narrow",Arial,sans-serif';
@@ -53,76 +58,7 @@ export function createArtwork() {
     draw(w,h);
     g.restore();
   }
-  function gull(x,y,s,rot=0,col=ivory){
-    g.save();g.translate(x,y);g.rotate(rot);g.scale(s,s);
-    path('M-102 -27 Q-39 -42 -2 -5 Q15 -33 104 -29 Q28 -19 0 19 Q-14 -12 -102 -27Z',col);
-    g.restore();
-  }
-  function coast(){
-    const sunset=g.createLinearGradient(0,0,0,960);
-    sunset.addColorStop(0,'#bc9e71');sunset.addColorStop(1,'#f7d78f');
-    box(0,0,3072,950,sunset);
-    g.save();g.translate(1414,562);
-    for(let i=0;i<68;i++){
-      g.rotate(tau/68);
-      path('M-6 285 L-54 2180 L68 2180 L6 285Z','#fff1c341');
-    }
-    g.restore();
-    disc(1414,562,328,'#eccea0');disc(1414,562,306,'#d34c26');
-    for(let i=0;i<25;i++) {
-      const x=rnd(70,2890),y=rnd(110,697);
-      box(x,y,rnd(70,526),rnd(4,13),'#f5dcb07a');
-    }
-    // Headlands, seawall and the lantern tower.
-    path('M0 434 L236 493 L494 465 L642 572 L873 547 L1079 719 L1380 789 L2000 895 L0 980Z','#80917d');
-    path('M3072 491 L2851 529 L2798 519 L2511 647 L2334 698 L2253 713 L2036 857 L3072 941Z','#87988a');
-    path('M0 587 L224 565 L434 691 L621 734 L751 753 L902 834 L1168 866 L0 968Z','#486f6b');
-    box(0,869,3072,510,'#317775');
-    for(let i=0;i<208;i++){
-      const x=rnd(0,3072),y=rnd(876,1359);
-      const sunlit=Math.abs(x-1350)<rnd(110,335);
-      box(x,y,rnd(21,235),rnd(2,11),sunlit?'#faba61':'#bbd2b078');
-    }
-    path('M1630 1024 L1790 893 L1877 880 L1985 768 L2120 745 L2290 722 L2584 772 L2734 678 L3072 630 L3072 1300Z',ink);
-    path('M2047 789 L2110 411 L2250 411 L2306 785Z',ivory);
-    path('M2179 411 L2250 411 L2306 785 L2220 785Z','#a39171');
-    path('M2083 566 L2273 566 L2284 634 L2073 634Z',rust);
-    box(2149,684,38,95,ink);box(2152,467,29,56,ink);
-    box(2066,377,227,37,ink);box(2090,276,175,101,ink);
-    box(2108,291,143,77,'#edb658');box(2164,291,12,77,rust);
-    path('M2061 279 L2174 192 L2298 279Z',rust);
-    line(2174,158,2174,234,ink,10);disc(2174,160,12,ink);
-    for(let i=0;i<10;i++)line(2067+25*i,334,2067+25*i,386,ink,6);
-    line(2067,334,2293,334,ink,6);
-    for(let i=0;i<3;i++){
-      const x=2344+i*152,y=716-i*8;
-      box(x,y,146,81,ivory);path('M'+(x-14)+' '+y+' l87 -56 l92 56Z',rust);
-      box(x+14,y+15,33,37,ink);box(x+97,y+15,26,55,ink);
-    }
-    for(let i=0;i<6;i++){
-      const k=6-i;
-      g.save();g.translate(-200+i*323,1360+i*27);g.scale(1.09,1.1);
-      const foam='M-410 121 Q-229 -44 -51 -204 C129 -369 206 -556 452 -489 Q595 -459 574 -309 Q537 -390 457 -357 Q497 -287 431 -246 Q431 -357 351 -299 C282 -188 467 -65 845 -61 L1271 287 L-410 392Z';
-      path(foam,ivory);g.translate(12,36);
-      path(foam,k%2?jade:'#124b54');
-      for(let j=0;j<6;j++){
-        path('M-122 34 Q68 -108 170 -277 Q225 -364 296 -382','#bbd4b9',6);
-        g.translate(21,18);
-      }
-      g.restore();
-    }
-    for(let i=0;i<68;i++)disc(rnd(66,2830),rnd(1050,1301),rnd(1,9),'#f7e6b1');
-    gull(902,315,1.8,-.22,ink);gull(578,417,1.03,.18,ink);
-    gull(1750,394,.85,-.11,ink);gull(2449,348,.65,.14,ink);
-    gull(1203,592,1.23,-.33);gull(1561,652,.77,.19);
-    frame(3072,1376,24,ink,42);frame(3072,1376,61,ivory,17);
-    for(let j=0;j<1376;j+=24)for(let i=0;i<3072;i+=24){
-      if(rnd()<.12)box(i,j,23,23,rnd()<.65?'#371e1229':'#fff3cb36');
-    }
-    for(let j=0;j<1376;j+=24)box(0,j,3072,1.5,'#4b423561');
-    for(let j=0;j<3072;j+=24)box(j,0,1.5,1376,'#4b423561');
-  }
-  tile('mural',paper,coast);
+  tile('mural',null,(w,h)=>g.drawImage(mosaic,0,0,w,h));
   tile('title',ink,(w,h)=>{
     frame(w,h,18,paper,11);frame(w,h,34,jade,4);
     text('해 무   시 립 수 영 장',w*.5,184,181,ivory,serif);
@@ -173,16 +109,7 @@ export function createArtwork() {
     }
     text('해무시 시설관리과',w/2,716,37,jade);
   });
-  tile('poster',jade,(w,h)=>{
-    box(0,0,w,482,paper);
-    disc(286,292,165,rust);box(0,332,w,170,aqua);
-    for(let i=0;i<6;i++)box(i*63,354+i*23,271,6,ivory);
-    gull(135,113,.79,-.16,ink);gull(260,157,.45,.25,ink);
-    path('M-2 520 L111 389 L254 450 L447 398 L578 273 L578 569 L-2 569Z',jade);
-    text('해무로 가자',w/2,556,78,ivory,serif);text('여 름 수 영 교 실',w/2,660,42,paper);
-    text('1 9 8 6   •   0 7 . 0 1 — 0 8 . 3 1',w/2,728,24,ivory);
-    frame(w,h,16,ivory,6);
-  });
+  drawNotices(g,tile);
   tile('meet',paper,(w,h)=>{
     box(0,0,w,78,ink);text('제 1 7 회',264,42,38,ivory);
     text('시민 수영 대회',264,145,64,ink);

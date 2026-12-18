@@ -1,3 +1,4 @@
+import {DRIPS,inundated} from '../scene/bedding.mjs';
 import {randomSource} from '../scene/mesh.mjs';
 
 // All sound is synthesized locally. The same graph can render the 32 s film offline.
@@ -108,7 +109,7 @@ export function createAmbience(ctx,output=ctx.destination,seed=12911) {
       bird+=r(18,29);
     }
     while(next<end) {
-      drop(next,r(-.83,.87),r(.025,.063));
+      drop(next,r(-.83,.87),r(.013,.033));
       if(r()<.41)drop(next+r(.12,.31),r(-.4,.54),.016);
       next+=r(.874,3.77)-humidity*.49;
     }
@@ -119,7 +120,28 @@ export function createAmbience(ctx,output=ctx.destination,seed=12911) {
     tail.gain.setTargetAtTime(.613-.231*damp,t,.34);
     schedule(t+.89,damp);
   }
-  return {step,room,schedule,master};
+  // Only schedule a new impact as the animation crosses a drip phase.
+  // Seeking, pausing or starting the tour must not replay old splashes.
+  function impacts(prev,now,x,y,z,yaw,amount=1,at=ctx.currentTime){
+    if(!(now>prev)||now-prev>.26||amount<=0)return;
+    for(const [a,,b,floor,period,phase] of DRIPS){
+      const age=(now+phase)%period;
+      if(age>=now-prev)continue;
+      const dx=a-x,dz=b-z;
+      const distance=Math.hypot(dx,dz,y-floor);
+      if(distance>7.5||!inundated(a,floor,b,amount))continue;
+      const pan=(dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(1,distance);
+      const strength=.184*(1-distance/7.5)/(1+.26*distance*distance);
+      drop(Math.max(ctx.currentTime,at-age+distance/343),pan,strength);
+    }
+  }
+  function stir(pan){
+    const t=ctx.currentTime;
+    tick(t,1537,.126,.153,pan);
+    drop(t+.011,pan,.082);
+    drop(t+.06,pan,.028);
+  }
+  return {step,room,schedule,impacts,stir,master};
 }
 
 export class Sound {
@@ -134,11 +156,17 @@ export class Sound {
     }else if(this.ctx) await this.ctx.suspend();
     this.enabled=use;
   }
-  update(x,z){
-    if(this.enabled && this.ctx.currentTime>(this.next??-1)){
+  update(camera,t,amount){
+    const prev=this.time;
+    this.time=t;
+    if(!this.enabled)return;
+    const {x,y,z}=camera.position;
+    this.graph.impacts(prev,t,x,y,z,camera.rotation.y,amount);
+    if(this.ctx.currentTime>(this.next??-1)){
       this.graph.room(x,z);
       this.next=this.ctx.currentTime+.165;
     }
   }
+  stir(pan){if(this.enabled)this.graph.stir(pan);}
   step(wet){if(this.enabled)this.graph.step(wet);}
 }

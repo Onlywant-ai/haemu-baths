@@ -1,4 +1,5 @@
 import {buildWorld} from './scene/world.mjs';
+import {inundated} from './scene/bedding.mjs';
 import {createEngine} from './engine/renderer.mjs';
 import {clamp,STOPS,Walker,validFooting} from './engine/navigation.mjs';
 import {tourAt,duration,FOOTFALLS} from './engine/tour.mjs';
@@ -152,7 +153,8 @@ function tourPose(time,motion=1){
   engine.clearSplashes();
   for(const step of FOOTFALLS){
     if(step.time>time)break;
-    if(step.wet && s.idx===step.idx && time-step.time<2.01)engine.splash(step.x,step.y,step.z,step.time);
+    if(s.idx===step.idx && time-step.time<2.18 && inundated(step.x,step.y,step.z,options.wetness))
+      engine.splash(step.x,step.y,step.z,step.time);
   }
   return s;
 }
@@ -224,6 +226,13 @@ function bindControls(){
   };
   document.addEventListener('fullscreenchange',()=>icon('full',document.fullscreenElement?'collapse':'expand',document.fullscreenElement?'전체 화면 종료':'전체 화면'));
 }
+function disturb(x=.5,y=.5){
+  if(mode==='tour')return;
+  if(engine.disturb(x,y))sound.stir(x*2-1);
+  else if(options.stage)toast('완성 화면에서 물결을 만들 수 있습니다');
+  else if(options.wetness<.002)toast('설정에서 바닥 물기를 올려 보세요');
+  else toast('물웅덩이를 가리켜 주세요 · 9 창가의 물결');
+}
 function bindKeyboard(){
   const hotkeys={KeyG:'useGI',KeyR:'useMirror',KeyV:'shafts',KeyF:'torchOn',KeyL:'optics'};
   addEventListener('keydown',e=>{
@@ -256,10 +265,12 @@ function bindKeyboard(){
       return;
     }
     if(e.repeat)return;
-    if(/^Digit[1-9]$/.test(code) && Number(code.at(-1))<=STOPS.length){
+    if(/^Digit[0-9]$/.test(code)||code==='Minus'){
+      const digit=code==='Minus'?11:Number(code.at(-1))||10;
       if(mode==='tour')home();
-      selectStop(+code.at(-1)-1,mode==='walk');
+      if(digit<=STOPS.length)selectStop(digit-1,mode==='walk');
     }
+    if(code==='KeyE')disturb();
     if(code==='KeyB')compare();
     if(code==='KeyN'){
       if(mode==='compare')home(true);
@@ -297,7 +308,11 @@ function bindLook(){
     if(mode==='walk'&&document.pointerLockElement===canvas)player.turn(e.movementX*.00205,e.movementY*.00205);
   });
   canvas.addEventListener('pointerdown',e=>{
-    if(e.button!==0||document.pointerLockElement===canvas)return;
+    if(e.button!==0)return;
+    if(document.pointerLockElement===canvas){
+      if(mode==='walk')disturb();
+      return;
+    }
     if(mode==='tour'){play(!playing);return;}
     viewDrag={id:e.pointerId,x:e.clientX,y:e.clientY};
     canvas.setPointerCapture(e.pointerId);
@@ -316,7 +331,13 @@ function bindLook(){
     if(!viewDrag||viewDrag.id!==e.pointerId)return;
     viewDrag=null;
     if(!moved && mode==='home')explore();
-    else if(!moved&&mode==='walk'&&!touch)explore();
+    else if(!moved&&mode==='walk'){
+      if(!touch)explore();
+      else{
+        const box=canvas.getBoundingClientRect();
+        disturb((e.clientX-box.left)/box.width,(e.clientY-box.top)/box.height);
+      }
+    }
   });
   canvas.addEventListener('pointercancel',()=>viewDrag=null);
   let active;
@@ -351,9 +372,9 @@ function frame(now){
     const held=k=>Number(keys.has(k));
     player.turn((held('ArrowRight')-held('ArrowLeft'))*dt*1.68,(held('ArrowDown')-held('ArrowUp'))*dt*1.23);
     player.update(dt,held('KeyW')-held('KeyS')+stick.z,held('KeyD')-held('KeyA')+stick.x,
-      held('ShiftLeft')||held('ShiftRight'),held('KeyC'),sway,wet=>{
-        const damp=wet&&options.wetness>0;
-        if(damp)engine.splash(player.x,player.floor,player.z,t);
+      held('ShiftLeft')||held('ShiftRight'),held('KeyC'),sway,(x,y,z)=>{
+        const damp=inundated(x,y,z,options.wetness);
+        if(damp)engine.splash(x,y,z,t);
         sound.step(damp);
       });
     player.apply(camera,sway);
@@ -361,7 +382,8 @@ function frame(now){
   }else if(mode==='tour'){
     if(playing){
       const old=playhead;playhead+=elapsed;
-      for(const step of FOOTFALLS)if(step.time>old&&step.time<=playhead)sound.step(step.wet&&options.wetness>0);
+      for(const step of FOOTFALLS)if(step.time>old&&step.time<=playhead)
+        sound.step(inundated(step.x,step.y,step.z,options.wetness));
       if(now>showUntil)body.classList.remove('interact');
     }
     if(playhead>=duration&&playing){home();selectStop(0);}
@@ -374,11 +396,11 @@ function frame(now){
   }
   if(mode==='home'||mode==='compare'){
     player.apply(camera,0);
-    viewpoint(stop===0&&!resume?61:64,0);
+    viewpoint(resume?64:STOPS[stop].fov??64,0);
   }
   if(mode==='tour')t=playhead;
   else t+=dt;
-  sound.update(camera.position.x,camera.position.z);
+  sound.update(camera,t,options.wetness);
   render(t);
   requestAnimationFrame(frame);
 }
@@ -389,7 +411,9 @@ async function start(){
   engine=await createEngine(canvas,world);
   camera=engine.camera;
   resize();
-  const spot=Number(new URLSearchParams(location.search).get('spot'));
+  const params=new URLSearchParams(location.search);
+  const spot=Number(params.get('spot'));
+  if(params.get('dry')==='1')options.wetness=0;
   renderTools();
   selectStop(Number.isInteger(spot)&&spot>=1&&spot<=STOPS.length ? spot-1 : 0);
   bindControls();bindKeyboard();bindLook();
@@ -398,7 +422,7 @@ async function start(){
   canvas.addEventListener('webglcontextrestored',()=>location.reload());
   home();
   player.apply(camera,0);
-  viewpoint(stop===0?61:64);
+  viewpoint(STOPS[stop].fov??64);
   render(0);
   if(testMode){
     body.classList.add('hide');

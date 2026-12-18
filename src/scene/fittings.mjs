@@ -166,7 +166,7 @@ function southWall(w) {
   sign(w,'title',[0,5.29,15.22],9.39,2.281,pi,0,M.bronze);
   sign(w,'faded',[.701,1.928,14.877],.817,1.069,pi,.084,null);
   sign(w,'closed',[-3.54,2.137,14.794],1.87,.44,pi,-.073,M.iron);
-  sign(w,'poster',[3.47,2.023,14.755],.859,1.294,pi,.024,null);
+  sign(w,'timeNotice',[3.47,2.023,14.755],.859,1.294,pi,.024,null);
   sign(w,'stair',[9.036,3.1,15.196],2.883,.696,pi);
   for(let i=0;i<5;i++){
     const a=[-1.44,.88+.17*i,14.73],b=[1.44,1.611+.15*i,14.73];
@@ -189,7 +189,7 @@ function northWall(w) {
     bench(w,[x,0,-14.64],0,1.85);
   }
   sign(w,'safety',[1.244,1.35,-15.27],.928,1.39);
-  sign(w,'poster',[2.195,1.45,-15.279],.642,.961,0,.095,null);
+  sign(w,'laneNotice',[2.195,1.45,-15.279],.642,.961,0,.095,null);
 }
 export function fittings(w) {
   w.current=w.batches.detail;

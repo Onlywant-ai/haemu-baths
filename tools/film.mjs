@@ -9,19 +9,22 @@ import { resolve } from 'node:path';
 import { duration,SHOTS } from '../src/engine/tour.mjs';
 import { soundtrack } from './ambience.mjs';
 import { wallCuts,wallDuration,wallPose } from './wall-film.mjs';
+import { floorCuts,floorDuration,floorPose } from './floor-film.mjs';
 
 const fps=30;
+const preview=process.env.HAEMU_PREVIEW_DIR||'preview';
 const url=pathToFileURL(resolve(process.env.HAEMU_FILE||'index.html')).href+'?test=1';
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',headless:true,
   args:['--enable-gpu','--ignore-gpu-blocklist','--use-angle=d3d11','--disable-background-timer-throttling']});
 const errors=[];
 const run=process.argv[2]||'film';
-const sample=run==='sample',walls=run==='walls';
+const sample=run==='sample',walls=run==='walls',floors=run==='floors';
+const detail=walls||floors,detailPose=floors?floorPose:wallPose;
 const w=sample?1280:2560,h=sample?720:1440;
-const seconds=sample?3:(walls?wallDuration:duration);
-const audio=walls?'.work/wall-room.pcm':'.work/room.pcm';
+const seconds=sample?3:floors?floorDuration:walls?wallDuration:duration;
+const audio=floors?'.work/floor-room.pcm':walls?'.work/wall-room.pcm':'.work/room.pcm';
 const temporalSamples=sample?2:3;
-mkdirSync('preview',{recursive:true});
+mkdirSync(preview,{recursive:true});
 mkdirSync('.work',{recursive:true});
 try{
   const page=await browser.newPage({viewport:{width:w,height:h}});
@@ -30,7 +33,7 @@ try{
   await page.goto(url);
   await page.waitForFunction(()=>window.study,null,{timeout:60000});
   await page.evaluate(([W,H])=>window.study.engine.resize(W,H,3,.8),[w,h]);
-  if(walls)await soundtrack(page,{seconds,pose:wallPose,steps:[],output:audio});
+  if(detail)await soundtrack(page,{seconds,pose:detailPose,steps:[],output:audio});
   if(run==='audio'||run==='film'||sample)await soundtrack(page);
   if(run==='stills'||run==='film'){
     // Uncropped, no UI. Settle the subpixel sequence for the stills.
@@ -41,11 +44,11 @@ try{
         for(let k=0;k<21;k++)tour(time);
         return document.getElementById('view').toDataURL('image/jpeg',.961).split(',')[1];
       },t);
-      writeFileSync('preview/'+name+'.jpg',Buffer.from(data,'base64'));
+      writeFileSync(preview+'/'+name+'.jpg',Buffer.from(data,'base64'));
     }
   }
-  if(walls||sample||run==='film'){
-    const output=walls?'preview/walls-12s.mp4':sample?'.work/sample.mp4':'preview/haemu-32s.mp4';
+  if(detail||sample||run==='film'){
+    const output=sample?'.work/sample.mp4':preview+'/'+(floors?'floors-18s.mp4':walls?'walls-12s.mp4':'haemu-32s.mp4');
     const encoder=spawn('ffmpeg',[
       '-loglevel','error','-y','-framerate',String(fps),'-f','image2pipe','-vcodec','mjpeg','-i','pipe:0',
       '-f','s16le','-ar','48000','-ac','2','-i',audio,
@@ -53,13 +56,13 @@ try{
       '-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-movflags','+faststart',
       '-c:v','libx264','-crf',sample?'18':'16','-preset',sample?'fast':'medium',
       '-threads','6','-af','volume=9dB','-c:a','aac','-b:a','224k','-t',String(seconds),
-      '-metadata',walls?'title=해무 수영장 · 벽의 질감':'title=해무 수영장 · HAEMU','-metadata','comment=Rendered from the interactive WebGL project',output
+      '-metadata',floors?'title=해무 수영장 · 물에 비친 창':walls?'title=해무 수영장 · 벽의 질감':'title=해무 수영장 · HAEMU','-metadata','comment=Rendered from the interactive WebGL project',output
     ],{stdio:['pipe','ignore','inherit']});
     const finished=once(encoder,'exit');
     const start=performance.now();
-    const cuts=new Set((walls?wallCuts:SHOTS.map(s=>s.start)).map(t=>Math.round(t*fps)));
+    const cuts=new Set((floors?floorCuts:walls?wallCuts:SHOTS.map(s=>s.start)).map(t=>Math.round(t*fps)));
     for(let i=0;i<fps*seconds;i++){
-      const poses=walls?Array.from({length:temporalSamples},(_,j)=>wallPose((i+.175+.65*(j+.5)/temporalSamples)/fps)):null;
+      const poses=detail?Array.from({length:temporalSamples},(_,j)=>detailPose((i+.175+.65*(j+.5)/temporalSamples)/fps)):null;
       const jpg=await page.evaluate(({i,fps,n,cut,poses})=>{
         const draw=j=>{
           if(poses){

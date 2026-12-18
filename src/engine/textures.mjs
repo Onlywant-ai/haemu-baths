@@ -6,10 +6,12 @@ import { wallPaint } from '../scene/wall-marks.mjs';
 
 // Store albedo + roughness and normal XY + height + ambient occlusion as two
 // array layers per scan. All data channels remain linear, without sRGB decoding.
-async function masonry(){
+async function packedScans(images,contact=null){
   const size=matchMedia('(pointer:coarse)').matches?1024:2048;
-  const stride=size*size*4,blocks=media.walls.length;
-  const out=new Uint8Array(stride*blocks*2);
+  const stride=size*size*4,blocks=images.length;
+  const layers=2*blocks+(contact?1:0);
+  const out=new Uint8Array(stride*layers);
+  if(contact)out.set(contact,stride*blocks*2);
   const c=document.createElement('canvas');
   c.width=c.height=size;
   const ctx=c.getContext('2d',{alpha:false,willReadFrequently:true});
@@ -21,7 +23,7 @@ async function masonry(){
     return ctx.getImageData(0,0,size,size).data;
   };
   for(let k=0;k<blocks;k++){
-    const [rgb,normal,har]=media.walls[k];
+    const [rgb,normal,har]=images[k];
     const start=k*stride,geom=start+blocks*stride;
     out.set(await read(rgb),start);
     out.set(await read(normal),geom);
@@ -32,7 +34,7 @@ async function masonry(){
       out[geom+i+3]=aux[i+1];
     }
   }
-  const maps=new T.DataArrayTexture(out,size,size,2*blocks);
+  const maps=new T.DataArrayTexture(out,size,size,layers);
   maps.wrapS=maps.wrapT=T.RepeatWrapping;
   maps.generateMipmaps=true;
   maps.minFilter=T.LinearMipmapLinearFilter;
@@ -102,9 +104,13 @@ async function lightmap(world) {
   tex.needsUpdate=true;
   return tex;
 }
-export async function loadTextures(world) {
-  const [scans,irradiance,wallMap]=await Promise.all([surfaces(),lightmap(world),masonry()]);
-  const artMap=new T.CanvasTexture(createArtwork());
+export async function loadTextures(world,contact) {
+  const mural=new Image();
+  mural.src=media.mural;
+  const [scans,irradiance,wallMap,floorMap]=await Promise.all([
+    surfaces(),lightmap(world),packedScans(media.walls),packedScans(media.floors,contact),mural.decode()
+  ]);
+  const artMap=new T.CanvasTexture(createArtwork(mural));
   artMap.anisotropy=8;
   const {pixels,w,h,layers}=wallPaint();
   const wallMarks=new T.DataArrayTexture(pixels,w,h,layers);
@@ -113,6 +119,6 @@ export async function loadTextures(world) {
   wallMarks.magFilter=T.LinearFilter;
   wallMarks.anisotropy=4;
   wallMarks.needsUpdate=true;
-  return {scans,irradiance,wallMap,wallMarks,noiseTex:noise(),artMap,
+  return {scans,irradiance,wallMap,floorMap,wallMarks,noiseTex:noise(),artMap,
     atlasSize:new T.Vector2(media.bake.width,media.bake.height)};
 }

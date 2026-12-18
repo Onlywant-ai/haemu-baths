@@ -1,7 +1,8 @@
 precision highp float;
 in vec2 uv;
 out vec4 frag;
-uniform sampler2D resolved,zBuffer;
+uniform sampler2D resolved,zBuffer,image;
+uniform vec3 eye;
 uniform mat4 stableInverse,previousVP;
 uniform vec2 resolution;
 uniform float time,divider,seconds;
@@ -11,7 +12,10 @@ float dither(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715)))
 vec2 displacement(vec2 st){
   if(fresh||seconds<.001)return vec2(0.);
   float depth=textureLod(zBuffer,st,0.).r;
-  vec4 previous=previousVP*stableInverse*vec4(st*2.-1.,depth*2.-1.,1.);
+  vec4 hit=stableInverse*vec4(st*2.-1.,depth*2.-1.,1.);
+  float tag=texelFetch(image,clamp(ivec2(st*resolution),ivec2(0),ivec2(resolution)-1),0).a;
+  if(tag<0.)hit=vec4(eye-normalize(hit.xyz/hit.w-eye)*tag,1.);
+  vec4 previous=previousVP*hit;
   if(previous.w<=0.)return vec2(0.);
   vec2 velocity=previous.xy*.5/previous.w+.5-st;
   float lengthPx=length(velocity*resolution);
