@@ -48,8 +48,8 @@
   <div id="versions" class="front" role="group" aria-label="버전 비교">
     <div role="group" aria-label="카메라" title="카메라 전환 · I">
       <span>카메라</span>
-      <button id="classic" aria-pressed="true" title="처음 걷기와 렌즈 · I">처음</button>
-      <button id="bodycam" aria-pressed="false" title="직전 바디캠 1.2.2 · I">직전</button>
+      <button id="classic" aria-pressed="true" title="A · 처음 걷기와 렌즈 · I"><b>A</b> 처음</button>
+      <button id="bodycam" aria-pressed="false" title="B · 수평을 유지하는 바디캠 · I"><b>B</b> 바디캠</button>
     </div>
     <div role="group" aria-label="햇빛" title="햇빛 전환 · Q">
       <span>햇빛</span>
@@ -116,7 +116,10 @@
     <div class="level"><label for="sway" title="0%로 두고 투어를 시작하면 각 장면에서 시선 방향도 고정됩니다.">몸 움직임 <kbd>J</kbd></label>
       <input type="range" min="0" max="100" step="5" id="sway" value="100"><output id="swayLevel" for="sway">100%</output>
     </div>
-    <div class="level"><label for="lateral" title="0%에서는 착지 높이만 반영합니다. 값을 올리면 몸의 회전과 앞뒤 쏠림도 더해집니다.">좌우 흔들림 <kbd>U</kbd></label>
+    <div class="level" id="runRow" hidden><label for="runMix" title="달릴 때만 바뀝니다. 0%는 기존 B, 100%는 상하 움직임을 줄이고 좌우로 체중을 옮기는 B입니다.">달리기 좌우 <kbd>X</kbd></label>
+      <input type="range" min="0" max="100" step="5" id="runMix" value="100"><output id="runMixLevel" for="runMix">100%</output>
+    </div>
+    <div class="level"><label for="lateral" title="값을 올리면 몸의 회전과 쏠림이 더해집니다. 바디캠에서는 달리기 좌우와 별도로 조절합니다."><span id="sideName">좌우 흔들림</span> <kbd>U</kbd></label>
       <input type="range" min="0" max="100" step="5" id="lateral" value="100"><output id="lateralLevel" for="lateral">100%</output>
     </div>
     <div class="level"><label for="motionBlur">모션 블러 <kbd>K</kbd></label>

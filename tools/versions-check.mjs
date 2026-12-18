@@ -52,6 +52,16 @@ try{
   await p.click('#take');await p.waitForSelector('#playPause[aria-label="일시정지"]');
   await p.click('#bodycam');await p.waitForSelector('#playPause[aria-label="재생"]');
   await setTime(p,9.6);await p.waitForFunction(()=>document.getElementById('tourTime').textContent==='09 / 18');
+  assert.equal(await p.inputValue('#runMix'),'100');
+  await p.keyboard.press('x');assert.equal(await p.inputValue('#runMix'),'0');
+  assert.equal(await p.inputValue('#scrub'),'9.6');
+  await p.keyboard.press('x');assert.equal(await p.inputValue('#runMix'),'100');
+  await p.click('#tourOptions');
+  assert.ok(await p.isVisible('#runRow'));await shot(p,'sprint-panel');
+  await p.locator('#runMix').evaluate(e=>{e.value=60;e.dispatchEvent(new Event('input'));});
+  await p.click('#shut');await p.click('#classic');
+  assert.equal(await p.inputValue('#runMix'),'0');
+  await p.click('#bodycam');assert.equal(await p.inputValue('#runMix'),'60');
   await p.click('#classic');await p.click('#firstLight');await pressed(p,'firstLight');
   assert.equal(await p.inputValue('#scrub'),'9.6');
   if(web){
@@ -89,6 +99,23 @@ try{
   console.log('Same-pose switch',report);
   assert.ok(report.fixed&&report.light>4&&report.camera>3&&report.repeat<1&&report.cached);
   assert.equal(report.gl,0);
+  const run=await q.evaluate(()=>{
+    const s=window.study;
+    s.changeCamera(false);
+    const at=(t,value,oneTake=true)=>{
+      s.options.runMix=value;
+      return s.tour(t,{oneTake});
+    };
+    const delta=(x,y)=>Math.hypot(...x.map((v,i)=>v-y[i]));
+    const aim=p=>p.look.map((v,i)=>v-p.p[i]);
+    const old=at(9.57,0),now=at(9.57,1);
+    const dx=now.p[0]-old.p[0],dz=now.p[2]-old.p[2];
+    return {side:Math.hypot(dx,dz),view:delta(aim(old),aim(now)),roll:now.roll,
+      walkthrough:delta(at(2.27,0).p,at(2.27,1).p),tour:delta(at(8.8,0,false).p,at(8.8,1,false).p)};
+  });
+  assert.ok(run.side>.01&&run.side<=.0181&&run.view<1e-9);
+  assert.ok(run.roll===0&&run.walkthrough===0&&run.tour===0);
+  console.log('Live sprint mix',run);
   await q.close();
   const mobile=await open('?light=first&tour=1&t=22.7',{hasTouch:true,isMobile:true,viewport:{width:390,height:844}});
   await pressed(mobile,'firstLight');await pressed(mobile,'classic');
@@ -97,8 +124,24 @@ try{
   await mobile.tap('#lateLight');await pressed(mobile,'lateLight');
   await mobile.tap('#bodycam');await pressed(mobile,'bodycam');
   await shot(mobile,'phone-take');
+  await mobile.tap('#tourOptions');
+  assert.ok(await mobile.isHidden('#runRow'));
+  await mobile.tap('#shut');
   await mobile.tap('#classic');await mobile.tap('#tourWalk');await mobile.waitForSelector('#stick');
   await mobile.close();
+  const older=await open('?tour=walk&camera=body&t=9.6&review=run&run=original',
+    {hasTouch:true,isMobile:true,viewport:{width:390,height:844}});
+  await pressed(older,'bodycam');assert.equal(await older.inputValue('#runMix'),'0');
+  await older.tap('#tourOptions');assert.ok(await older.isVisible('#runRow'));
+  await older.locator('#runMix').evaluate(e=>{e.value=100;e.dispatchEvent(new Event('input'));});
+  assert.equal(await older.textContent('#runMixLevel'),'100%');
+  await shot(older,'sprint-panel-phone');await older.tap('#shut');
+  assert.equal(await older.inputValue('#scrub'),'9.6');
+  if(web){
+    await older.focus('#sideBySide');
+    assert.match(await older.getAttribute('#sideBySide','href'),/view=run&t=9\.600/);
+  }
+  await older.close();
   assert.deepEqual(errors,[]);
-  console.log('Default, two lenses, both lighting paths, I/Q, pause, handoff and touch OK');
+  console.log('Camera and light switches, sprint controls, pause, handoff and touch OK');
 }finally{await browser.close();if(errors.length)console.error(errors);}

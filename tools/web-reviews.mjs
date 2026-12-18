@@ -5,7 +5,7 @@ import {join} from 'node:path';
 const web=process.argv[2]||'.work/preview';
 mkdirSync(web,{recursive:true});
 for(const name of ['camera.html','camera.css','camera.js','camera-data.js','camera-tracks.mp4',
-  'compare.html','compare.js','compare.css','compare-walk.mp4','compare-hall.mp4','compare-walk.jpg','compare-hall.jpg']){
+  'compare.html','compare.js','compare.css','compare-run.mp4','compare-run.jpg','compare-walk.mp4','compare-hall.mp4','compare-walk.jpg','compare-hall.jpg']){
   copyFileSync(join('preview',name),join(web,name));
 }
 for(const set of ['walls','floors','sun']){

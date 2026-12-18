@@ -6,13 +6,17 @@
 
 오후의 그늘에도 창밖의 색이 남을까. 물이 빠진 가상의 시립 수영장을 만들고, 같은 장소를 걸으며 빛의 경로를 하나씩 꺼 볼 수 있게 했습니다. 건물의 치수부터 카메라와 소리까지 코드로 만들었습니다. WebGL 2와 Three.js로 그리며 간접광은 C++로 미리 계산합니다.
 
-## 첫 카메라로 다시 걷기
+## 계단에서 젖은 레인까지
+
+**[B 달리기 전후 5초](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=run&v=131)**　·　[처음 A와 조정한 B 비교](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=walk&t=8.25&v=131)　·　[3D에서 달리기 직전부터 보기](https://onlywant-ai.github.io/haemu-baths/?tour=walk&camera=body&t=8.25&v=131)
+
+B 바디캠은 달릴 때 수평선을 고정하고, 발을 옮길 때마다 좌우로 최대 18mm 움직입니다. 8.9~10.5초에 위아래로 움직인 최대 거리는 56mm에서 16mm로 줄었습니다. B로 걸을 때 `X`를 누르면 이전 달리기와 비교할 수 있습니다.
 
 **[계단에서 걸음 비교](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=walk&t=2.27)**　·　[32초 투어 시선 비교](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=tour&t=6.8)　·　**[회랑에서 햇빛 비교](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=light&t=22.7)**　·　[첫 작업본 보기](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=hall&t=22.7)
 
 기본 화면은 처음 만들었던 걸음과 렌즈에 현재 햇빛을 사용합니다. 첫 화면 위쪽의 **카메라**와 **햇빛**을 각각 바꿔 보세요. 걷는 중에는 `I`로 카메라를, `Q`로 햇빛을 바꿉니다. [초기 햇빛으로 시작](https://onlywant-ai.github.io/haemu-baths/?light=first&spot=5)할 수도 있습니다.
 
-[18초 산책](https://onlywant-ai.github.io/haemu-baths/?tour=walk)에서 두 카메라는 같은 방향을 바라봅니다. 계단을 내려가 몸을 낮추고 젖은 레인을 달리는 동안 처음 카메라는 29걸음, [직전 바디캠](https://onlywant-ai.github.io/haemu-baths/?tour=walk&camera=body)은 24걸음을 내딛습니다. [32초 투어](https://onlywant-ai.github.io/haemu-baths/?tour=1)에서는 시선 경로와 화각도 각 버전 그대로입니다.
+[18초 산책](https://onlywant-ai.github.io/haemu-baths/?tour=walk)에서 두 카메라는 같은 방향을 바라봅니다. 계단을 내려가 몸을 낮추고 젖은 레인을 달리는 동안 처음 카메라는 29걸음, [B 바디캠](https://onlywant-ai.github.io/haemu-baths/?tour=walk&camera=body)은 24걸음을 내딛습니다. [32초 투어](https://onlywant-ai.github.io/haemu-baths/?tour=1)에서는 시선 경로와 화각도 각 버전 그대로입니다.
 
 링크를 열면 정지 화면부터 보입니다. 비교 중에 **경계선**을 밀거나 한 프레임씩 움직여 보세요. 3D 투어에서 버전을 바꾸면 그 시각에 멈춥니다. **여기서 걷기**로 직접 이어 갈 수 있습니다.
 
@@ -26,7 +30,7 @@
 
 창에서 먼 벽일수록 창살의 윤곽이 흐려집니다. 반대로 난간이 바닥과 만나는 곳에는 가느다란 그림자가 남습니다. 서쪽 창의 깨진 부분과 색유리를 구분하고 나뭇잎 사이를 통과한 빛까지 계산했습니다.
 
-**[9곳의 햇빛 전후 비교](https://onlywant-ai.github.io/haemu-baths/preview/sun.html)** · [20초 조명 영상](https://onlywant-ai.github.io/haemu-baths/preview/sun-20s.mp4) · [빛과 그림자를 계산한 방법](docs/LIGHTING.md) · [4K 사진](https://github.com/onlywant-ai/haemu-baths/releases/download/v1.3.0/Haemu-4K.png)
+**[9곳의 햇빛 전후 비교](https://onlywant-ai.github.io/haemu-baths/preview/sun.html)** · [20초 조명 영상](https://onlywant-ai.github.io/haemu-baths/preview/sun-20s.mp4) · [빛과 그림자를 계산한 방법](docs/LIGHTING.md) · [4K 사진](https://github.com/onlywant-ai/haemu-baths/releases/download/v1.3.1/Haemu-4K.png)
 
 ## 걸어 보며 확인할 곳
 

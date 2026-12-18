@@ -13,14 +13,15 @@ const params=new URLSearchParams(location.search);
 const testMode=params.get('test')==='1';
 const pad=n=>String(n).padStart(2,'0');
 const labels={useGI:'간접광',useMirror:'물 반사',shafts:'빛줄기',torchOn:'손전등',optics:'렌즈 효과'};
-const levels={sway:'몸 움직임',lateral:'좌우 흔들림',motionBlur:'모션 블러'};
+const levels={sway:'몸 움직임',lateral:'좌우 흔들림',runMix:'달리기 좌우',motionBlur:'모션 블러'};
 const touch=matchMedia('(pointer:coarse)').matches;
 const reduced=params.get('comfort')==='1'||matchMedia('(prefers-reduced-motion: reduce)').matches;
 const initialFirst=params.get('light')==='first';
 let classic=params.get('camera')!=='body',switching=false;
 const cameraDefaults=()=>({sway:reduced?0:1,lateral:reduced?0:classic?1:BODY.lateral,
+  runMix:reduced||classic||params.get('run')==='original'?0:BODY.runMix,
   motionBlur:!reduced&&classic?1:0,optics:!reduced});
-const onLevels=()=>({sway:1,lateral:classic?1:.05,motionBlur:1});
+const onLevels=()=>({sway:1,lateral:classic?1:.05,runMix:1,motionBlur:1});
 const restore=onLevels();
 const defaults={useGI:true,useMirror:true,shafts:true,torchOn:false,ev:0,wetness:1,quality:touch?0:2,stage:0};
 const options={...defaults,...cameraDefaults()},sound=new Sound();
@@ -36,7 +37,7 @@ function take(){
 const lengthOfTour=()=>oneTake?takeDuration:duration;
 const footfalls=()=>oneTake?take().steps:classic?CLASSIC_STEPS:FOOTFALLS;
 function poseAt(time,strength,lateral=options.lateral){
-  if(oneTake)return takeAt(take(),time,strength,lateral,calm);
+  if(oneTake)return takeAt(take(),time,strength,lateral,calm,options.runMix);
   return (classic?classicTourAt:tourAt)(time,strength,calm,lateral);
 }
 const keys=new Set(),stick={x:0,z:0,run:false};
@@ -69,9 +70,10 @@ function matchReview(){
   const link=$('sideBySide');
   if(!link)return;
   const inTour=mode==='tour';
-  const view=inTour&&oneTake?'walk':comparingLight?'light':inTour?'tour':'walk';
-  const time=inTour?playhead.toFixed(3):view==='light'?'22.7':'2.27';
-  link.href='./preview/compare.html?view='+view+'&t='+time;
+  const run=inTour&&oneTake&&!classic&&params.get('review')==='run'&&playhead>=7.5&&playhead<12.5;
+  const view=run?'run':inTour&&oneTake?'walk':comparingLight?'light':inTour?'tour':'walk';
+  const time=inTour?playhead.toFixed(3):view==='light'?'22.7':classic?'2.27':'8.25';
+  link.href='./preview/compare.html?view='+view+'&t='+time+'&v=131';
 }
 function versionControls(){
   const first=engine.firstLight;
@@ -86,8 +88,8 @@ function changeCamera(useClassic){
   comparingLight=false;matchReview();
   if(useClassic===classic)return;
   if(mode==='tour')play(false);
-  const {sway,lateral,motionBlur,optics}=options;
-  tuning.set(classic,{values:{sway,lateral,motionBlur,optics},restore:{...restore}});
+  const {sway,lateral,runMix,motionBlur,optics}=options;
+  tuning.set(classic,{values:{sway,lateral,runMix,motionBlur,optics},restore:{...restore}});
   classic=useClassic;
   const saved=tuning.get(classic);
   Object.assign(options,saved?.values??cameraDefaults());
@@ -96,7 +98,7 @@ function changeCamera(useClassic){
   previousShot=-1;
   discontinuity=true;
   renderTools();
-  if(mode==='walk')toast(classic?'처음 카메라':'직전 바디캠');
+  if(mode==='walk')toast(classic?'A · 처음 카메라':'B · 바디캠');
 }
 async function changeLight(first){
   comparingLight=true;matchReview();
@@ -121,8 +123,12 @@ async function changeLight(first){
     renderTools();
   }
 }
+function canTuneRun(){return !classic&&(mode!=='tour'||oneTake);}
 function renderTools(){
   versionControls();
+  $('runRow').hidden=!canTuneRun();
+  levels.lateral=classic?'좌우 흔들림':'회전과 쏠림';
+  $('sideName').textContent=levels.lateral;
   for(const k of Object.keys(labels))$(k).checked=options[k];
   for(const k of Object.keys(levels)){
     $(k).value=Math.round(100*options[k]);
@@ -145,7 +151,7 @@ function toggle(k){
 function toggleLevel(k){
   if(options[k]>0){restore[k]=options[k];options[k]=0;}
   else options[k]=restore[k];
-  if(k==='sway'||k==='lateral')discontinuity=true;
+  if(k==='sway'||k==='lateral'||k==='runMix')discontinuity=true;
   renderTools();
   toast(levels[k]+' '+Math.round(100*options[k])+'%');
 }
@@ -199,6 +205,7 @@ function setMode(next){
   }
   previousShot=-1;
   mode=next;body.dataset.mode=next;
+  $('runRow').hidden=!canTuneRun();
   body.classList.remove('hide','interact','fallback');
   clearMotion();hint('');
   $('toast').classList.remove('show');
@@ -293,6 +300,7 @@ function compare(){
 }
 function panel(){
   if($('panel').open){$('panel').close();return;}
+  renderTools();
   if(mode==='walk')home(true);
   if(mode==='compare')home(true);
   if(mode==='tour')play(false);
@@ -343,7 +351,7 @@ function bindControls(){
   for(const k of Object.keys(levels))$(k).oninput=e=>{
     options[k]=+e.target.value*.01;
     if(options[k]>0)restore[k]=options[k];
-    if(k==='sway'||k==='lateral')discontinuity=true;
+    if(k==='sway'||k==='lateral'||k==='runMix')discontinuity=true;
     renderTools();
   };
   for(const k of Object.keys(labels))$(k).onchange=()=>toggle(k);
@@ -420,6 +428,7 @@ function bindKeyboard(){
     if(code==='KeyQ')changeLight(!engine.firstLight);
     if(code==='KeyJ')toggleLevel('sway');
     if(code==='KeyU')toggleLevel('lateral');
+    if(code==='KeyX'&&canTuneRun())toggleLevel('runMix');
     if(code==='KeyK')toggleLevel('motionBlur');
     if(code==='KeyH')body.classList.toggle('hide');
     if(code==='KeyM')audio();
@@ -527,7 +536,7 @@ function frame(now){
         if(damp)engine.splash(x,y,z,t+dt-step.age);
         sound.step(damp,step);
       });
-    player.apply(camera,sway,options.lateral);
+    player.apply(camera,sway,options.lateral,player,options.runMix);
     walkingFov=64+(walkingFov-64)*Math.exp(-9*dt);
     if(Math.abs(walkingFov-64)<.002)walkingFov=64;
     viewpoint(walkingFov,camera.rotation.z);

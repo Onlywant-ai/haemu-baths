@@ -76,9 +76,34 @@ try{
   }
   await choose('walk');await wait(0,60);
   await p.click('[data-time="9.6"]');await wait(576,60);
+  await choose('run');await wait(126,60);
+  assert.equal(await p.textContent('#clock'),'09.60');
+  assert.equal(await p.getAttribute('#seek','max'),'299');
+  assert.equal(await p.textContent('#labelB'),'조정한 B');
+  assert.match(await p.getAttribute('#live','href'),/tour=walk&t=9\.600&camera=body&review=run/);
+  await shot('run-phone');
+  await testSize(320,568);await shot('run-narrow');
+  await testSize(1440,900);await shot('run');
+  await layout('a');assert.ok((await p.getAttribute('#live','href')).includes('run=original'));
+  await layout('b');assert.ok(!(await p.getAttribute('#live','href')).includes('run=original'));
+  await layout('both');await p.click('[data-time="9.57"]');await wait(124,60);
+  await p.click('[data-time="9.87"]');await wait(142,60);
+  await p.locator('#seek').press('End');await wait(299,60);
+  await p.locator('#seek').press('Home');await wait(0,60);
+  await p.click('[data-time="8.25"]');await wait(45,60);
+  await choose('walk');await wait(495,60);
   await p.locator('#seek').press('End');await wait(1079,60);
   await p.locator('#seek').press('Home');await wait(0,60);
   base.searchParams.set('view','light');base.searchParams.set('t','22.7');
   await p.goto(base.href,{waitUntil:'domcontentloaded'});await wait(681,30);
-  assert.deepEqual(errors,[]);console.log('Four comparisons, exact seek, 60/30 fps, dual view, slider, portrait and no autoplay OK');
+  base.searchParams.set('view','run');base.searchParams.set('t','8.25');
+  await p.goto(base.href,{waitUntil:'domcontentloaded'});await wait(45,60);
+  await p.click('#play');
+  await p.waitForFunction(()=>{
+    const v=document.getElementById('film');
+    return v.ended&&v.paused&&v.currentTime===v.duration&&v.duration===5;
+  });
+  assert.equal(await p.inputValue('#seek'),'299');
+  assert.equal(await p.textContent('#clock'),'12.48');
+  assert.deepEqual(errors,[]);console.log('Five comparisons, sprint clock, exact seek, 60/30 fps, dual view, slider, portrait and no autoplay OK');
 }finally{if(errors.length)console.log(errors);await b.close()}

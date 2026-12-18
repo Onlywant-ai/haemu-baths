@@ -128,7 +128,7 @@ export class Walker extends Capsule {
       if(Math.abs(this.vz)<1e-7)this.vz=0;
       const dx=this.x-x,dz=this.z-z;
       distance+=Math.hypot(dx,dz);
-      const hit=this.rig.advance(h,dx,dz,this.floor-y,yaw,dyaw,dpitch,crouch);
+      const hit=this.rig.advance(h,dx,dz,this.floor-y,yaw,dyaw,dpitch,crouch,running);
       if(hit&&stepEvent){
         const side=hit.side*.108;
         const fx=this.x-dx*hit.age/h+side*c,fz=this.z-dz*hit.age/h-side*s;
@@ -144,8 +144,8 @@ export class Walker extends Capsule {
     this.lastYaw=this.yaw;this.lastPitch=this.pitch;
     this.roll=this.rig.sample().roll*sway*BODY.lateral;
   }
-  apply(camera,sway=1,lateral=BODY.lateral,aim=this) {
-    const p=mountedPose(this.x,this.eyeY,this.z,aim.yaw,aim.pitch,this.rig.offset,sway,lateral);
+  apply(camera,sway=1,lateral=BODY.lateral,aim=this,runMix=BODY.runMix) {
+    const p=mountedPose(this.x,this.eyeY,this.z,aim.yaw,aim.pitch,this.rig.offset,sway,lateral,runMix);
     this.roll=p.roll;
     camera.position.set(p.x,p.y,p.z);
     camera.rotation.set(p.pitch,p.yaw,p.roll,'YXZ');

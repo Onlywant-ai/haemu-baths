@@ -6,7 +6,8 @@ import { recordTake,resumeTake,takeAt,takeDuration,takeRate } from '../src/engin
 import { PerspectiveCamera } from 'three';
 
 const handoff=process.argv[2]==='--handoff',classic=process.argv[2]==='--classic';
-const dir=handoff||classic?'.':process.argv[2]||'.';
+const original=process.argv[2]==='--original-run';
+const dir=handoff||classic||original?'.':process.argv[2]||'.';
 const navigation=await import(pathToFileURL(resolve(dir,'src/engine/navigation.mjs')));
 const tour=await import(pathToFileURL(resolve(dir,'src/engine/tour.mjs')));
 const Walker=classic?navigation.ClassicWalker:navigation.Walker;
@@ -14,7 +15,7 @@ const {resumeTour,duration}=tour;
 const tourAt=classic?tour.classicTourAt:tour.tourAt;
 const FOOTFALLS=classic?tour.CLASSIC_STEPS:tour.FOOTFALLS;
 const blocks=buildWorld(true).colliders;
-const take=recordTake(blocks,Walker);
+const take=recordTake(blocks,Walker,original?0:1);
 const {frames,steps}=take;
 const degrees=180/Math.PI;
 const round=v=>Number(v.toFixed(3));
@@ -23,13 +24,23 @@ const absmax=a=>Math.max(...a.map(Math.abs));
 const lateral=frames.map(f=>(f.p[0]-f.base[0])*Math.cos(f.rawYaw)-(f.p[2]-f.base[2])*Math.sin(f.rawYaw));
 const yawOffset=frames.map(f=>Math.atan2(Math.sin(f.yaw-f.rawYaw),Math.cos(f.yaw-f.rawYaw)));
 const number=(a,b)=>steps.filter(s=>s.time>=a&&s.time<b).length;
-console.log('Time in s, rotation in degrees, vertical offset in mm.');
+console.log('Time in s, rotation in degrees, offsets in mm.');
 console.table([[0,18],[1,2.6],[2.6,4.3],[5.5,6.5],[8.9,10.5],[11.9,12.45],[17,18]].map(([a,b])=>{
   const section=frames.slice(Math.round(a*takeRate),Math.round(b*takeRate));
   const tilt=section.map(f=>f.roll*degrees),nod=section.map(f=>(f.pitch-f.rawPitch)*degrees);
   const height=section.map(f=>1000*(f.p[1]-f.base[1]));
   return {from:a,to:b,steps:number(a,b),rollRMS:round(rms(tilt)),rollMax:round(absmax(tilt)),
     pitchRMS:round(rms(nod)),pitchMax:round(absmax(nod)),liftRMS:round(rms(height)),liftMax:round(absmax(height))};
+}));
+// Exclude the acceleration and braking ramps, and keep the two axes in
+// camera space so forward locomotion does not count as lateral movement.
+const start=Math.round(8.9*takeRate),end=Math.round(10.5*takeRate);
+const sprint={right:lateral.slice(start,end).map(v=>1000*v),
+  up:frames.slice(start,end).map(f=>1000*(f.p[1]-f.base[1]))};
+console.log('Steady run, 8.90 <= t < 10.50 s, camera offset from the capsule');
+console.table(Object.entries(sprint).map(([axis,values])=>{
+  const speed=values.slice(1).map((v,i)=>(v-values[i])*takeRate);
+  return {axis,rmsMm:round(rms(values)),maxMm:round(absmax(values)),rmsMmPerSecond:round(rms(speed))};
 }));
 let path=0;
 for(let j=1;j<frames.length;j++){

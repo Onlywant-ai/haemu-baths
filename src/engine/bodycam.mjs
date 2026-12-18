@@ -7,7 +7,8 @@ const ease=x=>(x=clamp(x,0,1),x*x*(3-2*x));
 export const angleDelta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 export const BODY={
   walk:2.34,run:4.07,crouch:1.47,
-  lateral:0, // Level by default. At 1 this reproduces the full 1.2.0 mount.
+  lateral:0, // Optional 1.2.0 bank, turn lag and fore/aft movement.
+  runMix:1,runSide:.018,runLift:.20,runBreath:.70,
   shortStep:.57,walkStep:.91,runStep:1.28,stairStep:.72,
   turnBank:.148,turnLag:.024,stepBank:.038,sway:.033,lift:.026,
   nod:.021,compress:.021,breathTime:1.82
@@ -33,7 +34,7 @@ export class Bodycam {
     this.turn=new Spring();
     this.tilt=new Spring();
     this.gait=.56;
-    this.gain=this.pace=this.run=this.grade=this.low=0;
+    this.gain=this.pace=this.run=this.grade=this.low=this.sprint=0;
     this.fwd=this.side=this.fast=this.slide=0;
     this.effort=this.breath=this.air=0;
     this.hit=null;
@@ -41,7 +42,7 @@ export class Bodycam {
   }
   // dx/dz are measured AFTER collision. dy is the ground slope, not eye bob.
   // Advance at most 1/120 s per call. Return the crossing inside this interval.
-  advance(dt,dx,dz,dy,yaw,dyaw,dpitch,crouch=false){
+  advance(dt,dx,dz,dy,yaw,dyaw,dpitch,crouch=false,running=false){
     if(!(dt>0))return;
     const distance=Math.hypot(dx,dz),speed=distance/dt;
     const c=Math.cos(yaw),s=Math.sin(yaw);
@@ -51,7 +52,12 @@ export class Bodycam {
     this.slide=follow(this.slide,side,19,dt);
     this.side=follow(this.side,side,5.9,dt);
     this.pace=follow(this.pace,speed,19,dt);
-    this.run=follow(this.run,ease((speed-2.45)/1.46),8,dt);
+    const fast=ease((speed-2.45)/1.46);
+    this.run=follow(this.run,fast,8,dt);
+    // Only an actual sprint can shift weight. The six-shot tour moves a
+    // virtual camera at varying speeds but never supplies the sprint input.
+    this.sprint=follow(this.sprint,running&&!crouch?fast:0,12,dt);
+    if(this.sprint<1e-5)this.sprint=0;
     this.grade=follow(this.grade,ease(Math.abs(dy)/Math.max(.00001,distance)*2.2),16,dt);
     this.low=follow(this.low,+crouch,10,dt);
     this.gain=follow(this.gain,Math.min(1,Math.pow(speed/BODY.walk,.64)),speed>.2?10:13,dt);
@@ -111,7 +117,13 @@ export class Bodycam {
     const recoil=walk*Math.sin(leg+.84+.36*shoulder);
     const reach=walk*(1+.18*this.run);
     out.right=BODY.sway*transfer*walk+.038*turn-.025*slip+.005*twist;
-    out.up=BODY.lift*(weight+uneven)*heave-BODY.compress*shock+.015*breath-.008*Math.abs(load);
+    const landing=BODY.lift*(weight+uneven)*heave-BODY.compress*shock;
+    out.up=landing+.015*breath-.008*Math.abs(load);
+    // Use A's cosine and its .64 rad foot-contact phase on B's own steps.
+    // Store only the difference so a zero mix reproduces the old camera.
+    const sprint=ease(this.sprint);
+    out.runSide=BODY.runSide*walk*sprint*Math.cos(g+.64);
+    out.runLift=sprint*((BODY.runLift-1)*landing+(BODY.runBreath-1)*.015*breath);
     out.forward=-.013*weight*Math.sin(leg+.34)-.034*load-.013*tilt;
     out.yaw=-BODY.turnLag*turn+reach*(.019*Math.cos(g+.17)+.005*Math.sin(leg-.74))+.007*twist+.0024*breath-.006*swing;
     out.pitch=clamp(.0101*heave*weight-BODY.nod*shock+.021*load-.014*tilt+.009*breath-.006*this.run,-.055,.055);
@@ -125,16 +137,21 @@ export class Bodycam {
 }
 
 // Apply the local offset once. No component feeds back into the next input.
-export function mountedPose(x,y,z,yaw,pitch,mount,strength=1,lateral=BODY.lateral){
-  // Preserve vertical foot contact and breathing exactly. At zero, never add
-  // a horizontal displacement or a rotation, even while braking in a turn.
-  const gain=strength*clamp(lateral,0,1);
-  const height=y+mount.up*strength;
-  if(!gain)return {x,y:height,z,yaw,pitch,roll:0};
+export function mountedPose(x,y,z,yaw,pitch,mount,strength=1,lateral=BODY.lateral,runMix=BODY.runMix){
+  const bank=clamp(lateral,0,1),gain=strength*bank;
+  const mix=clamp(runMix,0,1);
+  // Lateral-only sprint movement follows the displayed right vector. Suppress
+  // it as the optional mount supplies its own sideways motion.
+  const side=(mount.runSide??0)*mix*strength*(1-bank);
+  const height=y+(mount.up+(mount.runLift??0)*mix)*strength;
+  if(!gain){
+    if(!side)return {x,y:height,z,yaw,pitch,roll:0};
+    return {x:x+side*Math.cos(yaw),y:height,z:z-side*Math.sin(yaw),yaw,pitch,roll:0};
+  }
   const s=Math.sin(yaw),c=Math.cos(yaw);
   return {
-    x:x+(mount.right*c-mount.forward*s)*gain,y:height,
-    z:z-(mount.right*s+mount.forward*c)*gain,
+    x:x+(mount.right*c-mount.forward*s)*gain+side*c,y:height,
+    z:z-(mount.right*s+mount.forward*c)*gain-side*s,
     yaw:yaw+mount.yaw*gain,pitch:clamp(pitch+mount.pitch*gain,-1.55,1.55),
     roll:mount.roll*gain
   };

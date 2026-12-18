@@ -11,7 +11,7 @@ import {LENS,overscan,exposureTiming,sensorUV,insideGate} from '../src/engine/le
 
 const near=(a,b,tolerance=1e-7)=>assert.ok(Math.abs(a-b)<=tolerance,a+' != '+b);
 const fixed={p:[0,EYE,13.4],look:[0,1,0]};
-function replay(fps,weight=1){
+function replay(fps,weight=1,runMix=BODY.runMix){
   const player=new Walker([]),camera=new PerspectiveCamera(),steps=[],frames=[];
   player.place(fixed);
   for(let i=0;i<fps*6;i++){
@@ -19,7 +19,7 @@ function replay(fps,weight=1){
     player.turn(i>=fps&&i<fps*2?-.7/fps:0,0);
     player.update(1/fps,i<fps*3?1:0,0,i>=fps*2,i>=fps*4&&i<fps*5,weight,
       (x,y,z,hit)=>steps.push({x,y,z,t:t-hit.age,side:hit.side}));
-    player.apply(camera,weight);
+    player.apply(camera,weight,BODY.lateral,player,runMix);
     frames.push({p:camera.position.clone(),r:camera.rotation.clone(),base:[player.x,player.eyeY,player.z],
       yaw:player.yaw,pitch:player.pitch});
   }
@@ -51,9 +51,9 @@ test('Disabling movement preserves base input, footfall times and collisions',()
     near(r.x,pitch);near(r.y,yaw);near(r.z,0);
   });
 });
-test('Default view follows only the input and landing height at every walking speed',()=>{
+test('The original B stays on axis at every speed when the sprint mix is off',()=>{
   assert.equal(BODY.lateral,0);
-  const {frames}=replay(120);
+  const {frames}=replay(120,1,0);
   let lift=0;
   for(const {p,r,yaw,pitch,base} of frames){
     assert.equal(p.x,base[0]);assert.equal(p.z,base[2]);
@@ -89,7 +89,9 @@ test('The same steps can be watched level or with the optional 1.2.0 mount',()=>
     near(zero.roll,0);
     near(a.p[1],b.p[1]);near(a.p[1],zero.p[1]);
     near(zero.look[1]-zero.p[1],base.look[1]-base.p[1]);
-    near(b.p[0],base.p[0]);near(b.p[2],base.p[2]);
+    const old=takeAt(take,t,1,0,false,0);
+    near(old.p[0],base.p[0]);near(old.p[2],base.p[2]);
+    near(b.p[0],zero.p[0]);near(b.p[2],zero.p[2]);
     const bearing=s=>Math.atan2(s.p[0]-s.look[0],s.p[2]-s.look[2]);
     near(angleDelta(bearing(zero),bearing(base)),0);
     near(angleDelta(bearing(b),bearing(base)),0);

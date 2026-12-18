@@ -14,7 +14,7 @@ const controller=async path=>(await import(pathToFileURL(resolve(path,'src/engin
 const {colliders}=buildWorld(true),fps=60;
 const previous=recordTake(colliders,await controller(prior));
 const last=recordTake(colliders,await controller(v121));
-const current=recordTake(colliders);
+const current=recordTake(colliders,undefined,0);
 if(JSON.stringify(last.steps)!==JSON.stringify(current.steps))throw Error('Lateral tuning must not alter contact events');
 // Signed average yaw speed over a displayed frame, independent of roll.
 function yawRate(take,i){
@@ -38,7 +38,7 @@ function capture(provided,out,file,controller=''){
   if(provided&&existsSync(provided))return provided;
   if(!existsSync(file))throw Error('Missing offline build '+file);
   run(process.execPath,['tools/film.mjs','camera'],{...process.env,
-    HAEMU_PREVIEW_DIR:out,HAEMU_FILE:file,HAEMU_PRIOR:controller,HAEMU_CAMERA:'body'});
+    HAEMU_PREVIEW_DIR:out,HAEMU_FILE:file,HAEMU_PRIOR:controller,HAEMU_CAMERA:'body',HAEMU_RUN:'original'});
   return join(out,'bodycam-18s.mp4');
 }
 const old=join(prior,'index.html');

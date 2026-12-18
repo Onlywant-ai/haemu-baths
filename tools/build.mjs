@@ -36,7 +36,7 @@ const notices=get('node_modules/three/LICENSE').replaceAll('--','–');
 const output=web?(process.argv[3]||'web.html'):(process.argv[2]||'index.html');
 if(web){
   const cover=JSON.parse(get('study/cover.json'));
-  page=page.replace('<!-- COMPARISON -->','<a id="sideBySide" href="./preview/compare.html?view=walk&amp;t=2.27" aria-label="카메라와 햇빛 나란히 비교" title="카메라와 햇빛 나란히 비교">나란히 ↗</a>');
+  page=page.replace('<!-- COMPARISON -->','<a id="sideBySide" href="./preview/compare.html?view=walk&amp;t=2.27&amp;v=131" aria-label="카메라와 햇빛 나란히 비교" title="카메라와 햇빛 나란히 비교">나란히 ↗</a>');
   page=page.replace('</head>',`<meta property="og:title" content="해무 수영장 · HAEMU">
   <meta property="og:description" content="오후의 실내 수영장을 직접 걸어 보는 WebGL 2 조명 연구">
   <meta property="og:image" content="https://onlywant-ai.github.io/haemu-baths/preview/afternoon.jpg">

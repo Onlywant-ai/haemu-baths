@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {PerspectiveCamera,Vector3} from 'three';
 import {ClassicWalker,Walker,switchWalker} from '../src/engine/navigation.mjs';
-import {classicTourAt,CLASSIC_STEPS,FOOTFALLS} from '../src/engine/tour.mjs';
+import {tourAt,classicTourAt,CLASSIC_STEPS,FOOTFALLS} from '../src/engine/tour.mjs';
 import {recordTake,resumeTake,takeAt} from '../src/engine/walk-take.mjs';
 import {buildWorld} from '../src/scene/world.mjs';
 import {World} from '../src/scene/mesh.mjs';
@@ -20,6 +20,11 @@ test('the initial hall tour and its v1.1.1 contact schedule are preserved',()=>{
     return [...s.p,...s.look,s.roll,s.fov,s.idx,s.stop];
   });
   assert.equal(archive(path),'fa890387d6c10b157adbbc44e2c625fd88e7c714ec6be64476fbcb75df392d8c');
+  const steady=Array.from({length:3841},(_,i)=>{
+    const s=tourAt(i/120);
+    return [...s.p,...s.look,s.roll,s.fov,s.idx,s.stop];
+  });
+  assert.equal(archive(steady),'4508220794b4c1ee58079192849e94593f2084013716556c55367b80239b57f2');
   assert.equal(CLASSIC_STEPS.length,60);
   assert.equal(FOOTFALLS.length,53);
   const contacts=CLASSIC_STEPS.map(s=>[s.time,s.x,s.y,s.z,s.idx,+s.wet]);
@@ -29,6 +34,11 @@ test('the initial hall tour and its v1.1.1 contact schedule are preserved',()=>{
 test('both cameras use the same 18 second input and can resume the first gait after seeking',()=>{
   const blocks=buildWorld(true).colliders;
   const first=recordTake(blocks,ClassicWalker),body=recordTake(blocks,Walker);
+  const positions=t=>archive(t.frames.map(f=>[...f.p,f.yaw,f.pitch,f.roll]));
+  assert.equal(positions(first),'bd5a037c0652f7053f62393b4298d3edec4b5171866b611949d2332bd100e175');
+  assert.equal(positions(recordTake(blocks,Walker,0)),'0604eb7a7ecb6701e6f72137887e5e6aaa40a5f366d3b9583a39cb15a842dfdf');
+  assert.equal(archive(body.steps.map(s=>[s.time,s.x,s.y,s.z,+s.wet])),
+    '0dd40f6fab3919c6cfbb859b763a4da10f0786de2d356b600687be8595dec8db');
   assert.deepEqual([first.steps.length,body.steps.length],[29,24]);
   assert.equal(first.frames.length,2161);
   first.frames.forEach((frame,i)=>{

@@ -226,6 +226,8 @@ body:not(.touch) .guide .mobileOnly,body.touch .guide div:not(.mobileOnly){displ
 #versions>div+div{border-left:1px solid #fff3;padding-left:8px}
 #versions span{margin:0 9px;color:#f5dec0;font-weight:500}
 #versions button{height:34px;padding:0 13px;border-radius:22px;font-size:inherit;font-weight:500;color:#fff7e7}
+#versions button b{font:600 .92em/1 system-ui;margin-right:2px}
+@media(max-width:460px){#versions button b{display:none}}
 #versions button:hover{background:#ffffff21}
 #versions button[aria-pressed=true]{background:var(--paper);color:#1c302d;font-weight:600}
 #versions[aria-busy=true] button:disabled{opacity:.6;cursor:wait}

@@ -2,9 +2,9 @@
 
 창틀 그림자가 길게 드리운 폐수영장을 걷는 브라우저용 3D 조명 데모입니다. 해무는 가상의 해안 도시입니다. 건물과 안내판, 사물함과 소품은 코드로 만들었습니다. 북쪽 벽에는 이 프로젝트용으로 제작한 [자유형 선수 모자이크](assets/art/README.md)가 있습니다.
 
-[최신 릴리스](https://github.com/onlywant-ai/haemu-baths/releases/latest)에서 **Haemu.html** 또는 **Haemu-Kit.zip**을 받습니다. 압축을 풀었다면 안에 있는 **index.html**을 Chrome 또는 Edge에서 엽니다. 1.3.0 배포본은 약 65MiB이며 이 실행 파일 하나만 복사해도 됩니다. 시작할 때 인터넷, 개발 서버, 별도 설치가 필요 없습니다. WebGL 2와 부동소수점 렌더 타깃을 지원하는 최신 브라우저에서 하드웨어 가속을 켜고 사용하세요.
+[최신 릴리스](https://github.com/onlywant-ai/haemu-baths/releases/latest)에서 **Haemu.html** 또는 **Haemu-Kit.zip**을 받습니다. 압축을 풀었다면 안에 있는 **index.html**을 Chrome 또는 Edge에서 엽니다. 1.3.1 배포본은 약 65MiB이며 이 실행 파일 하나만 복사해도 됩니다. 시작할 때 인터넷, 개발 서버, 별도 설치가 필요 없습니다. WebGL 2와 부동소수점 렌더 타깃을 지원하는 최신 브라우저에서 하드웨어 가속을 켜고 사용하세요.
 
-[처음 카메라로 산책](index.html?tour=walk) · [직전 바디캠](index.html?tour=walk&camera=body) · [고정 시점](index.html?comfort=1) · [카메라 비교](preview/compare.html?view=walk&t=2.27) · [햇빛 비교](preview/compare.html?view=light&t=22.7) · [구현 과정](docs/CAMERA.md) · [다음 작업의 설계](docs/NEXT.md)
+[처음 카메라로 산책](index.html?tour=walk) · [B 바디캠](index.html?tour=walk&camera=body) · [고정 시점](index.html?comfort=1) · [카메라 비교](preview/compare.html?view=walk&t=2.27) · [햇빛 비교](preview/compare.html?view=light&t=22.7) · [구현 과정](docs/CAMERA.md) · [다음 작업의 설계](docs/NEXT.md)
 
 [햇빛과 그림자 9곳 비교](preview/sun.html) · [오후의 빛 20초](preview/sun-20s.mp4) · [조명 제작 노트](docs/LIGHTING.md) · [16단계 제작 과정](study/index.html) · [상업 이용 확인 범위](docs/USAGE.md)
 
@@ -14,10 +14,14 @@
 
 ![해무 수영장 실시간 렌더링](preview/deck.jpg)
 
-## 처음과 직전의 움직임 비교
+## A와 B의 움직임 비교
 
-1. 첫 화면에서 **카메라 → 처음**과 **햇빛 → 현재**가 선택됩니다. `I`로 직전 바디캠을 켜거나 처음 카메라로 돌아옵니다. 카메라별로 조절한 강도는 페이지를 열어 둔 동안 유지됩니다.
-2. **18초 산책**(`Y`)에서 수조 계단과 젖은 레인을 지날 때 시선을 비교합니다. 처음에는 이동 거리로 걸음을 정합니다. 직전 바디캠은 속도와 경사에 따라 보폭을 바꾸고 착지와 호흡에 맞춰 높이를 조절합니다. **32초 투어**(`T`)에서는 여섯 장소의 시선 경로까지 달라집니다.
+[달리기 전후 5초](preview/compare.html?view=run)에서 재생을 누르면 7.5초부터 12.5초까지 같은 바디캠 두 대로 달리는 구간이 보입니다. **전**은 기존 B, **후**는 조정한 B입니다. 창틀과 수조 가장자리, 발아래 타일을 보세요. [A와 B 비교](preview/compare.html?view=walk&t=8.25)에서도 같은 시각에 멈출 수 있습니다.
+
+[B로 달리기](index.html?tour=walk&camera=body&t=8.25)에서 `X`를 누르면 기존 B와 조정한 B가 바뀝니다. `O`를 열어 **달리기 좌우**를 조절하세요. 0%에서는 이전처럼 위아래로 움직이고, 100%에서는 위아래 움직임이 줄면서 좌우로 최대 18mm 움직입니다. 수평을 유지하려면 **회전과 쏠림**은 0%로 두세요. **32초 투어**에서는 달리기 조절 항목이 숨겨집니다.
+
+1. 첫 화면에서 **카메라 → A 처음**과 **햇빛 → 현재**가 선택됩니다. `I`로 B 바디캠을 켜거나 처음 카메라로 돌아옵니다. 카메라별로 조절한 강도는 페이지를 열어 둔 동안 유지됩니다.
+2. **18초 산책**(`Y`)에서 수조 계단과 젖은 레인을 지날 때 시선을 비교합니다. 처음에는 이동 거리로 걸음을 정합니다. B 바디캠은 속도와 경사에 따라 보폭을 바꾸고 착지와 호흡에 맞춰 높이를 조절합니다. **32초 투어**(`T`)에서는 여섯 장소의 시선 경로까지 달라집니다.
 3. 투어에서 버전을 바꾸면 같은 시각에 멈춥니다. `Space` 또는 재생 버튼으로 이어 보세요. [투어 링크](index.html?tour=1)로 열면 자동 재생되지 않습니다. **여기서 걷기**를 누르거나 `W`로 직접 움직일 수 있습니다. 소리는 `M`으로 켭니다.
 4. [나란히 비교](preview/compare.html?view=walk&t=2.27)에서 **경계선**을 고르면 두 장이 겹칩니다. `,`와 `.`는 한 프레임씩 이동합니다. `1`, `2`, `0`은 A, B, 두 화면 순입니다. **첫 작업본**에는 벽과 바닥이 바뀌기 전의 장면도 있습니다. 단일 실행 파일에서는 `I`와 `Q`로 전환합니다. 영상 비교는 키트에 포함됩니다.
 
@@ -89,10 +93,11 @@
 | E | 화면 중앙에 보이는 물웅덩이에 파문 만들기 |
 | B | 간접광 비교 시작 및 종료. 경계선은 드래그하거나 방향키로 옮깁니다. |
 | G · V · R | 간접광 · 빛줄기 · 물 반사 전환 |
-| I / Q | 처음 카메라와 직전 바디캠 전환 / 초기와 현재 햇빛 전환 |
-| U | 좌우 흔들림 전환. 처음 카메라의 기본값은 초기 강도 그대로, 직전 바디캠은 0% |
+| I / Q | 처음 카메라와 B 바디캠 전환 / 초기와 현재 햇빛 전환 |
+| X | B에서 기존 달리기와 조정한 달리기 전환. 직접 걷기와 18초 산책에서 사용 |
+| U | A의 좌우 흔들림, B의 추가 회전과 쏠림 전환. B에서 기본 0% |
 | J | 몸 움직임 전체 전환 |
-| K | 모션 블러와 롤링 셔터 전환. 처음 카메라에서 켜짐, 직전 바디캠에서 꺼짐 |
+| K | 모션 블러와 롤링 셔터 전환. 처음 카메라에서 켜짐, B 바디캠에서 꺼짐 |
 | L | 광각 왜곡, 태양 빛살, 색수차와 렌즈 가장자리 전환 |
 | N | 완성 화면, 재질 기본색, 표면 노멀, 직사광, 간접광, 바닥 물기, 그림자와 유리, 공기 속 빛을 차례로 전환 |
 | F · M | 손전등 · 소리 전환 |
@@ -137,7 +142,7 @@
 | [navigation.mjs](src/engine/navigation.mjs) | 높이 차와 벽, 계단, 가구를 반영한 1인칭 이동 |
 | [bodycam.mjs](src/engine/bodycam.mjs) | 이동 거리와 경사에 따른 보폭, 착지 충격, 상체가 회전을 따라오는 움직임과 호흡 |
 | [walk-take.mjs](src/engine/walk-take.mjs) | 실제 이동 코드에 넣는 18초 입력과 시점·발걸음 기록 |
-| [tour.mjs](src/engine/tour.mjs) | 여섯 구간에서 처음과 직전 카메라의 시선, 화각, 발걸음 계산 |
+| [tour.mjs](src/engine/tour.mjs) | 32초 투어에 쓰는 A와 B의 시선, 화각, 여섯 구간의 걸음 수 |
 | [classic-lens.frag.glsl](src/shaders/classic-lens.frag.glsl) | 첫 카메라의 광각, 노출 시간과 색수차 |
 | [first-light.mjs](src/engine/first-light.mjs) · [초기 셰이더](src/shaders/first) | 1.0의 태양, 창밖 수목과 그림자, 조명 지도 |
 | [audio.mjs](src/engine/audio.mjs) | Web Audio로 합성한 물소리, 발소리, 호흡과 공간 잔향 |
@@ -151,7 +156,7 @@
 - 사전 계산은 재질의 대표 반사율을 사용합니다. 세밀한 오염과 노멀 맵은 실시간 재질 계산에서 적용합니다. 손전등의 반사광은 조준한 표면 근처에 가상 광원을 두어 한 번 근사합니다.
 - 타일은 실시간으로 입체 형상에 빛을 받으며 간접광은 뒷벽에서 같은 위치의 값을 보간해 씁니다. 작은 파편도 아래 바닥의 조명 값을 공유합니다. 터치 기기에서는 벽과 바닥 재질의 해상도를 2K에서 1K로 줄입니다. 벽돌과 도료의 두께는 시차 매핑으로 근사하므로 벽의 바깥 윤곽이나 충돌 형태에는 영향을 주지 않습니다. 기둥의 깨진 모서리는 실제 형상입니다.
 - 수면은 수조와 통로 각각의 기준면에서 밀리미터 단위로 움직입니다. 물기 100%는 초기 수위입니다. 200%에서는 초기보다 6.95mm 올라갑니다. 물의 유량과 부피, 배수는 시뮬레이션하지 않습니다. 파문은 표면의 기울기를 시간에 따라 바꿉니다. 반사 화면 안에서 수면을 다시 반사하지 않으며 벽과 금속의 입방체 반사는 정적인 주변 환경을 사용합니다.
-- **가볍게**에서는 이전 프레임 합성을 생략합니다. 처음 카메라의 렌즈와 모션 블러를 보려면 품질을 한 단계 이상 높이세요. 직전 바디캠은 **가볍게**에서도 렌즈를 사용합니다. 운영체제에서 동작 줄이기를 사용하면 몸 움직임, 모션 블러, 렌즈가 꺼진 상태로 시작합니다. 투어 링크도 일시정지 상태로 열립니다.
+- **가볍게**에서는 이전 프레임 합성을 생략합니다. 처음 카메라의 렌즈와 모션 블러를 보려면 품질을 한 단계 이상 높이세요. B 바디캠은 **가볍게**에서도 렌즈를 사용합니다. 운영체제에서 동작 줄이기를 사용하면 몸 움직임, 모션 블러, 렌즈가 꺼진 상태로 시작합니다. 투어 링크도 일시정지 상태로 열립니다.
 - 카메라가 무대 밖으로 떨어지지 않도록 난간과 수조 벽에서 이동을 제한했습니다. 높이가 다른 구역은 계단으로 접근합니다.
 
 ## 코드 수정과 검증
@@ -191,9 +196,10 @@ npm.cmd run check
 
 ### 비교 자료 만들기
 
-- `npm.cmd run camera-film`으로 [처음 걸음의 18초 영상](preview/classic-18s.mp4)을 1080p·60fps로 만듭니다. 환경 변수 `HAEMU_CAMERA=body`를 설정하면 [직전 바디캠 영상](preview/bodycam-18s.mp4)을 만듭니다. `HAEMU_LIGHT=first`는 초기 햇빛을 선택합니다.
-- `npm.cmd run camera-metrics -- --classic`은 처음 카메라, `npm.cmd run camera-metrics`는 1.2.2의 걸음 수와 움직임을 계산합니다. `npm.cmd run camera-metrics -- --handoff`는 1.2.2 투어의 조작 인계 오차도 검사합니다.
-- `npm.cmd run compare-films -- classic.mp4 body.mp4 first.mp4 sun.mp4 steady.mp4 hall.mp4`에는 순서대로 처음과 직전의 18초 산책, 1.0.0과 1.1.1, 1.2.2, 첫 작업본의 32초 영상 원본을 넣습니다. 앞의 두 파일은 1080p·60fps, 나머지 네 파일은 1080p·30fps입니다. [생성 도구](tools/compare-films.mjs)가 화면을 하나의 영상에 합칩니다.
+- `npm.cmd run camera-film`은 [A](preview/classic-18s.mp4), `npm.cmd run run-film`은 [조정한 B](preview/run-18s.mp4)를 1080p·60fps로 촬영합니다. 두 번째 명령에 환경 변수 `HAEMU_RUN=original`을 지정하면 [기존 B](preview/bodycam-18s.mp4)를 만듭니다.
+- `npm.cmd run camera-metrics`는 조정한 B를 측정합니다. `-- --classic`은 A, `-- --original-run`은 기존 B, `-- --handoff`는 3D 투어에서 직접 걷기로 이어지는 순간의 오차를 검사합니다.
+- 세 영상이 준비되면 `npm.cmd run compare-films -- --walk-only`로 [걸음과 렌즈](preview/compare.html?view=walk&t=8.25)와 [달리기 전후](preview/compare.html?view=run)를 만듭니다. 소스의 영상이 웹용으로 축소된 경우 [릴리스](https://github.com/onlywant-ai/haemu-baths/releases/latest)에서 1080p 원본을 받아 `--walk-only` 뒤에 A와 기존 B, 조정한 B의 경로를 순서대로 지정합니다.
+- 전체를 다시 묶으려면 `npm.cmd run compare-films -- classic.mp4 body.mp4 first.mp4 sun.mp4 steady.mp4 hall.mp4 run.mp4`를 실행합니다. 가운데 네 파일에는 각각 1.0.0과 1.1.1, 1.2.2, 첫 작업본의 32초 원본을 넣습니다. [생성 도구](tools/compare-films.mjs)가 대응하는 화면을 한 프레임에 넣습니다.
 - `npm.cmd run camera-review -- ../haemu-111 ../haemu-121`은 1.1.1과 1.2.1을 각각 별도 폴더에 받아 빌드한 뒤 실행합니다. [1.2.2 당시의 비교](preview/camera.html)와 [측정 방법](docs/CAMERA.md)을 보존했습니다.
 - `npm.cmd run sun-film`은 회랑과 계단 밑, 회벽, 서쪽 창, 수조를 차례로 지나는 [20초 영상](preview/sun-20s.mp4)을 만듭니다. `npm.cmd run poster`는 4K 회랑 사진을 만듭니다.
 - `npm.cmd run sun`은 [조명 비교 화면](preview/sun.html)과 [회랑 및 계단 밑 사진](preview/sun-comparison.jpg)을 만듭니다. 새로 시작할 때는 [v1.0.0의 Haemu.html](https://github.com/onlywant-ai/haemu-baths/releases/download/v1.0.0/Haemu.html)을 받아 `npm.cmd run sun -- Haemu.html`을 실행합니다.

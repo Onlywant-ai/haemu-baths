@@ -22,6 +22,8 @@
 
 1.3의 [카메라와 햇빛 비교](../preview/compare.html)에는 이 프로젝트의 [첫 작업본](https://github.com/onlywant-ai/haemu-baths/tree/stage-hall)과 1.0.0, 1.1.1, 1.2.2 및 복원본에서 촬영한 화면을 사용했습니다. 초기 셰이더와 간접광 파일은 해무의 1.0.0 저장본에서, 첫 렌즈는 1.1.1에서 가져왔습니다. 두 시점을 [한 프레임에 배치한 영상](../tools/compare-films.mjs)에는 소리를 넣지 않았습니다. 이 변경으로 추가한 외부 원본 재질이나 참조 영상의 프레임은 없습니다.
 
+1.3.1의 [달리기 전후](../preview/compare.html?view=run)는 해무 수영장의 기존 B와 조정한 B를 같은 입력으로 렌더링해 묶었습니다. 같은 카메라 렌즈와 조명, 재질, 소리 합성 코드를 사용합니다. 별도 외부 영상, 음원, 재질 또는 실행 라이브러리는 추가하지 않았습니다.
+
 ## 이 저장소를 보는 사람에게
 
 공개된 자료를 열람하고 GitHub에서 포크할 수 있습니다. 이 프로젝트의 독자적인 코드와 장면, 이미지, 영상을 제3자가 상업적으로 재배포할 수 있도록 별도 허락을 부여하지 않았습니다. 개별 재료의 CC0·MIT 등 기존 권리는 그대로 유지됩니다. [GitHub의 공개 저장소와 라이선스 안내](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository)를 참고하세요.

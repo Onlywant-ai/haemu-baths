@@ -1,5 +1,30 @@
 # 발이 닿을 때 카메라는 어떻게 움직일까
 
+## 1.3.1에서 B의 달리기를 조정한 방법
+
+[기존 B와 조정한 B의 5초 비교](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=run&v=131) · [A와 B의 18초 비교](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=walk&t=8.25&v=131) · [3D에서 8.25초로 이동](https://onlywant-ai.github.io/haemu-baths/?tour=walk&camera=body&t=8.25&v=131)
+
+1.2.2에서 수평을 고정하자 달릴 때 착지 충격이 도드라졌다. 같은 18초를 걸으며 B의 보폭과 시선, 렌즈는 그대로 두고 A의 가벼운 좌우 움직임만 가져왔다. B의 반대쪽 발이 닿을 때마다 옆으로 옮기는 방향도 바뀐다. 직접 달리기와 18초 산책이 같은 계산을 사용한다. 처음 카메라 A와 32초 투어 두 편은 유지했다.
+
+| 8.90초부터 10.50초 직전까지 | A 처음 | B 기존 | B 조정 |
+| --- | ---: | ---: | ---: |
+| 좌우 이동 RMS | 16.58mm | 0mm | 12.82mm |
+| 상하 이동 RMS | 21.97mm | 29.99mm | 7.39mm |
+| 좌우 최대 이동 | 23.40mm | 0mm | 18.00mm |
+| 상하 최대 이동 | 31.20mm | 55.92mm | 16.00mm |
+| 화면의 최대 기울기 | 0.41° | 0° | 0° |
+
+기준은 충돌 처리 뒤의 몸 위치다. 시선 기준 오른쪽과 위쪽으로 카메라가 움직인 거리를 120Hz로 192번 측정했다. RMS는 각 거리의 제곱을 평균한 뒤 제곱근을 구한 값이다. 최대 이동은 중심에서 한쪽 끝까지의 거리다. 수치는 앞으로 이동한 거리나 화면의 픽셀 이동량을 포함하지 않는다.
+
+### 무엇을 분리했나
+
+1. [보행 계산](../src/engine/navigation.mjs)에서 실제 달리기 입력과 충돌 후 속도를 함께 본다. 벽 앞에서 달리기 키를 누르거나 자동 투어가 빠르게 움직이는 상황에서는 새 효과가 시작되지 않는다.
+2. [몸의 움직임](../src/engine/bodycam.mjs)에서 달리기 전환을 부드럽게 하고, B의 착지 시각에 맞춰 A의 코사인 곡선을 적용했다. 화면 오른쪽 방향으로만 옮긴다. 고개가 돌아가거나 수평선이 기울지 않는다.
+3. 위아래 움직임은 한 번의 좌우 왕복 동안 두 번 반복된다. 진폭을 줄인 첫 시도에서도 상하 속도 RMS는 179mm/s로 좌우 127mm/s보다 컸다. 착지 성분을 기존의 20%, 호흡에 따른 높이를 70%로 조절해 상하 속도 RMS를 121mm/s로 낮췄다. 달리기가 끝나면 기존 호흡과 걸음으로 돌아온다.
+4. [같은 녹화 입력](../src/engine/walk-take.mjs)에서 몸과 발의 상태는 한 번만 계산한다. `X` 또는 설정의 **달리기 좌우**가 두 움직임을 섞는 비율이다. 0%는 [기존 B](https://onlywant-ai.github.io/haemu-baths/?tour=walk&camera=body&run=original&t=8.25), 100%는 조정한 B다. `U`를 눌러 따로 켤 수 있는 몸의 회전과 쏠림은 기본 0%다.
+
+[달리기 검사](../tests/running.test.mjs)는 발이 닿는 방향과 좌우 이동의 부호, 벽에 막힌 상황, 되감기와 직접 조작 인계를 확인한다. [보관본 검사](../tests/versions.test.mjs)는 1.3.0의 A, 기존 B, 32초 투어 두 편의 시점과 발소리·물결 시각을 비교한다. B의 24번 착지 중 10번이 물 위에 있다. 조정한 B와 기존 B에서 모두 같다.
+
 ## 1.3에서 처음으로 돌아간 이유
 
 [걸음과 렌즈 비교](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=walk&t=2.27) · [투어 시선 비교](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=tour&t=6.8) · [3D에서 걸어 보기](https://onlywant-ai.github.io/haemu-baths/?tour=walk) · [고정 시점](https://onlywant-ai.github.io/haemu-baths/?comfort=1)
@@ -26,11 +51,11 @@
 
 ## 1.2부터 1.2.2까지의 바디캠 실험 기록
 
-아래의 기본값과 측정표는 **직전 바디캠**을 선택했을 때의 기록이다. 1.3에서 처음 카메라의 좌우 움직임과 셔터는 켜져 있다.
+아래는 **기존 B**의 기록이다. 1.3.1에서 같은 동작을 보려면 달리기 좌우를 0%로 설정한다. 1.3에서 처음 카메라의 좌우 움직임과 셔터는 켜져 있다.
 
 **걸음의 기준은 충돌을 처리하고 남은 거리다.** 이 거리로 보폭을 채우고, 한쪽 발이 지면을 딛는 시각을 한 번만 계산한다. 그 순간에 발소리와 물결이 시작된다. 가슴에 매단 카메라는 조금 늦게 가장 낮은 곳까지 내려갔다 돌아온다.
 
-[좌우 흔들림 전후 비교](https://onlywant-ai.github.io/haemu-baths/preview/camera.html) · [직접 조작할 수 있는 바디캠](https://onlywant-ai.github.io/haemu-baths/?tour=body&camera=body) · [32초 투어](https://onlywant-ai.github.io/haemu-baths/?tour=1&camera=body) · [다음 프로젝트의 첫 설계](NEXT.md)
+[좌우 흔들림 전후 비교](https://onlywant-ai.github.io/haemu-baths/preview/camera.html) · [직접 조작할 수 있는 바디캠](https://onlywant-ai.github.io/haemu-baths/?tour=body&camera=body&run=original) · [32초 투어](https://onlywant-ai.github.io/haemu-baths/?tour=1&camera=body) · [다음 프로젝트의 첫 설계](NEXT.md)
 
 [![같은 계단에서 1.2.1과 1.2.2 시선 비교. 왼쪽은 1.2.1, 오른쪽은 1.2.2](../preview/camera-comparison.jpg)](https://onlywant-ai.github.io/haemu-baths/preview/camera.html?t=2.97)
 
@@ -165,6 +190,7 @@ npm ci
 npm run build
 npm test
 npm run camera-metrics -- --classic
+npm run camera-metrics -- --original-run
 npm run versions-check
 npm run compare-check
 npm run camera-metrics
@@ -174,6 +200,7 @@ npm run camera-metrics -- ../haemu-121
 npm run camera-check
 npm run check
 npm run camera-film
+npm run run-film
 npm run film
 npm run camera-review -- ../haemu-111 ../haemu-121
 npm run review-check

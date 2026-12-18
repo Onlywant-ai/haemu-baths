@@ -65,7 +65,7 @@ export function resumeTake(walker,time,locked=false){
   walker.pitch=walker.lastPitch=aim.pitch;
 }
 
-export function recordTake(blocks,Controller=Walker){
+export function recordTake(blocks,Controller=Walker,runMix=BODY.runMix){
   const walker=new Controller(blocks),steps=[],frames=[];
   const classic=Controller===ClassicWalker,live=classic||Controller===Walker;
   const lateral=classic?1:BODY.lateral;
@@ -77,7 +77,7 @@ export function recordTake(blocks,Controller=Walker){
       steps.push({time:t-(impact.age??0),x,y,z,idx:0,wet:inundated(x,y,z),power:impact.power,side:impact.side});
     });
     const aim=live?aimAt(t):walker;
-    if(live)walker.apply(camera,1,lateral,aim);
+    if(live)walker.apply(camera,1,lateral,aim,runMix);
     else walker.apply(camera,1);
     const {yaw,pitch,roll}=camera.rotation;
     frames.push({p:camera.position.p,base:[walker.x,walker.eyeY,walker.z],yaw,pitch,roll,
@@ -85,19 +85,20 @@ export function recordTake(blocks,Controller=Walker){
       mount:classic?walker.mount():live?{...walker.rig.offset}:null,
       rawYaw:aim.yaw,rawPitch:aim.pitch,speed:walker.speed,effort:walker.rig?.effort??0,air:walker.rig?.air??0});
   }
-  return {frames,steps,lateral};
+  return {frames,steps,lateral,runMix};
 }
 
 // Scrub a cached take without integrating the springs a second time.
-function viewAt(frame,lateral,locked,normal){
-  if(!frame.mount||(!locked&&lateral===normal))return frame;
+function viewAt(frame,lateral,locked,runMix,take){
+  if(!frame.mount||(!locked&&lateral===take.lateral&&runMix===take.runMix))return frame;
   const {yaw:rawYaw,pitch:rawPitch}=locked?aimAt(0,true):{yaw:frame.rawYaw,pitch:frame.rawPitch};
-  const {x,y,z,yaw,pitch,roll}=mountedPose(...frame.base,rawYaw,rawPitch,frame.mount,1,lateral);
+  const {x,y,z,yaw,pitch,roll}=mountedPose(...frame.base,rawYaw,rawPitch,frame.mount,1,lateral,runMix);
   return {...frame,p:[x,y,z],rawYaw,rawPitch,yaw,pitch,roll};
 }
-export function takeAt(take,time,strength=1,lateral=take.lateral,locked=false){
+export function takeAt(take,time,strength=1,lateral=take.lateral,locked=false,runMix=take.runMix){
   const frame=clamp(time,0,takeDuration)*takeRate,i=Math.floor(frame),f=frame-i;
-  const a=viewAt(take.frames[i],lateral,locked,take.lateral),b=f?viewAt(take.frames[i+1],lateral,locked,take.lateral):a;
+  const a=viewAt(take.frames[i],lateral,locked,runMix,take);
+  const b=f?viewAt(take.frames[i+1],lateral,locked,runMix,take):a;
   const mix=(p,q,k=f)=>p+(q-p)*k;
   const get=prop=>mix(a[prop],b[prop]);
   const p=a.p.map((x,j)=>mix(mix(a.base[j],b.base[j]),mix(x,b.p[j]),strength));

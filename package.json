@@ -1,6 +1,6 @@
 {
   "name": "haemu-baths",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "해무 수영장 · 대화형 전역 조명 실험",
   "private": true,
   "type": "module",
@@ -16,6 +16,7 @@
     "camera-check": "node tools/camera-check.mjs",
     "camera-metrics": "node tools/camera-metrics.mjs",
     "camera-film": "node tools/film.mjs camera",
+    "run-film": "node tools/film.mjs run",
     "camera-review": "node tools/camera-review.mjs",
     "versions-check": "node tools/versions-check.mjs",
     "compare-check": "node tools/compare-check.mjs",

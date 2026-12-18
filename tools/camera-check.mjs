@@ -18,7 +18,7 @@ const open=async(params='',opts={})=>{
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,320));});
   page.setDefaultTimeout(50000);
-  // This suite exercises the retained 1.2.2 body camera and sensor model.
+  // Exercise B's level sensor model, options and touch input.
   await page.goto(source+params+(params?'&':'?')+'camera=body');
   await page.waitForSelector('body:not([data-mode=loading])');
   return page;
@@ -197,7 +197,7 @@ try{
   await shot(phone,'reduced');
   assert.equal(await phone.inputValue('#scrub'),'0');
   await phone.tap('#tourOptions');
-  for(const id of ['sway','lateral','motionBlur'])assert.equal(await phone.inputValue('#'+id),'0');
+  for(const id of ['sway','lateral','runMix','motionBlur'])assert.equal(await phone.inputValue('#'+id),'0');
   assert.equal(await phone.isChecked('#optics'),false);
   await shot(phone,'mobile-panel');
   await phone.tap('#shut');
