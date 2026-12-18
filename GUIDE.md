@@ -2,15 +2,27 @@
 
 창틀 그림자가 길게 드리운 폐수영장을 걷는 브라우저용 3D 조명 데모입니다. 해무는 가상의 해안 도시입니다. 건물과 안내판, 사물함과 소품은 코드로 만들었습니다. 북쪽 벽에는 이 프로젝트용으로 제작한 [자유형 선수 모자이크](assets/art/README.md)가 있습니다.
 
-[최신 릴리스](https://github.com/onlywant-ai/haemu-baths/releases/latest)에서 **Haemu.html** 또는 **Haemu-Kit.zip**을 받습니다. 압축을 풀었다면 안에 있는 **index.html**을 Chrome 또는 Edge에서 엽니다. 1.1.1 배포본은 약 62MiB이며 이 실행 파일 하나만 복사해도 됩니다. 시작할 때 인터넷, 개발 서버, 별도 설치가 필요 없습니다. WebGL 2와 부동소수점 렌더 타깃을 지원하는 최신 브라우저에서 하드웨어 가속을 켜고 사용하세요.
+[최신 릴리스](https://github.com/onlywant-ai/haemu-baths/releases/latest)에서 **Haemu.html** 또는 **Haemu-Kit.zip**을 받습니다. 압축을 풀었다면 안에 있는 **index.html**을 Chrome 또는 Edge에서 엽니다. 1.2 배포본은 약 62MiB이며 이 실행 파일 하나만 복사해도 됩니다. 시작할 때 인터넷, 개발 서버, 별도 설치가 필요 없습니다. WebGL 2와 부동소수점 렌더 타깃을 지원하는 최신 브라우저에서 하드웨어 가속을 켜고 사용하세요.
 
-[햇빛과 그림자 9곳 비교](preview/sun.html) · [오후의 빛 20초](preview/sun-20s.mp4) · [조명 제작 노트](docs/LIGHTING.md) · [15단계 제작 과정](study/index.html) · [상업 이용 확인 범위](docs/USAGE.md)
+[18초 바디캠](index.html?tour=body) · [이전과 지금의 걸음 비교](preview/camera.html) · [완성 영상](preview/bodycam-18s.mp4) · [카메라 구현 과정](docs/CAMERA.md) · [다음 작업의 설계와 시작 요청문](docs/NEXT.md)
+
+[햇빛과 그림자 9곳 비교](preview/sun.html) · [오후의 빛 20초](preview/sun-20s.mp4) · [조명 제작 노트](docs/LIGHTING.md) · [16단계 제작 과정](study/index.html) · [상업 이용 확인 범위](docs/USAGE.md)
 
 [바닥·물·그림 9곳 전후 비교](preview/floors.html) · [물에 비친 창 18초](preview/floors-18s.mp4) · [바닥 비교 사진](preview/floor-comparison.jpg) · [벽화와 안내문 비교 사진](preview/art-comparison.jpg)
 
 [벽 재질 전후 비교](preview/walls.html) · [벽 근접 영상 12초](preview/walls-12s.mp4) · [32초 둘러보기 영상](preview/haemu-32s.mp4) · [간접광 비교](preview/compare.jpg) · [렌더링 단계](preview/stages.jpg) · [참고 자료와 사용 조건](THIRD_PARTY.md)
 
 ![해무 수영장 실시간 렌더링](preview/deck.jpg)
+
+## 발걸음과 바디캠 체험
+
+**첫 화면의 18초 바디캠을 누르거나 `Y`를 누릅니다.** 소리는 `M`으로 켭니다. 수조 계단을 밟고, 창을 향해 몸을 돌리고, 물 위에서 몸을 낮춥니다. 마지막에 젖은 레인을 달리다 멈출 때는 남아 있는 호흡을 들어 보세요. `W`를 누르거나 일시정지한 뒤 **여기서 걷기**를 누르면 방금 보던 자세와 속도에서 직접 걸을 수 있습니다. [32초 투어](index.html?tour=1)는 2층, 샤워실 등 여섯 구간을 이어서 보여 줍니다.
+
+[![창으로 돌아볼 때 카메라의 움직임 전후](preview/camera-comparison.jpg)](preview/camera.html?t=2.97)
+
+- [같은 걸음 비교](preview/camera.html)에서는 **몸 움직임만**과 **렌즈만**을 번갈아 선택하세요. 경계선은 드래그로 옮깁니다. 계단이나 회전 장면을 골라 멈춘 뒤 `,`와 `.`로 앞뒤 한 프레임씩 봅니다. **1×**를 누르면 절반 속도로 재생합니다. 영상의 소리는 완성본 기준입니다.
+- [2.97초](preview/camera.html?t=2.97)에는 뒤쪽 벽의 기울기, [9.60초](preview/camera.html?part=motion&t=9.60)에는 아래 그래프의 착지 간격, [14.12초](preview/camera.html?part=lens&t=14.12)에는 회전할 때 창틀 가장자리를 비교해 보세요.
+- 실행 화면에서 흔들림이 부담스러우면 `O`를 열어 **몸 움직임**과 **모션 블러**를 0~100% 사이로 조절합니다. 몸 움직임을 꺼도 벽과 바닥의 충돌, 발소리, 파문은 유지됩니다. 투어 중에는 재생 막대의 **카메라 설정** 버튼을 누르세요.
 
 ## 햇빛과 그림자 보기
 
@@ -64,7 +76,7 @@
 
 | 입력 | 동작 |
 | --- | --- |
-| W A S D / Shift / C | 걷기 / 빠르게 걷기 / 몸 낮추기 |
+| W A S D / Shift / C | 걷기 / 달리기 / 몸 낮추기 |
 | 마우스 / 방향키 | 둘러보기. 마우스 고정이 허용되지 않으면 화면을 드래그합니다. |
 | 1 · 2 · 3 · 4 · 5 | 수조 입구 · 2층 탈의실 · 샤워실 · 수조 바닥 · 햇살 회랑으로 이동 |
 | 6 · 7 | 수조 타일 · 계단 회벽으로 이동 |
@@ -74,15 +86,17 @@
 | E | 화면 중앙에 보이는 물웅덩이에 파문 만들기 |
 | B | 간접광 비교 시작 및 종료. 경계선은 드래그하거나 방향키로 옮깁니다. |
 | G · V · R | 간접광 · 빛줄기 · 물 반사 전환 |
-| L | 태양 빛살과 렌즈 효과 전환 |
+| J | 몸 움직임 전환 |
+| K | 모션 블러와 롤링 셔터 전환 |
+| L | 광각 왜곡, 태양 빛살, 색수차와 렌즈 가장자리 전환 |
 | N | 완성 화면, 재질 기본색, 표면 노멀, 직사광, 간접광, 바닥 물기, 그림자와 유리, 공기 속 빛을 차례로 전환 |
 | F · M | 손전등 · 소리 전환 |
-| T / Space | 투어 시작 또는 종료 / 재생과 일시정지 |
-| O | 화면 품질, 노출, 바닥 물기, 시점 흔들림 설정 |
+| T / Y / Space | 32초 투어 / 18초 바디캠 / 재생과 일시정지 |
+| O | 화면 품질, 노출, 바닥 물기, 몸 움직임, 모션 블러와 렌즈 설정 |
 | H · P | 조작 화면 숨기기 · 화면 표시가 없는 PNG 사진 저장 |
 | Esc | 탐색에서 나와 현재 위치 유지 또는 투어 종료 |
 
-터치 화면은 왼쪽 스틱으로 이동하고 오른쪽을 밀어 둘러봅니다. 세로 화면에서도 실행됩니다. 기기 성능에 따라 설정에서 화면 품질을 낮출 수 있습니다.
+터치 화면은 왼쪽 스틱으로 이동하고 오른쪽을 밀어 둘러봅니다. 스틱을 바깥까지 밀면 달리고, 안으로 당기면 다시 걷습니다. 투어 중에는 화면을 눌러 재생하거나 멈출 수 있습니다. 세로 화면에서도 실행됩니다. 기기 성능에 따라 설정에서 화면 품질을 낮출 수 있습니다.
 
 ## 어떤 빛을 계산하는가
 
@@ -114,10 +128,12 @@
 | [finish.frag.glsl](src/shaders/finish.frag.glsl) | 깊이 경계에 맞춘 빛줄기 확대, 근접 음영, 블룸, 노출과 톤 매핑 |
 | [resolve.frag.glsl](src/shaders/resolve.frag.glsl) | 이전 프레임을 재투영하고 깊이와 주변 색을 비교해 잔상 및 계단 현상 완화 |
 | [exposure.frag.glsl](src/shaders/exposure.frag.glsl) | 시간에 따른 자동 노출 조정, 창문과 나뭇가지에 가려진 태양의 면적 추정 |
-| [lens.frag.glsl](src/shaders/lens.frag.glsl) | 카메라 이동에 따른 모션 블러, 롤링 셔터, 렌즈 왜곡, 색수차와 필름 입자 |
+| [lens.mjs](src/engine/lens.mjs) · [lens.frag.glsl](src/shaders/lens.frag.glsl) | 터치 좌표와 광각 왜곡, 회전에 따른 롤링 셔터, 깊이를 고려한 모션 블러, 색수차와 필름 입자 |
 | [navigation.mjs](src/engine/navigation.mjs) | 높이 차와 벽, 계단, 가구를 반영한 1인칭 이동 |
-| [tour.mjs](src/engine/tour.mjs) | 여섯 카메라 구간, 시선과 화각의 부드러운 보간 |
-| [audio.mjs](src/engine/audio.mjs) | Web Audio로 만든 물소리, 발소리와 공간 잔향 |
+| [bodycam.mjs](src/engine/bodycam.mjs) | 이동 거리와 경사에 따른 보폭, 착지 충격, 상체가 회전을 따라오는 움직임과 호흡 |
+| [walk-take.mjs](src/engine/walk-take.mjs) | 실제 이동 코드에 넣는 18초 입력과 시점·발걸음 기록 |
+| [tour.mjs](src/engine/tour.mjs) | 여섯 구간의 진행 속도, 시선과 화각, 직접 걷기와 같은 상체 동작 |
+| [audio.mjs](src/engine/audio.mjs) | Web Audio로 합성한 물소리, 발소리, 호흡과 공간 잔향 |
 
 ### 계산 범위와 한계
 
@@ -128,7 +144,7 @@
 - 사전 계산은 재질의 대표 반사율을 사용합니다. 세밀한 오염과 노멀 맵은 실시간 재질 계산에서 적용합니다. 손전등의 반사광은 조준한 표면 근처에 가상 광원을 두어 한 번 근사합니다.
 - 타일은 실시간으로 입체 형상에 빛을 받으며 간접광은 뒷벽에서 같은 위치의 값을 보간해 씁니다. 작은 파편도 아래 바닥의 조명 값을 공유합니다. 터치 기기에서는 벽과 바닥 재질의 해상도를 2K에서 1K로 줄입니다. 벽돌과 도료의 두께는 시차 매핑으로 근사하므로 벽의 바깥 윤곽이나 충돌 형태에는 영향을 주지 않습니다. 기둥의 깨진 모서리는 실제 형상입니다.
 - 수면은 수조와 통로 각각의 기준면에서 밀리미터 단위로 움직입니다. 물기 100%는 초기 수위입니다. 200%에서는 초기보다 6.95mm 올라갑니다. 물의 유량과 부피, 배수는 시뮬레이션하지 않습니다. 파문은 표면의 기울기를 시간에 따라 바꿉니다. 반사 화면 안에서 수면을 다시 반사하지 않으며 벽과 금속의 입방체 반사는 정적인 주변 환경을 사용합니다.
-- 품질이 **가볍게**일 때는 이전 프레임을 합성하는 처리와 마지막 카메라 효과를 생략합니다. 운영체제에서 동작 줄이기를 사용하면 시점 흔들림과 렌즈 효과가 꺼진 상태로 시작합니다.
+- 품질이 **가볍게**일 때는 이전 프레임과의 합성을 생략하고 셔터의 표본 수를 줄입니다. 렌즈는 이 품질에서도 사용할 수 있습니다. 운영체제에서 동작 줄이기를 사용하면 몸 움직임, 모션 블러, 렌즈가 꺼진 상태로 시작합니다. 투어 링크도 일시정지 상태로 열립니다.
 - 카메라가 무대 밖으로 떨어지지 않도록 난간과 수조 벽에서 이동을 제한했습니다. 높이가 다른 구역은 계단으로 접근합니다.
 
 ## 코드 수정과 검증
@@ -141,10 +157,12 @@ npm.cmd run build
 npm.cmd test
 npm.cmd run check
 npm.cmd run shadow-check
+npm.cmd run camera-check
+npm.cmd run review-check
 npm.cmd run verify-assets
 ```
 
-`build`는 소스, 셰이더, 압축 조명 맵 및 재질 파일을 하나의 `index.html`에 넣습니다. 1.1.1부터는 HTML에 넣는 문서와 셰이더의 줄바꿈을 LF로 맞춥니다. 배포한 실행 파일은 릴리스의 `SHA256SUMS.txt`에서 확인할 수 있습니다. `test`는 장면 해시와 광량 맵의 일치, 타일과 줄눈의 연결, 벽과 바닥의 조명 좌표, 파편과 수위, 계단과 충돌, 투어 전체 경로를 검사합니다. `check`는 설치된 Chrome으로 실행 화면의 반사와 파문, 수위별 변화, 마우스와 터치 입력을 확인합니다. `shadow-check`는 가림막과 표면 간격을 바꿔 그림자의 폭과 위치를 측정합니다. `verify-assets`는 재질 해시와 Three.js 고지를 확인합니다. Edge를 쓰려면 먼저 PowerShell에서 `$env:BROWSER = 'msedge'`를 설정합니다.
+`build`는 소스, 셰이더, 압축 조명 맵 및 재질 파일을 하나의 `index.html`에 넣습니다. 1.1.1부터는 HTML에 넣는 문서와 셰이더의 줄바꿈을 LF로 맞춥니다. 배포한 실행 파일은 릴리스의 `SHA256SUMS.txt`에서 확인할 수 있습니다. `test`는 장면 해시와 광량 맵의 일치, 타일과 줄눈의 연결, 벽과 바닥의 조명 좌표, 파편과 수위, 계단과 충돌, 투어 전체 경로를 검사합니다. `check`는 설치된 Chrome으로 실행 화면의 반사와 파문, 수위별 변화, 마우스와 터치 입력을 확인합니다. `shadow-check`는 가림막과 표면 간격을 바꿔 그림자의 폭과 위치를 측정합니다. `camera-check`는 렌즈, 회전 중의 흐림, 멈춘 화면, 되감기, 물을 누른 위치를 비교합니다. `review-check`는 비교용 영상의 세 화면과 시간 이동을 검사합니다. `verify-assets`는 재질 해시와 Three.js 고지를 확인합니다. Edge를 쓰려면 먼저 PowerShell에서 `$env:BROWSER = 'msedge'`를 설정합니다.
 
 구조나 태양, 재질의 대표 색을 바꾸면 조명을 다시 계산합니다. Windows에서는 Visual Studio의 C++ 데스크톱 도구와 AVX2 지원 CPU를 사용합니다. 다른 환경에서는 C++17 컴파일러를 `CXX` 환경 변수로 지정할 수 있습니다.
 
@@ -164,6 +182,8 @@ npm.cmd run check
 
 ### 비교 자료 만들기
 
+- `npm.cmd run camera-film`은 [18초 바디캠](preview/bodycam-18s.mp4)을 1080p·60fps로 만듭니다. `npm.cmd run camera-metrics`는 걸음 수와 시점의 움직임을 계산합니다. `npm.cmd run camera-metrics -- --handoff`는 중간에 조작을 넘겨받은 순간의 위치와 각도도 검사합니다.
+- `npm.cmd run camera-review -- ../haemu-111`은 [1.1.1](https://github.com/onlywant-ai/haemu-baths/tree/v1.1.1)을 별도 폴더에 받아 빌드한 뒤 실행합니다. 이전 화면, 몸만 변경한 화면, 완성 화면을 세로로 묶습니다. [비교 페이지](preview/camera.html)에서는 이 영상에서 두 곳을 잘라 봅니다. [측정 방법과 재현 순서](docs/CAMERA.md)를 참고하세요.
 - `npm.cmd run sun-film`은 회랑과 계단 밑, 회벽, 서쪽 창, 수조를 차례로 지나는 [20초 영상](preview/sun-20s.mp4)을 만듭니다. `npm.cmd run poster`는 4K 회랑 사진을 만듭니다.
 - `npm.cmd run sun`은 [조명 비교 화면](preview/sun.html)과 [회랑 및 계단 밑 사진](preview/sun-comparison.jpg)을 만듭니다. 새로 시작할 때는 [v1.0.0의 Haemu.html](https://github.com/onlywant-ai/haemu-baths/releases/download/v1.0.0/Haemu.html)을 받아 `npm.cmd run sun -- Haemu.html`을 실행합니다.
 - `npm.cmd run floor-film`은 젖은 레인, 물결, 샤워실, 북쪽 벽화, 레인 안내문을 담은 [18초 영상](preview/floors-18s.mp4)을 만듭니다.
@@ -172,6 +192,6 @@ npm.cmd run check
 
 - `npm.cmd run wall-film`은 배수구와 계단 회벽, 창 아래 수조 벽을 지나는 12초 영상을 만듭니다. 카메라가 부드럽게 이동하는 이 영상에는 발소리 없이 공간의 잔향과 물소리만 담았습니다.
 - `npm.cmd run walls`는 저장된 이전 화면과 현재 HTML을 사용해 [비교 페이지](preview/walls.html)와 [비교 사진](preview/wall-comparison.jpg)을 다시 만듭니다. 오프라인 키트는 사진을 비교 페이지 안에 넣고 웹에서는 해당 구도의 두 장만 읽습니다. 비교 기준을 바꾸려면 `npm.cmd run walls -- 경로/이전파일.html`로 실행하세요. 이전 파일도 이 프로젝트의 촬영 인터페이스를 지원해야 합니다.
-- 조명 전후는 1.0과 1.1을 비교합니다. 벽과 바닥의 전후 사진은 각각 해당 작업을 시작하기 전과 최신 버전에서 찍었으므로 조명 변화도 보입니다. 단계별 변화는 [제작 화면](study/index.html)에서 볼 수 있습니다.
+- 조명 전후는 1.0과 1.1을 비교합니다. 배포된 벽과 바닥의 전후 사진은 각각 해당 작업을 시작하기 전과 조명을 고친 1.1에서 찍었으므로 조명 변화도 보입니다. 단계별 변화는 [제작 화면](study/index.html)에서 볼 수 있습니다.
 - 비교 사진은 카메라 위치와 방향, 화각, 시간과 해상도를 고정한 상태에서 각 버전의 자동 노출을 사용합니다. 회벽 단면 사진은 난간과 벽 사이에 카메라를 두고 촬영했습니다. 수영장 열기는 걸어서 이동할 수 있는 인접 위치로 연결합니다.
 - `assets/walls`에 실행용 재질이 들어 있습니다. 원본 스캔부터 다시 변환할 때만 [세 가지 2K 재질](THIRD_PARTY.md)의 JPEG 파일과 FFmpeg를 준비한 뒤 `node tools/pack-walls.mjs 원본폴더`를 실행합니다.

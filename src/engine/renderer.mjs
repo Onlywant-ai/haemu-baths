@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { LENS,overscan,sensorUV,exposureTiming,insideGate } from './lens.mjs';
 import { SUN,SUN_COLOR,POOL,M } from '../scene/palette.mjs';
 import { randomSource } from '../scene/mesh.mjs';
 import { waterline,bedHeight,DRIPS } from '../scene/bedding.mjs';
@@ -164,10 +165,12 @@ export async function createEngine(canvas,world) {
   const grade=hdrTarget(1,1,false,false);
   let history=hdrTarget(1,1,false,false),resolved=hdrTarget(1,1,false,false);
   let meterA=hdrTarget(1,1,false,false),meterB=hdrTarget(1,1,false,false),lastTime=0;
-  for(const rt of [history,resolved])rt.texture.minFilter=rt.texture.magFilter=T.LinearFilter;
+  for(const rt of [grade,history,resolved])rt.texture.minFilter=rt.texture.magFilter=T.LinearFilter;
   const values={
     ...textures,eye:vec(),sun,sunlight:vec(...SUN_COLOR),skylight:vec(...SKY_COLOR),lightVP:setVP(matrix(),light),invVP:matrix(),clipPlane:-200.,
     sunDisk:new T.Vector2(-1,-1),optics:true,wallRelief:false,
+    distortion:vec(overscan,LENS.radial,LENS.quartic),turnVP:matrix(),
+    sensorTime:new T.Vector4(0,0,LENS.maxReadout,LENS.maxTravel),
     rasterVP:matrix(),dryImage:main.texture,levelY:waterline(1),fineWater:true,emitters:[],emitterGround:[],
     basinVP:matrix(),deckVP:matrix(),basinMirror:null,deckMirror:null,shadowMap:shadows.depthTexture,
     solarRight:solar.axisX,solarUp:solar.axisY,solarScale:solar.footprint,pane:solar.pane,
@@ -236,7 +239,8 @@ export async function createEngine(canvas,world) {
     pool.setSize(Math.ceil(f*W),Math.ceil(f*H));
     deck.setSize(Math.ceil(.918*f*W),Math.ceil(.918*f*H));
     volume.setSize(Math.ceil(W/(level<2?3:2)),Math.ceil(H/(level<2?3:2)));
-    for(const rt of [grade,history,resolved])rt.setSize(level===0?1:W,level===0?1:H);
+    grade.setSize(W,H);
+    for(const rt of [history,resolved])rt.setSize(level===0?1:W,level===0?1:H);
     frame=0;
     u.steps.value=[24,40,56,88][level];
     u.shadowQuality.value=level;
@@ -327,9 +331,10 @@ export async function createEngine(canvas,world) {
   const touch=new Uint16Array(4),ray=vec(),hitPoint=vec();
   function disturb(x=.5,y=.5){
     if(!frame||u.stage.value||u.wetness.value<.002)return false;
-    const a=x*2-1,b=1-y*2;
-    const warp=quality&&u.optics.value&&u.divider.value<0?.488+.006*(a*a+b*b):.5;
-    const i=Math.floor((.5+a*warp)*main.width),j=Math.floor((.5+b*warp)*main.height);
+    const masked=u.optics.value&&u.divider.value<0;
+    if(masked&&!insideGate(x,y,main.width,main.height))return false;
+    const [s,t]=sensorUV(x,y,main.width,main.height,masked,u.turnVP.value,u.sensorTime.value.x);
+    const i=Math.floor(s*main.width),j=Math.floor(t*main.height);
     if(i<0||j<0||i>=main.width||j>=main.height)return false;
     renderer.readRenderTargetPixels(main,i,j,1,1,touch);
     if(!(T.DataUtils.fromHalfFloat(touch[3])< -1.18))return false;
@@ -348,12 +353,19 @@ export async function createEngine(canvas,world) {
     return false;
   }
   const previousEye=vec(),previousDir=vec(),stableVP=matrix(),sunClip=new T.Vector4();
+  const previousRotation=new T.Quaternion(),translate=matrix();
+  let previousFov=0;
   function render(t,settings={}) {
     u.time.value=t;
     u.divider.value=settings.divider??-1;
     u.stage.value=settings.stage??0;
     for(const k of ['useGI','useMirror','wetness','torchOn','exposure','bloom','fade','shafts','occlusion','optics']){
       if(k in settings)u[k].value=settings[k];
+    }
+    const zoom=u.optics.value&&u.divider.value<0?overscan:1;
+    if(zoom!==camera.zoom){
+      camera.zoom=zoom;
+      camera.updateProjectionMatrix();
     }
     camera.updateMatrixWorld();
     camera.getWorldDirection(dir);
@@ -389,22 +401,37 @@ export async function createEngine(canvas,world) {
     u.deckMirror.value=deck.texture;
     dust.visible=u.shafts.value && !u.stage.value;
     const flags=[u.useGI.value,u.useMirror.value,u.torchOn.value,u.shafts.value,u.wetness.value,u.divider.value>=0,u.stage.value,u.optics.value,u.exposure.value,u.bloom.value].join(',');
-    const cut=frame===0||previousEye.distanceTo(camera.position)>.85||previousDir.dot(dir)<.93;
+    const cut=!!settings.cut||frame===0||t<lastTime||t-lastTime>.125||
+      previousEye.distanceTo(camera.position)>.85||previousDir.dot(dir)<.93||Math.abs(camera.fov-previousFov)>5;
     const reset=cut||flags!==previousFlags;
     u.cut.value=cut;
-    u.seconds.value=Math.max(0,Math.min(.102,t-lastTime));
+    u.seconds.value=Math.max(0,Math.min(.125,t-lastTime));
+    const motion=u.divider.value<0&&!u.stage.value?(settings.motionBlur??1):0;
+    const [readout,shutter]=exposureTiming(u.seconds.value,reset,motion);
+    u.sensorTime.value.x=readout;
+    u.sensorTime.value.y=shutter;
     lastTime=t;
     u.fresh.value=reset;
     // A static camera can integrate a longer sequence of soft shadow samples.
     // Leave the moving camera and animated puddles on their shorter history.
-    const still=!reset&&u.divider.value<0&&previousEye.distanceToSquared(camera.position)<1e-10&&previousDir.distanceToSquared(dir)<1e-12;
+    const still=!reset&&u.divider.value<0&&previousEye.distanceToSquared(camera.position)<1e-10&&
+      1-Math.abs(previousRotation.dot(camera.quaternion))<1e-13&&previousFov===camera.fov;
+    if(still){u.sensorTime.value.x=0;u.sensorTime.value.y=0;}
     u.steadyFrames.value=still?Math.min(28,u.steadyFrames.value+1):0;
     if(reset)frame=0;
     previousFlags=flags;
-    previousEye.copy(camera.position);
-    previousDir.copy(dir);
     setVP(stableVP,camera);
     u.stableInverse.value.copy(stableVP).invert();
+    // The shutter scan follows angular motion only. Remove translation here so
+    // a railing cannot break in two at a jump in the depth buffer.
+    if(u.sensorTime.value.x){
+      translate.makeTranslation(previousEye.x-camera.position.x,previousEye.y-camera.position.y,previousEye.z-camera.position.z);
+      u.turnVP.value.copy(u.previousVP.value).multiply(translate).multiply(u.stableInverse.value);
+    }
+    previousEye.copy(camera.position);
+    previousDir.copy(dir);
+    previousRotation.copy(camera.quaternion);
+    previousFov=camera.fov;
     // Keep the lens flare anchored to the stable direction at infinity.
     sunClip.set(sun.x,sun.y,sun.z,0).applyMatrix4(stableVP);
     if(sunClip.w>.05)u.sunDisk.value.set(.5+sunClip.x*.5/sunClip.w,.5+sunClip.y*.5/sunClip.w);
@@ -429,17 +456,17 @@ export async function createEngine(canvas,world) {
     [meterA,meterB]=[meterB,meterA];
     renderer.setRenderTarget(volume);
     renderer.render(atmosphere,camera);
-    renderer.setRenderTarget(quality>0?grade:null);
+    renderer.setRenderTarget(grade);
     renderer.render(finish,camera);
     if(quality>0){
       renderer.setRenderTarget(resolved);
       u.history.value=history.texture;
       renderer.render(temporal,camera);
       u.resolved.value=resolved.texture;
-      renderer.setRenderTarget(null);
-      renderer.render(lens,camera);
       [history,resolved]=[resolved,history];
-    }
+    }else u.resolved.value=grade.texture;
+    renderer.setRenderTarget(null);
+    renderer.render(lens,camera);
     u.previousVP.value.copy(stableVP);
     frame++;
   }

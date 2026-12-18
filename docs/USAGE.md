@@ -14,9 +14,11 @@
 | 자유형 선수 모자이크 | [생성한 원화와 프롬프트](../assets/art/README.md) | 특정 선수, 로고 또는 기존 벽화를 지정하지 않고 OpenAI 이미지 생성 도구로 만들었습니다. [이용약관의 콘텐츠 조항](https://openai.com/ko-KR/policies/terms-of-use/)과 [서비스 계약 제4조](https://openai.com/ko-KR/policies/services-agreement/)는 적용 법률이 허용하는 범위에서 당사자 사이의 출력 권리 귀속과 유사 출력 가능성을 설명합니다. |
 | 엔진 코드 | Three.js 0.187.0이 실제 실행 파일에 포함됩니다. | [MIT 라이선스](https://github.com/mrdoob/three.js/blob/r187/LICENSE)에 따라 저작권과 허락 문구를 포함했습니다. 재배포 시 이 문구를 보존하세요. |
 | 한글 안내문과 기호 | Canvas로 조판한 가상의 관리 표지, 수영 안내, 시계와 낙서 | 기기에 설치된 글꼴을 사용합니다. [Microsoft 글꼴 FAQ](https://learn.microsoft.com/en-us/typography/fonts/font-faq)에 따라 화면과 영상에는 글자가 픽셀로 그려집니다. 글꼴 파일이나 웹폰트는 배포하지 않습니다. |
-| 영상과 음향 | 이 프로젝트에서 렌더한 화면과 Web Audio로 합성한 물방울·발소리·공간음 | 외부 음원, 배경 음악과 나레이션은 없습니다. 영상은 H.264/AAC 파일입니다. esbuild, Playwright, 브라우저, [FFmpeg](https://ffmpeg.org/legal.html) 실행 파일은 포함하지 않았습니다. |
+| 영상과 음향 | 이 프로젝트에서 렌더한 화면과 Web Audio로 합성한 물방울·발소리·호흡·공간음 | 외부 음원, 배경 음악과 나레이션은 없습니다. 영상은 H.264/AAC 파일입니다. esbuild, Playwright, 브라우저, [FFmpeg](https://ffmpeg.org/legal.html) 실행 파일은 포함하지 않았습니다. |
 
 1.1에서 추가한 [나무](../src/scene/garden.mjs), [유리의 투과율](../src/scene/daylight.mjs), [그림자와 산란광](LIGHTING.md)은 코드로 생성했습니다. 비교 사진과 영상은 해무 수영장 자체의 실행 화면입니다. 외부 작품에 등장하는 수영장의 이름과 로고를 제품명이나 표지로 쓰지 않았습니다.
+
+1.2에서는 [보행과 상체 움직임](../src/engine/bodycam.mjs), [렌즈와 셔터](../src/shaders/lens.frag.glsl), [호흡과 발소리](../src/engine/audio.mjs)를 이 프로젝트에서 구현했습니다. [18초 비교 화면](../preview/camera.html)의 세 장면은 이전 실행본과 새 실행본에 직접 구성한 조작 입력을 넣어 촬영했습니다. [제작자가 공개한 시연](https://x.com/Dimillian/status/2131676819099361417)은 움직임을 비교하는 데만 썼습니다. 외부 녹화·녹음 파일이나 새 텍스처를 넣지 않았습니다. [영상 분석용 Python 스크립트](../tools/measure-motion.py)는 선택 사항으로 NumPy와 OpenCV를 별도로 사용합니다. 두 패키지는 배포물에 포함하지 않았습니다.
 
 ## 이 저장소를 보는 사람에게
 

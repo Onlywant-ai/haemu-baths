@@ -1,0 +1,130 @@
+*{box-sizing:border-box}
+:root{color-scheme:light;--paper:#f4f2e9;--ink:#142e2e;--pool:#08695f;--quiet:#4c6561;--line:#c8cfc3;--sun:#ad5426;--gap:clamp(24px,3.1vw,60px)}
+body{margin:auto;width:min(92%,1580px);padding-bottom:35px;background:var(--paper);color:var(--ink);font:15px/1.6 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.025em;word-break:keep-all}
+button,a{font:inherit;letter-spacing:inherit;text-decoration:none;color:inherit}
+button{border:none;cursor:pointer;background:none;padding:0;white-space:nowrap}
+button:focus-visible,a:focus-visible,input:focus-visible,#chart:has(:focus-visible),#display:has(:focus-visible){outline:3px solid #df8a32;outline-offset:3px}
+h1,h2,p{margin:0}
+svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;width:21px}
+header,nav,.brand,.heading,.readout,footer,.axis,.transport,.transport button,#marks button{display:flex;align-items:center}
+header{height:clamp(62px,8.5vh,94px);border-bottom:1px solid var(--line)}
+.brand{font-size:20px;font-weight:800;gap:10px}
+.brand svg{color:var(--pool);width:40px;stroke-width:2.2}
+.crumb{margin-left:21px;padding-left:21px;color:var(--quiet);border-left:1px solid var(--line)}
+.crumb span{font:15px Consolas,monospace}
+nav{margin-left:auto;gap:24px;font-size:14px;font-weight:600}
+.walk{background:var(--pool);color:white;padding:9px 17px;border-radius:5px}
+.walk span{margin-left:9px}
+a:not(.walk):hover{text-decoration:underline;text-underline-offset:4px}
+.heading{padding:clamp(14px,2.5vh,30px) 0;gap:25px;align-items:baseline;flex-wrap:wrap}
+h1{font-size:clamp(27px,2.4vw,41px);letter-spacing:-.065em;line-height:1.4}
+h2{font-size:16px;letter-spacing:-.04em}
+.heading p,.note,.foot{color:var(--quiet);font-size:14px}
+.desk{display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,24%,372px);gap:19px var(--gap)}
+.player{align-self:start;scroll-margin-top:7px;overflow:hidden;border-radius:5px;background:#112c2a;color:var(--paper)}
+#display{position:relative;aspect-ratio:16/9;background:#0a1718;--split:50%;overflow:hidden;user-select:none}
+.player:fullscreen{background:#081617;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.player:fullscreen #display,.player:fullscreen .transport{width:min(100%,calc((100dvh - 54px)*16/9))}
+#screen,#loading{position:absolute;inset:0;width:100%;height:100%}
+#loading{display:grid;place-items:center;color:#eed9b2;pointer-events:none}
+[hidden]{display:none!important}
+#film{position:absolute;width:100%;height:300%;opacity:0;pointer-events:none}
+.badge{position:absolute;top:16px;color:#fff9eb;background:#0c2220cd;font-weight:600;font-size:13px;padding:5px 11px;border-radius:4px;pointer-events:none}
+.left{left:16px}.right{right:16px}
+.seam{position:absolute;left:var(--split);height:100%;width:2px;background:#fff;transform:translateX(-50%);pointer-events:none;box-shadow:0 0 2px #0008}
+.seam b{display:grid;place-items:center;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--paper);color:var(--ink);border-radius:50%;width:43px;height:43px;box-shadow:0 2px 15px #0006}
+.seam svg{width:27px}
+#boundary,#timeGraph{position:absolute;inset:0;appearance:none;margin:0;width:100%;height:100%;opacity:0;cursor:ew-resize;touch-action:pan-y}
+#boundary::-webkit-slider-thumb,#timeGraph::-webkit-slider-thumb{appearance:none;width:1px}
+.transport{padding:0 12px;height:54px;gap:5px}
+.transport button{height:38px;min-width:35px;justify-content:center;border-radius:4px;font-weight:600}
+.transport svg{width:19px}
+.transport button:hover{background:#ffffff1c}
+.transport button[aria-pressed=true],#play{color:#ffda9c}
+#play svg{width:23px}
+#play[aria-label="일시정지"] .start,#play[aria-label="재생"] .pause,#sound[aria-pressed=false] .on,#sound[aria-pressed=true] .off{display:none}
+#clock{font:14px Consolas,monospace;min-width:50px;margin-left:6px;white-space:nowrap}
+#seek{accent-color:#ffdba0;flex:1;min-width:30px;margin:0 12px 0 2px;cursor:pointer}
+aside{display:flex;flex-direction:column;justify-content:center;padding-block:5px}
+.modes{display:grid;grid-template-columns:.68fr 1.26fr .84fr;gap:3px;background:#e0e6db;border-radius:6px;padding:4px}
+.modes button{height:39px;font-size:14px;font-weight:600;border-radius:4px}
+.modes [aria-pressed=true]{color:white;background:var(--pool)}
+#story{font-size:15px;color:#334846;line-height:1.8;margin:18px 0 clamp(18px,3.2vh,36px);min-height:5.4em}
+#marks{margin-top:11px;border-bottom:1px solid var(--line)}
+#marks button{border-top:1px solid var(--line);width:100%;min-height:clamp(41px,5.3vh,56px);gap:18px;text-align:left}
+#marks time{font:13px/1.5 Consolas,monospace;color:var(--pool)}
+#marks button:after{margin-left:auto;content:"↗";opacity:.45;font-size:14px;padding-right:4px}
+#marks button:hover{color:var(--pool);background:#dfe5d977}
+#marks [aria-current=true]{font-weight:700;color:var(--pool)}
+#marks [aria-current=true]:after{opacity:1;content:"●";font-size:10px}
+.readout{gap:19px;font-size:13px;font-weight:600}
+.old{color:var(--sun)}.new{color:var(--pool)}
+.readout .old:before,.readout .new:before{content:"";display:inline-block;width:14px;height:2px;background:currentColor;vertical-align:middle;margin-right:6px}
+.readout output{display:inline-block;font:14px Consolas,monospace;width:54px;text-align:right}
+.foot{margin-left:auto;font-weight:400;font-size:13px}
+#chart{position:relative;height:clamp(66px,9.5vh,100px);margin:9px 0 3px;background:#ebece3;overflow:hidden}
+#chart svg{display:block;width:100%;height:100%}
+#chart path{vector-effect:non-scaling-stroke;stroke-width:1.6}
+#chart .grid{stroke:var(--line);stroke-width:1}
+#cursor{position:absolute;top:0;bottom:0;width:1.5px;background:#142e2e}
+#cursor:before{content:"";display:block;width:7px;height:7px;border-radius:50%;transform:translateX(-40%);background:var(--ink)}
+.axis{justify-content:space-between;color:var(--quiet);font:12px Consolas,monospace}
+.note{align-self:center;font-size:14px}
+.note p{margin-bottom:12px}
+.note a,footer a{color:var(--pool);font-weight:600}
+footer{border-top:1px solid var(--line);font-size:14px;gap:28px;margin-top:24px;padding-top:18px}
+@media(max-width:1130px){
+  .desk{gap:14px 20px}
+  #story{font-size:14px;margin:12px 0;line-height:1.62;min-height:4.8em}
+  #marks button{min-height:37px;font-size:14px}
+  .readout{gap:12px}
+  .modes button{height:34px}
+}
+@media(max-width:940px){
+  body{width:min(93%,800px)}
+  .heading{gap:4px;align-items:initial;flex-direction:column}
+  .desk{display:flex;flex-direction:column;gap:18px}
+  .player,.plot,aside{width:100%}
+  aside{display:contents}
+  .modes{order:1}
+  #story{order:2;margin:-7px 0 0;min-height:0}
+  .plot{order:3}
+  aside h2{order:4}
+  #marks{order:5;margin:-10px 0 0;display:grid;grid-template-columns:1fr 1fr;column-gap:25px}
+  #marks button{height:43px}
+  .note{order:6;align-self:flex-start}
+  .note p{margin-bottom:6px}
+}
+@media(max-width:665px){
+  .guide{display:none}
+  .brand{gap:7px;font-size:16px}
+  .brand svg{width:30px}
+  .crumb{margin-left:12px;padding-left:12px;font-size:13px}
+  .crumb span{display:none}
+  .walk{font-size:13px;padding:7px 11px}
+  .walk span{margin-left:2px}
+  .heading p{font-size:13px}
+  .heading span{display:block}
+  .readout{gap:6px;font-size:12px;flex-wrap:wrap}
+  .readout h2{font-size:14px;margin-right:auto}
+  .readout output{width:43px;font-size:12px}
+  .readout .old:before,.readout .new:before{width:9px;margin-right:4px}
+  .foot{width:100%;font-size:12px}
+  #marks{display:block}
+  .badge{top:9px;padding:3px 8px;font-size:11px}
+  .left{left:9px}.right{right:9px}
+  .seam b{width:33px;height:33px}
+  .seam svg{width:21px}
+  .transport{height:46px;padding:0 5px;gap:1px}
+  .transport button{min-width:28px;height:34px}
+  .transport svg{width:17px}
+  #seek{margin:0 6px;min-width:28px}
+  #clock{font-size:12px;min-width:36px;margin-left:3px}
+  .desk{gap:14px}
+  footer{font-size:13px;gap:14px;flex-wrap:wrap}
+}
+@media(max-width:364px){
+  .crumb,#full{display:none}
+  .modes button{font-size:13px}
+  .readout{gap:4px}
+}

@@ -1,7 +1,8 @@
 import { clamp, floorAt, EYE } from './navigation.mjs';
+import { BODY, Bodycam, angleDelta, mountedPose, sight } from './bodycam.mjs';
 import { inundated } from '../scene/bedding.mjs';
 
-// Each shot is a separate dolly move. Coordinates are eye, target, vertical field of view.
+// Each shot has a walkable centre line, a relaxed sight line and a field of view.
 export const SHOTS=[
   {start:0,stop:0,keys:[
     [1.22,1.71,12.78, -.94,-.67,.29, 62],
@@ -41,8 +42,24 @@ export const SHOTS=[
   ]}
 ];
 export const duration=32;
-// One footfall per half-cycle. Each shot has its own walking speed and stride.
-const strides=[10,12,10,8,11,9];
+const rate=120;
+const radians=Math.PI/180;
+// Local time, heading, elevation, seconds to settle. The eye finds a subject,
+// rests, then checks the footing. Each gesture has a beginning and an end.
+const attention=[
+  [[0,16,-8,0],[.27,5,-11,.78],[1.03,-5,-23,.66],[1.79,11,-18,.82],
+   [2.54,66,6,.9],[3.5,57,1,.52],[4.09,9,5,.96]],
+  [[0,13,-4,0],[.17,24,-8,.65],[.82,76,-6,1.04],[1.85,92,-20,.71],
+   [2.61,81,-15,.55],[3.10,1,0,.84],[4.06,-11,-4,.74],[4.7,-7,-3,.42]],
+  [[0,-82,-3,0],[.24,-104,-8,.77],[1.01,-91,-6,.60],[1.59,-16,-1,.94],
+   [2.68,-2,-5,.82],[3.49,26,-20,.83],[4.39,-9,1,.8]],
+  [[0,56,7,0],[.18,68,11,.81],[1.12,79,3,.71],[1.74,97,-18,.93],
+   [2.66,114,-13,.56],[3.19,185,6,.99],[4.31,174,9,.84]],
+  [[0,25,-5,0],[.18,38,-8,.86],[1.08,26,-4,.54],[1.61,-4,-19,.89],
+   [2.62,-10,-11,.5],[3.16,58,9,.86],[4.12,70,12,.61],[4.74,43,-4,.86]],
+  [[0,111,-18,0],[.17,95,-3,.97],[1.14,78,8,.66],[1.84,94,5,.73],
+   [2.59,170,-5,1.03],[3.76,152,-3,.85],[4.64,156,-1,.90]]
+];
 const shotEnd=i=>SHOTS[i+1]?.start??duration;
 function interpolate(keys,t){
   const at=clamp(t,0,.999999)*(keys.length-1);
@@ -54,31 +71,93 @@ function interpolate(keys,t){
     return v+f*(m+f*(3*(c[i]-v)-2*m-n+f*(2*(v-c[i])+m+n)));
   });
 }
-export function tourAt(t,motion=1) {
+function gaze(idx,t){
+  let [,yaw,pitch]=attention[idx][0];
+  for(let j=1;j<attention[idx].length;j++){
+    const [start,x,y,seconds]=attention[idx][j];
+    if(t<start)break;
+    const f=clamp((t-start)/seconds,0,1),w=f*f*f*(10+f*(-15+6*f));
+    yaw+=(x-yaw)*w;
+    pitch+=(y-pitch)*w;
+  }
+  return [yaw*radians,pitch*radians];
+}
+function path(idx,t){
+  const {start,keys}=SHOTS[idx];
+  const progress=clamp(t/(shotEnd(idx)-start),0,1);
+  const phase=progress*2*Math.PI;
+  const pace=[.7,.54,.5,.41,.62,.87][idx];
+  const p=interpolate(keys,progress-(pace*Math.sin(phase)+.065*Math.sin(phase*2))/(2*Math.PI));
+  const [x,y,z,tx,ty,tz,fov]=p;
+  const calmYaw=Math.atan2(x-tx,z-tz),calmPitch=Math.atan2(ty-y,Math.hypot(x-tx,z-tz));
+  const [yaw,pitch]=gaze(idx,t);
+  return {x,y,z,yaw,pitch,fov,calmYaw,calmPitch,floor:floorAt(x,z,y-EYE)};
+}
+function advanceRig(rig,prev,p,dt){
+  return rig.advance(dt,p.x-prev.x,p.z-prev.z,p.floor-prev.floor,p.yaw,
+    angleDelta(p.yaw,prev.yaw),p.pitch-prev.pitch);
+}
+// Integrate only once, on a fixed timeline. Seeking and offline export read
+// these samples in any order. Every cut starts with an unloaded mount.
+const tracks=SHOTS.map(({start},idx)=>{
+  const frames=[],steps=[],rig=new Bodycam();
+  const count=Math.round((shotEnd(idx)-start)*rate);
+  let prev;
+  for(let j=0;j<=count;j++){
+    const t=j/rate;
+    const p=path(idx,t);
+    if(prev){
+      const dx=p.x-prev.x,dz=p.z-prev.z;
+      const hit=advanceRig(rig,prev,p,1/rate);
+      if(hit){
+        const step=hit.side*.092;
+        const x=p.x-dx*rate*hit.age+step*Math.cos(p.yaw),z=p.z-dz*rate*hit.age-step*Math.sin(p.yaw);
+        const y=floorAt(x,z,p.floor);
+        steps.push({time:start+t-hit.age,x,y,z,idx,side:hit.side,power:hit.power,wet:inundated(x,y,z)});
+      }
+    }
+    frames.push({...p,mount:{...rig.sample()},air:rig.air,effort:rig.effort});
+    prev=p;
+  }
+  return {frames,steps};
+});
+export const FOOTFALLS=tracks.flatMap(track=>track.steps);
+export function tourAt(t,motion=1,calm=false) {
   const idx=SHOTS.findLastIndex(s=>s.start<=Math.max(0,t));
-  const shot=SHOTS[idx];
-  const progress=clamp((t-shot.start)/(shotEnd(idx)-shot.start),0,1);
-  const pose=interpolate(shot.keys,progress);
-  const p=pose.slice(0,3);
-  const look=pose.slice(3,6);
-  const fov=pose[6];
-  const gait=Math.PI*(progress*strides[idx]-.46);
-  const yaw=Math.atan2(p[0]-look[0],p[2]-look[2]);
-  const lateral=.016*motion*Math.cos(gait);
-  p[0]+=lateral*Math.cos(yaw);
-  p[2]-=lateral*Math.sin(yaw);
-  p[1]-=.017*motion*Math.cos(gait*2-.55);
-  const roll=(.009*Math.sin(t*1.836)+.006*Math.cos(gait))*motion;
-  return {p,look,fov,roll,idx,stop:shot.stop};
+  const shot=SHOTS[idx],frames=tracks[idx].frames;
+  const at=clamp((t-shot.start)*rate,0,frames.length-1);
+  const a=Math.floor(at),b=Math.min(a+1,frames.length-1);
+  const mix=k=>frames[a][k]+(frames[b][k]-frames[a][k])*(at-a);
+  const yaw=mix(calm?'calmYaw':'yaw'),pitch=mix(calm?'calmPitch':'pitch');
+  const mount={};
+  for(const k in frames[a].mount){
+    const v=frames[a].mount[k];
+    mount[k]=v+(frames[b].mount[k]-v)*(at-a);
+  }
+  const pose=mountedPose(mix('x'),mix('y'),mix('z'),yaw,pitch,mount,motion);
+  return {p:[pose.x,pose.y,pose.z],look:sight(pose),roll:pose.roll,fov:mix('fov'),
+    idx,stop:shot.stop,effort:mix('effort'),air:mix('air')};
 }
 
-// Event positions follow the same spline during live playback, seeking and export.
-export const FOOTFALLS=SHOTS.flatMap(({start},i)=>Array.from({length:strides[i]},(_,k)=>{
-  const time=start+(k+.46)*(shotEnd(i)-start)/strides[i];
-  const {p,look}=tourAt(time,0);
-  const y=floorAt(p[0],p[2],p[1]-EYE);
-  const yaw=Math.atan2(p[0]-look[0],p[2]-look[2]);
-  const side=k%2?-.114:.114;
-  const x=p[0]+side*Math.cos(yaw),z=p[2]-side*Math.sin(yaw);
-  return {time,x,y,z,idx:i,wet:inundated(x,y,z)};
-}));
+// Rebuild only the current shot and only on takeover. Leave the animated
+// camera offsets out of the collision capsule and carry the velocity into it.
+export function resumeTour(walker,time,calm=false){
+  const base=tourAt(time,0,calm);
+  const frames=tracks[base.idx].frames;
+  const at=clamp((time-SHOTS[base.idx].start)*rate,0,frames.length-1);
+  const i=Math.floor(at),f=at-i;
+  walker.place(base);
+  for(let j=1;j<=i;j++)advanceRig(walker.rig,frames[j-1],frames[j],1/rate);
+  if(f>1e-7){
+    const a=frames[i],b=frames[i+1],p={};
+    for(const key of ['x','z','floor','yaw','pitch'])p[key]=a[key]+(b[key]-a[key])*f;
+    advanceRig(walker.rig,a,p,f/rate);
+  }
+  walker.rig.sample();
+  const k=Math.max(1,Math.ceil(at));
+  const dx=frames[k].x-frames[k-1].x,dz=frames[k].z-frames[k-1].z;
+  const scale=Math.min(rate,BODY.run/Math.max(Math.hypot(dx,dz),1e-9));
+  walker.vx=dx*scale;walker.vz=dz*scale;
+  walker.speed=Math.hypot(walker.vx,walker.vz);
+  return base.fov;
+}

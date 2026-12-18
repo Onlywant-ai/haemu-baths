@@ -50,6 +50,17 @@ export function createAmbience(ctx,output=ctx.destination,seed=12911) {
   const trickle=ctx.createBufferSource();trickle.buffer=noise;trickle.loop=true;
   const wash=route(filter(trickle,'bandpass',1614,.775),.007,.42);
   trickle.start();
+  // Air through the mount is loudest between the two limits of chest travel.
+  // Use the same effort and breathing cycle as the camera. No recorded voice.
+  const air=ctx.createBufferSource();air.buffer=noise;air.loop=true;
+  const wind=route(filter(air,'bandpass',720,.81),0,-.06);
+  const edge=route(filter(air,'bandpass',1610,1.42),0,.09);
+  air.start(0,1.7);
+  function breath(effort=0,rise=0,at=ctx.currentTime){
+    const flow=Math.sqrt(Math.max(0,effort*effort-rise*rise));
+    wind.setTargetAtTime(.039*flow,at,.058);
+    edge.setTargetAtTime(.011*flow*(1+.65*rise),at,.073);
+  }
   function ping(t,start,end,amp,release,pan=0) {
     const s=ctx.createOscillator();
     s.frequency.setValueAtTime(start,t);
@@ -75,8 +86,9 @@ export function createAmbience(ctx,output=ctx.destination,seed=12911) {
     tick(t+.007,3523,amp*.63,.134,pan);
   }
   let side=.17;
-  function step(wet,t=ctx.currentTime,volume=1){
-    side*=-1;
+  function step(wet,t=ctx.currentTime,volume=1,foot=0,power=1){
+    side=foot ? .17*foot : -side;
+    volume*=Math.min(1.18,.42+.58*power);
     volume*=r(.86,1.09);
     tick(t,r(92,143),.53*volume,.186,side);
     tick(t+.01,r(357,616),.096*volume,.192,side);
@@ -141,7 +153,7 @@ export function createAmbience(ctx,output=ctx.destination,seed=12911) {
     drop(t+.011,pan,.082);
     drop(t+.06,pan,.028);
   }
-  return {step,room,schedule,impacts,stir,master};
+  return {step,room,schedule,impacts,stir,master,breath};
 }
 
 export class Sound {
@@ -156,17 +168,21 @@ export class Sound {
     }else if(this.ctx) await this.ctx.suspend();
     this.enabled=use;
   }
-  update(camera,t,amount){
+  update(camera,t,amount,motion,cut=false){
     const prev=this.time;
     this.time=t;
     if(!this.enabled)return;
     const {x,y,z}=camera.position;
-    this.graph.impacts(prev,t,x,y,z,camera.rotation.y,amount);
+    if(!cut)this.graph.impacts(prev,t,x,y,z,camera.rotation.y,amount);
+    if(motion?.effort||this.breathing){
+      this.graph.breath(motion?.effort,motion?.air);
+      this.breathing=!!motion?.effort;
+    }
     if(this.ctx.currentTime>(this.next??-1)){
       this.graph.room(x,z);
       this.next=this.ctx.currentTime+.165;
     }
   }
   stir(pan){if(this.enabled)this.graph.stir(pan);}
-  step(wet){if(this.enabled)this.graph.step(wet);}
+  step(wet,hit){if(this.enabled)this.graph.step(wet,undefined,1,hit.side,hit.power);}
 }

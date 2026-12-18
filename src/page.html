@@ -14,6 +14,7 @@
   <symbol id="crest" viewBox="0 0 52 40">
     <path d="M1 23h50M7 18a19 19 0 0 1 38 0M14 18a12 12 0 0 1 24 0M21 18a5 5 0 0 1 10 0M2 30q6-5 12 0t12 0t12 0t12 0M2 37q6-5 12 0t12 0t12 0t12 0"/>
   </symbol>
+  <symbol id="recorder" viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="19" rx="4"/><circle cx="12" cy="10" r="4"/><path d="M9 17h6"/></symbol>
   <symbol id="play" viewBox="0 0 24 24"><path d="M6 4.5a1 1 0 0 1 1.52-.86l12 7.5a1 1 0 0 1 0 1.72l-12 7.5A1 1 0 0 1 6 19.5z" fill="currentColor" stroke="none"/></symbol>
   <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
   <symbol id="go" viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></symbol>
@@ -49,7 +50,8 @@
     <h1>해무 수영장</h1>
     <div class="actions">
       <button id="explore" class="primary"><span>직접 걷기</span><svg><use href="#go"/></svg></button>
-      <button id="tour" class="glass"><svg><use href="#play"/></svg>32초 투어</button>
+      <button id="tour" class="glass" title="여섯 장면 투어 · T"><svg><use href="#play"/></svg>32초 투어</button>
+      <button id="take" class="glass" title="계단에서 서쪽 창까지 · Y"><svg><use href="#recorder"/></svg>18초 바디캠</button>
     </div>
   </div>
   <div id="locations" class="front" role="group" aria-label="시작 위치">
@@ -73,6 +75,9 @@
     <div id="tourPlace"></div>
     <input id="scrub" type="range" min="0" max="32" step=".05" value="0" aria-label="투어 재생 시간">
     <span id="tourTime">00 / 32</span>
+    <button id="tourSound" class="round" aria-pressed="false" aria-label="소리 켜기" title="소리 켜기 · M"><svg><use href="#mute"/></svg></button>
+    <button id="tourOptions" class="round" aria-label="카메라 설정" title="카메라 설정 · O"><svg><use href="#tune"/></svg></button>
+    <button id="tourWalk" class="glass" hidden title="이 지점에서 걷기 · W">여기서 걷기<svg><use href="#go"/></svg></button>
     <button id="tourExit" class="round" title="투어 종료" aria-label="투어 종료"><svg><use href="#close"/></svg></button>
   </div>
   <div id="mobile">
@@ -84,7 +89,7 @@
 </main>
 <dialog id="panel" aria-labelledby="panelTitle">
   <div class="panelHead">
-    <h2 id="panelTitle">빛과 화면</h2>
+    <h2 id="panelTitle">빛과 카메라</h2>
     <button id="shut" class="round" aria-label="설정 닫기"><svg><use href="#close"/></svg></button>
   </div>
   <div class="switches">
@@ -92,8 +97,15 @@
     <label>빛줄기 <kbd>V</kbd><input type="checkbox" id="shafts" checked></label>
     <label>물 반사 <kbd>R</kbd><input type="checkbox" id="useMirror" checked></label>
     <label>손전등 <kbd>F</kbd><input type="checkbox" id="torchOn"></label>
-    <label>렌즈 효과 <kbd>L</kbd><input type="checkbox" id="optics" checked></label>
-    <label>걸을 때 시점 흔들림<input type="checkbox" id="sway" checked></label>
+  </div>
+  <div class="cameraControls">
+    <div class="switches"><label>바디캠 렌즈 <kbd>L</kbd><input type="checkbox" id="optics" checked></label></div>
+    <div class="level"><label for="sway">몸 움직임 <kbd>J</kbd></label>
+      <input type="range" min="0" max="100" step="5" id="sway" value="100"><output id="swayLevel" for="sway">100%</output>
+    </div>
+    <div class="level"><label for="motionBlur">모션 블러 <kbd>K</kbd></label>
+      <input type="range" min="0" max="100" step="5" id="motionBlur" value="100"><output id="motionBlurLevel" for="motionBlur">100%</output>
+    </div>
   </div>
   <div class="adjust">
     <label for="exposure">노출 <output id="ev">0.0 EV</output></label>
@@ -107,15 +119,20 @@
       <select id="stage"><option value="0">완성 화면</option><option value="1">재질 기본색</option><option value="2">표면 노멀</option><option value="3">직사광</option><option value="4">간접광</option><option value="5">바닥 물기</option><option value="6">그림자와 유리</option><option value="7">공기 속 빛</option></select>
     </label>
   </div>
-  <section class="guide">
-    <h3>조작법</h3>
-    <div><span>걷기 · 빠르게 걷기</span><b>W A S D　·　Shift</b></div>
+  <details class="guide" id="help">
+    <summary>조작법</summary>
+    <div class="mobileOnly"><span>걷기 · 달리기</span><b>스틱을 가볍게 · 끝까지</b></div>
+    <div class="mobileOnly"><span>시선 · 물결</span><b>오른쪽 밀기 · 물 누르기</b></div>
+    <div class="mobileOnly"><span>재생 · 일시정지</span><b>투어 중 화면 누르기</b></div>
+    <div class="mobileOnly"><span>첫 화면으로</span><b>오른쪽 위 ×</b></div>
+    <div><span>걷기 · 달리기</span><b>W A S D　·　Shift</b></div>
     <div><span>둘러보기 · 몸 낮추기</span><b>마우스　·　C</b></div>
     <div><span>물웅덩이에 파문 만들기</span><b>E</b></div>
     <div><span>위치 이동 · 소리</span><b>1 – 0, −　·　M</b></div>
     <div><span>화면 숨기기 · 사진 저장</span><b>H　·　P</b></div>
+    <div><span>투어 · 바디캠</span><b>T　·　Y</b></div>
     <div><span>첫 화면으로</span><b>Esc</b></div>
-  </section>
+  </details>
   <div class="panelFoot">
     <button id="saveFrame" class="glass"><svg><use href="#camera"/></svg>사진 저장</button>
     <button class="quiet" id="reset">기본값 복원</button>

@@ -4,7 +4,7 @@
 
 [한 영상의 32초](https://www.youtube.com/watch?v=_w4PW9giV_U&t=70s)에서 가장 궁금했던 부분은 밝은 창 옆의 그늘이었다. 화면 안에 창과 그늘이 함께 있어도 어두운 벽의 색이 사라지지 않았다. 이 효과를 이해하기 위해 [Thomas Ricouard가 소개한 계산 방법](https://developers.openai.com/blog/building-afterlight-with-astra)을 읽고, 바닷가의 가상 도시 해무에 버려진 시립 수영장을 설계했다.
 
-설계 치수와 공간을 만드는 코드를 정하고 세부 구현, 생성 이미지, 촬영과 검증에는 AI를 활용했다. 원작의 파일을 이 프로젝트에 가져오지 않았다. 이 글의 전후 비교는 모두 해무 수영장 안에서 촬영했다.
+설계 치수와 공간을 만드는 코드를 정하고 세부 구현, 생성 이미지, 촬영과 검증에는 AI를 활용했다. 참고작의 파일은 이 프로젝트의 소스와 배포물에 포함하지 않았다. 이 글의 전후 비교는 모두 해무 수영장 안에서 촬영했다.
 
 ## 01–07　어디에 서서 무엇을 보게 할까
 
@@ -76,9 +76,21 @@
 
 [햇빛과 그림자 9곳 비교](https://onlywant-ai.github.io/haemu-baths/preview/sun.html) · [20초 영상](https://onlywant-ai.github.io/haemu-baths/preview/sun-20s.mp4) · [그림자 폭과 빛샘을 확인한 방법](LIGHTING.md)
 
+## 16　발걸음과 바디캠
+
+[![같은 걸음으로 창을 돌아보는 1.1.1과 1.2](../preview/camera-comparison.jpg)](https://onlywant-ai.github.io/haemu-baths/preview/camera.html?t=2.97)
+
+사진에서 창틀의 그림자가 충분히 좋아져도 걸으면 수조 안을 미끄러져 다니는 느낌이 남았다. 직접 걸을 때는 이동 거리에 따라 좌우와 위아래로 규칙적으로 흔들렸다. 32초 투어는 여섯 구간에 미리 나눈 60회의 발소리를 재생했다. 달리거나 멈추고, 창을 돌아볼 때 카메라가 어떻게 반응해야 하는지 두 곳에서 따로 다루고 있었다.
+
+계단을 내려가 물 위에서 몸을 낮춘 뒤 젖은 레인을 달려 멈추는 18초 입력을 만들었다. 1.1.1과 새 버전에 같은 입력을 넣고 **몸과 렌즈를 따로** 고쳤다. 먼저 속도에 따라 보폭을 바꿨다. 수평 거리 23.54m에서 29걸음이 24걸음으로 줄었다. 발이 바닥에 닿을 때마다 발소리와 물결이 시작되고, 상체에는 충격이 약간 늦게 전달된다. 시선은 바로 돌고 어깨는 뒤따라온다. 32초 투어도 같은 계산으로 53걸음을 얻었다.
+
+그다음으로 카메라 중앙의 배율을 유지한 채 가장자리 시야를 넓혔다. 회전할 때 센서가 줄마다 다른 순간을 읽는 효과와 가까운 난간이 빠르게 지나가며 흐려지는 효과를 나눴다. 렌즈가 휜 곳에도 손가락 아래에 파문이 생기도록 누른 좌표를 보정했다. 조명과 재질은 앞 단계와 같다.
+
+[세 화면 비교](https://onlywant-ai.github.io/haemu-baths/preview/camera.html) · [18초 바디캠 체험](https://onlywant-ai.github.io/haemu-baths/?tour=body) · [원래 구현부터 개선 과정과 측정까지](CAMERA.md) · [다음 작업의 설계와 시작 요청문](NEXT.md)
+
 ## 저장본과 재현 방법
 
-개발 중 보관한 세 프로젝트를 다시 풀어 각 버전의 소스와 재질, 계산한 조명 파일을 순서대로 기록했다. 태그가 가리키는 커밋의 날짜는 이 기록을 정리한 날이다. 첫 세 버전은 보관한 HTML과 재빌드한 HTML의 SHA-256이 일치하는지 확인했다. 첫 세 태그에는 소스와 축소한 미리보기를 담았다. 네 번째 태그에는 조명을 고친 뒤 공개한 웹 실행본과 영상도 들어 있다.
+개발 중 보관한 세 프로젝트를 다시 풀어 각 버전의 소스와 재질, 계산한 조명 파일을 순서대로 기록했다. 태그가 가리키는 커밋의 날짜는 이 기록을 정리한 날이다. 첫 세 버전은 보관한 HTML과 재빌드한 HTML의 SHA-256이 일치하는지 확인했다. 첫 세 태그에는 소스와 축소한 미리보기를 담았다. 네 번째와 다섯 번째 단계 태그에는 조명과 카메라를 차례로 고친 웹 실행본과 영상도 들어 있다.
 
 | 저장본 | 내용 | 조명을 계산한 지점 | 큰 면의 지점당 경로 수 |
 | --- | --- | ---: | ---: |
@@ -86,16 +98,17 @@
 | [stage-walls](https://github.com/onlywant-ai/haemu-baths/tree/stage-walls) | 입체 벽 타일과 회벽 | 1,470,588 | 1,024 |
 | [stage-floors](https://github.com/onlywant-ai/haemu-baths/tree/stage-floors) | 바닥, 파문, 모자이크와 안내문 | 1,798,415 | 1,280 |
 | [stage-sun](https://github.com/onlywant-ai/haemu-baths/tree/stage-sun) | 창과 수목, 거리별 그림자와 간접광 방향 | 1,798,415 | 2,048 |
+| [stage-camera](https://github.com/onlywant-ai/haemu-baths/tree/stage-camera) | 걷기, 달리기, 호흡과 광각 렌즈 | 1,798,415 | 2,048 |
 
 1.1.1에서는 HTML과 스타일, 셰이더, 사용권 고지의 줄바꿈을 빌드할 때 통일했다. 같은 버전의 의존성과 조명 데이터를 쓸 때 GitHub에서 받은 소스와 오프라인 키트에서 만든 HTML이 바이트 단위로 일치하는지 확인했다.
 
-각 태그를 별도의 폴더에 받아 `npm ci`, `npm run build`를 실행하거나 [첫 릴리스](https://github.com/onlywant-ai/haemu-baths/releases/tag/v1.0.0)에서 초기 세 버전의 HTML을 받는다. 네 번째 실행본은 여기서 직접 빌드한다. 아래 명령은 현재 소스 폴더에서 실행한다. 준비물은 Node.js 22 이상, 하드웨어 가속을 켠 Chrome, FFmpeg다.
+각 태그를 별도의 폴더에 받아 `npm ci`, `npm run build`를 실행하거나 [첫 릴리스](https://github.com/onlywant-ai/haemu-baths/releases/tag/v1.0.0)에서 초기 세 버전의 HTML을 받는다. 네 번째는 [1.1.1의 Haemu.html](https://github.com/onlywant-ai/haemu-baths/releases/download/v1.1.1/Haemu.html)을 받아 `Sun.html`로 저장한다. 다섯 번째는 현재 소스에서 빌드한다. 아래 명령은 현재 소스 폴더에서 실행한다. 준비물은 Node.js 22 이상, 하드웨어 가속을 켠 Chrome, FFmpeg다.
 
 ```sh
 npm ci
 npm run build
-npm run making -- Haemu-Hall.html Haemu-Walls.html Haemu-Floors.html index.html
+npm run making -- Haemu-Hall.html Haemu-Walls.html Haemu-Floors.html Sun.html index.html
 npm run process-film
 ```
 
-[촬영 코드](../tools/making.mjs)는 16대9와 9대16의 두 카메라를 사용한다. 가로 그림은 `study/img`에, 세로 원본은 `.work/making/frames`에 저장한다. [영상 도구](../tools/process-film.mjs)가 각 세로 그림에 제목을 달고 장당 1.5초씩 담는다. [실행 가이드](../GUIDE.md)에서 장면과 조명을 다시 계산하는 절차도 확인할 수 있다.
+[촬영 코드](../tools/making.mjs)는 16대9와 9대16의 두 카메라를 사용한다. 가로 그림은 `study/img`에, 세로 원본은 `.work/making/frames`에 저장한다. [영상 도구](../tools/process-film.mjs)는 한 단계에 1.5초씩 배정한다. [24초 세로 영상](https://onlywant-ai.github.io/haemu-baths/study/process.mp4)의 마지막 1.5초는 같은 자리에서 출발해 몸을 돌리며 걷는 45프레임이다. [실행 가이드](../GUIDE.md)에서 장면과 조명을 다시 계산하는 절차도 확인할 수 있다.

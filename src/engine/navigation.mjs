@@ -1,3 +1,4 @@
+import {BODY,Bodycam,angleDelta,mountedPose} from './bodycam.mjs';
 import { POOL,UPSTAIRS } from '../scene/palette.mjs';
 
 export const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -66,7 +67,7 @@ export function validFooting(x,z,from,colliders) {
 export class Walker {
   constructor(blocks) {
     this.blocks=blocks;
-    this.speed=0;this.step=0;this.phase=0;this.motion=0;
+    this.rig=new Bodycam();
     this.place(STOPS[0]);
   }
   place({p,look}){
@@ -80,13 +81,19 @@ export class Walker {
     this.brake();
   }
   brake(){
-    this.vx=0;this.vz=0;this.speed=0;this.motion=0;
+    this.vx=this.vz=this.speed=this.roll=0;
+    this.rig.reset();
+    this.lastYaw=this.yaw;this.lastPitch=this.pitch;
+    this.height=this.eyeY-this.floor;
   }
   turn(dx,dy) {
     this.yaw-=dx;
     this.pitch=clamp(this.pitch-dy,-1.478,1.473);
   }
   walk(dx,dz){
+    // sin(±π) is not exactly zero. A blocked walker must truly come to rest.
+    if(Math.abs(dx)<1e-12)dx=0;
+    if(Math.abs(dz)<1e-12)dz=0;
     const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.051));
     for(let j=0;j<n;j++){
       const X=this.x+dx/n,Z=this.z+dz/n;
@@ -99,28 +106,44 @@ export class Walker {
     }
   }
   update(dt,fwd,strafe,running,crouch,sway,stepEvent) {
-    const speed=(crouch?1.47:running?4.07:2.34)/Math.max(1,Math.hypot(fwd,strafe));
-    const c=Math.cos(this.yaw),s=Math.sin(this.yaw);
-    this.vx=approach(this.vx,(strafe*c-fwd*s)*speed,14,dt);
-    this.vz=approach(this.vz,(-strafe*s-fwd*c)*speed,14,dt);
-    const x=this.x,z=this.z;
-    this.walk(this.vx*dt,this.vz*dt);
-    const moved=Math.hypot(this.x-x,this.z-z);
-    this.speed=moved/Math.max(.001,dt);
-    this.motion=approach(this.motion,Math.min(1.3,this.speed*.43),9,dt);
-    this.phase+=moved*(running?3.4:4.08);
-    if(this.phase>this.step*Math.PI+.64){
-      this.step++;
-      const side=(this.step%2===0?-.109:.109);
-      stepEvent?.(this.x+side*c,this.floor,this.z-side*s);
+    if(!(dt>0))return;
+    const speed=(crouch?BODY.crouch:running?BODY.run:BODY.walk)/Math.max(1,Math.hypot(fwd,strafe));
+    const n=Math.ceil(dt*120),h=dt/n;
+    const dyaw=angleDelta(this.yaw,this.lastYaw)/n,dpitch=(this.pitch-this.lastPitch)/n;
+    const decay=Math.exp(-14*h);
+    let distance=0;
+    for(let i=0;i<n;i++){
+      // Integrate a changing heading at mid-step. The displayed aim always
+      // receives the entire mouse/touch movement on this frame.
+      const yaw=this.lastYaw+(i+.5)*dyaw,c=Math.cos(yaw),s=Math.sin(yaw);
+      const tx=(strafe*c-fwd*s)*speed,tz=(-strafe*s-fwd*c)*speed;
+      const x=this.x,z=this.z,y=this.floor;
+      this.walk(tx*h+(this.vx-tx)*(1-decay)/14,tz*h+(this.vz-tz)*(1-decay)/14);
+      this.vx=tx+(this.vx-tx)*decay;
+      this.vz=tz+(this.vz-tz)*decay;
+      if(Math.abs(this.vx)<1e-7)this.vx=0;
+      if(Math.abs(this.vz)<1e-7)this.vz=0;
+      const dx=this.x-x,dz=this.z-z;
+      distance+=Math.hypot(dx,dz);
+      const hit=this.rig.advance(h,dx,dz,this.floor-y,yaw,dyaw,dpitch,crouch);
+      if(hit&&stepEvent){
+        const side=hit.side*.108;
+        const fx=this.x-dx*hit.age/h+side*c,fz=this.z-dz*hit.age/h-side*s;
+        const fy=floorAt(fx,fz,this.floor);
+        hit.age+=(n-i-1)*h;
+        if(Math.abs(fy-this.floor)<.14&&validFooting(fx,fz,fy,this.blocks))stepEvent(fx,fy,fz,hit);
+        else stepEvent(this.x,this.floor,this.z,hit);
+      }
+      this.height=approach(this.height,crouch?1.01:EYE,14,h);
+      this.eyeY=approach(this.eyeY,this.floor+this.height,16,h);
     }
-    this.eyeY=approach(this.eyeY,this.floor+(crouch?1.01:EYE),crouch?9:13,dt);
-    this.roll=approach(this.roll,(-.009*strafe+Math.sin(this.phase)*.008)*this.motion*sway,9,dt);
+    this.speed=distance/dt;
+    this.lastYaw=this.yaw;this.lastPitch=this.pitch;
+    this.roll=this.rig.sample().roll*sway;
   }
   apply(camera,sway=1) {
-    const weight=sway*this.motion;
-    const side=.018*Math.cos(this.phase)*weight;
-    camera.position.set(this.x+side*Math.cos(this.yaw),this.eyeY+.024*weight*Math.sin(2*this.phase),this.z-side*Math.sin(this.yaw));
-    camera.rotation.set(this.pitch+.0032*Math.cos(2*this.phase)*weight,this.yaw,this.roll,'YXZ');
+    const p=mountedPose(this.x,this.eyeY,this.z,this.yaw,this.pitch,this.rig.offset,sway);
+    camera.position.set(p.x,p.y,p.z);
+    camera.rotation.set(p.pitch,p.yaw,p.roll,'YXZ');
   }
 }

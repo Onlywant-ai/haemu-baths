@@ -13,20 +13,26 @@ import { wallCuts,wallDuration,wallPose } from './wall-film.mjs';
 import { floorCuts,floorDuration,floorPose } from './floor-film.mjs';
 import { sunCuts,sunDuration,sunPose } from './sun-film.mjs';
 
-const fps=30;
+import {buildWorld} from '../src/scene/world.mjs';
+import {recordTake,takeAt,takeDuration} from '../src/engine/walk-take.mjs';
+
+const run=process.argv[2]||'film';
+const camera=run==='camera',fps=camera?60:30;
+const prior=process.env.HAEMU_PRIOR;
+const controller=camera&&prior?(await import(pathToFileURL(resolve(prior,'src/engine/navigation.mjs')))).Walker:undefined;
+const take=camera?recordTake(buildWorld(true).colliders,controller):null;
 const preview=process.env.HAEMU_PREVIEW_DIR||'preview';
 const url=pathToFileURL(resolve(process.env.HAEMU_FILE||'index.html')).href+'?test=1';
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',headless:true,
   args:['--enable-gpu','--ignore-gpu-blocklist','--use-angle=d3d11','--disable-background-timer-throttling']});
 const errors=[];
-const run=process.argv[2]||'film';
 const sample=run==='sample',walls=run==='walls',floors=run==='floors',sun=run==='sun';
-const detail=walls||floors||sun,detailPose=sun?sunPose:floors?floorPose:wallPose;
+const detail=walls||floors||sun||camera,detailPose=camera?t=>takeAt(take,t):sun?sunPose:floors?floorPose:wallPose;
 const poster=run==='poster';
 const w=poster?3840:sample?1280:2560,h=poster?2160:sample?720:1440;
-const seconds=sample?3:sun?sunDuration:floors?floorDuration:walls?wallDuration:duration;
-const audio=sun?'.work/sun-room.pcm':floors?'.work/floor-room.pcm':walls?'.work/wall-room.pcm':'.work/room.pcm';
-const temporalSamples=sample?2:sun?4:3;
+const seconds=camera?takeDuration:sample?3:sun?sunDuration:floors?floorDuration:walls?wallDuration:duration;
+const audio=camera?'.work/take-room.pcm':sun?'.work/sun-room.pcm':floors?'.work/floor-room.pcm':walls?'.work/wall-room.pcm':'.work/room.pcm';
+const temporalSamples=camera?1:sample?2:sun?4:3;
 mkdirSync(preview,{recursive:true});
 mkdirSync('.work',{recursive:true});
 try{
@@ -47,7 +53,7 @@ try{
     },{s:STOPS[4],poster,w,h});
     writeFileSync(preview+(poster?'/Haemu-4K.png':'/afternoon.jpg'),Buffer.from(image,'base64'));
   }
-  if(detail)await soundtrack(page,{seconds,pose:detailPose,steps:[],output:audio});
+  if(detail)await soundtrack(page,{seconds,pose:detailPose,steps:take?.steps??[],output:audio});
   if(run==='audio'||run==='film'||sample)await soundtrack(page);
   if(run==='stills'||run==='film'){
     // Uncropped, no UI. Settle the subpixel sequence for the stills.
@@ -62,7 +68,7 @@ try{
     }
   }
   if(detail||sample||run==='film'){
-    const output=sample?'.work/sample.mp4':preview+'/'+(sun?'sun-20s.mp4':floors?'floors-18s.mp4':walls?'walls-12s.mp4':'haemu-32s.mp4');
+    const output=sample?'.work/sample.mp4':preview+'/'+(camera?'bodycam-18s.mp4':sun?'sun-20s.mp4':floors?'floors-18s.mp4':walls?'walls-12s.mp4':'haemu-32s.mp4');
     const encoder=spawn('ffmpeg',[
       '-loglevel','error','-y','-framerate',String(fps),'-f','image2pipe','-vcodec','mjpeg','-i','pipe:0',
       '-f','s16le','-ar','48000','-ac','2','-i',audio,
@@ -70,24 +76,29 @@ try{
       '-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-movflags','+faststart',
       '-c:v','libx264','-crf',sample?'18':'16','-preset',sample?'fast':'medium',
       '-threads','6','-af','volume=9dB','-c:a','aac','-b:a','224k','-t',String(seconds),
-      '-metadata',sun?'title=해무 수영장 · 창을 통과한 오후의 빛':floors?'title=해무 수영장 · 물에 비친 창':walls?'title=해무 수영장 · 벽의 질감':'title=해무 수영장 · HAEMU','-metadata','comment=Rendered from the interactive WebGL project',output
+      '-metadata',camera?'title=해무 수영장 · 계단에서 서쪽 창까지':sun?'title=해무 수영장 · 창을 통과한 오후의 빛':floors?'title=해무 수영장 · 물에 비친 창':walls?'title=해무 수영장 · 벽의 질감':'title=해무 수영장 · HAEMU','-metadata','comment=Rendered from the interactive WebGL project',output
     ],{stdio:['pipe','ignore','inherit']});
     const finished=once(encoder,'exit');
     const start=performance.now();
-    const cuts=new Set((sun?sunCuts:floors?floorCuts:walls?wallCuts:SHOTS.map(s=>s.start)).map(t=>Math.round(t*fps)));
+    const cuts=new Set((camera?[0]:sun?sunCuts:floors?floorCuts:walls?wallCuts:SHOTS.map(s=>s.start)).map(t=>Math.round(t*fps)));
     for(let i=0;i<fps*seconds;i++){
       const poses=detail?Array.from({length:temporalSamples},(_,j)=>detailPose((i+.175+.65*(j+.5)/temporalSamples)/fps)):null;
-      const jpg=await page.evaluate(({i,fps,n,cut,poses})=>{
+      const impacts=camera?take.steps.filter(s=>s.wet&&poses[0].time>=s.time&&poses[0].time-s.time<2.18):null;
+      const jpg=await page.evaluate(({i,fps,n,cut,poses,impacts})=>{
+        if(impacts){
+          window.study.engine.clearSplashes();
+          for(const {x,y,z,time} of impacts)window.study.engine.splash(x,y,z,time);
+        }
         const draw=j=>{
           if(poses){
-            const {p,look,time,fov}=poses[j];
-            window.study.pose(p,look,{time,fov});
+            const {p,look,time,fov,roll}=poses[j];
+            window.study.pose(p,look,{time,fov,roll});
           }else window.study.tour((i+.175+.65*(j+.5)/n)/fps);
         };
         if(cut)for(let j=0;j<10;j++)draw(0);
         for(let j=0;j<n;j++)draw(j);
         return document.getElementById('view').toDataURL('image/jpeg',.977).split(',')[1];
-      },{i,fps,n:temporalSamples,cut:cuts.has(i),poses});
+      },{i,fps,n:temporalSamples,cut:cuts.has(i),poses,impacts});
       if(errors.length)throw Error(errors[0]);
       if(!encoder.stdin.write(Buffer.from(jpg,'base64')))await once(encoder.stdin,'drain');
       if((i+1)%60===0){

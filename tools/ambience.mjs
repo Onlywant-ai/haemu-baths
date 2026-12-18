@@ -5,8 +5,8 @@ import { tourAt,duration,FOOTFALLS } from '../src/engine/tour.mjs';
 export async function soundtrack(page,{seconds=duration,pose=tourAt,steps=FOOTFALLS,output='.work/room.pcm'}={}){
   const path=[];
   for(let i=0;i<seconds*10;i++){
-    const {p,look,time=i/10}=pose(i/10);
-    path.push([...p,Math.atan2(p[0]-look[0],p[2]-look[2]),time]);
+    const {p,look,time=i/10,effort=0,air=0}=pose(i/10);
+    path.push([...p,Math.atan2(p[0]-look[0],p[2]-look[2]),time,effort,air]);
   }
   const pcm=await page.evaluate(async ({seconds,path,steps})=>{
     const rate=48000;
@@ -14,11 +14,12 @@ export async function soundtrack(page,{seconds=duration,pose=tourAt,steps=FOOTFA
     const {createAmbience}=window.study;
     const mix=createAmbience(ctx);
     for(let i=0;i<path.length;i++){
-      const [x,y,z,yaw,time]=path[i];
+      const [x,y,z,yaw,time,effort,air]=path[i];
+      mix.breath?.(effort,air,i*.1);
       mix.room(x,z,i*.1);
       if(i)mix.impacts(path[i-1][4],time,x,y,z,yaw,1,i*.1);
     }
-    for(const {wet,time} of steps)mix.step(wet,time,.78);
+    for(const {wet,time,side,power} of steps)mix.step(wet,time,.78,side,power);
     mix.master.gain.setValueAtTime(0,0);
     mix.master.gain.linearRampToValueAtTime(.817,.47);
     mix.master.gain.setValueAtTime(.817,seconds-.85);

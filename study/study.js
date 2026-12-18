@@ -3,9 +3,9 @@
   const $=id=>document.getElementById(id), steps=globalThis.haemuSteps, total=steps.length;
   const number=i=>String(i+1).padStart(2,'0'), path=i=>'img/'+String(i).padStart(2,'0')+'.webp';
   const strip=$('strip'), boundary=$('boundary'), compare=$('compare');
-  const editionNames={plan:'구조 재구성',hall:'첫 저장본',walls:'벽 작업본',floors:'바닥 작업본',sun:'조명 작업본'};
+  const editionNames={plan:'구조 재구성',hall:'첫 저장본',walls:'벽 작업본',floors:'바닥 작업본',sun:'조명 작업본',camera:'카메라 작업본'};
   const buttons=[];
-  const category=i=>i<7?'공간 만들기':i<12?'빛과 물 들이기':i<14?'재질 다듬기':'햇빛 다듬기';
+  const category=i=>i<7?'공간 만들기':i<12?'빛과 물 들이기':i<14?'재질 다듬기':i===14?'햇빛 다듬기':'움직임 다듬기';
   let index=0,playing=false,timer,split=false;
   strip.style.setProperty('--total',total);
   steps.forEach(([title],i)=>{
@@ -39,6 +39,7 @@
     $('previous').src=path(Math.max(0,index-1));
     $('old').textContent=index?number(index-1)+' '+steps[index-1][0]:'';
     $('new').textContent=id+' '+title;
+    $('motion').hidden=edition!=='camera';
     $('title').textContent=title;
     $('cue').textContent=cue;
     $('text').textContent=story;

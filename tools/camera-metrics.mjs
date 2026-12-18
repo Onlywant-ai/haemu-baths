@@ -1,0 +1,62 @@
+// Optional argument is the directory of an earlier checkout, e.g. v1.1.1.
+import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
+import { buildWorld } from '../src/scene/world.mjs';
+import { recordTake,resumeTake,takeAt,takeDuration,takeRate } from '../src/engine/walk-take.mjs';
+import { PerspectiveCamera } from 'three';
+
+const handoff=process.argv[2]==='--handoff';
+const dir=handoff?'.':process.argv[2]||'.';
+const {Walker}=await import(pathToFileURL(resolve(dir,'src/engine/navigation.mjs')));
+const {tourAt,resumeTour,FOOTFALLS,duration}=await import(pathToFileURL(resolve(dir,'src/engine/tour.mjs')));
+const blocks=buildWorld(true).colliders;
+const take=recordTake(blocks,Walker);
+const {frames,steps}=take;
+const degrees=180/Math.PI;
+const round=v=>Number(v.toFixed(3));
+const rms=a=>Math.sqrt(a.reduce((total,v)=>total+v*v,0)/a.length);
+const absmax=a=>Math.max(...a.map(Math.abs));
+const number=(a,b)=>steps.filter(s=>s.time>=a&&s.time<b).length;
+console.log('Time in s, rotation in degrees, vertical offset in mm.');
+console.table([[0,18],[1,2.6],[2.6,4.3],[5.5,6.5],[8.9,10.5],[11.9,12.45],[17,18]].map(([a,b])=>{
+  const section=frames.slice(Math.round(a*takeRate),Math.round(b*takeRate));
+  const tilt=section.map(f=>f.roll*degrees),nod=section.map(f=>(f.pitch-f.rawPitch)*degrees);
+  const height=section.map(f=>1000*(f.p[1]-f.base[1]));
+  return {from:a,to:b,steps:number(a,b),rollRMS:round(rms(tilt)),rollMax:round(absmax(tilt)),
+    pitchRMS:round(rms(nod)),pitchMax:round(absmax(nod)),liftRMS:round(rms(height)),liftMax:round(absmax(height))};
+}));
+let path=0;
+for(let j=1;j<frames.length;j++){
+  const p=frames[j].base,q=frames[j-1].base;
+  path+=Math.hypot(p[0]-q[0],p[2]-q[2]);
+}
+const roll=Array.from({length:duration*takeRate},(_,j)=>tourAt(j/takeRate).roll*degrees);
+console.log('Walking take',{horizontalMetres:round(path),steps:steps.length,wet:steps.filter(s=>s.wet).length});
+console.log('Six-shot tour',{steps:FOOTFALLS.length,wet:FOOTFALLS.filter(s=>s.wet).length,rollRMS:round(rms(roll)),rollMax:round(absmax(roll))});
+
+// Inspect the middle of every interval, where piecewise interpolation is most
+// likely to differ from restoring the mount and running a fractional step.
+if(handoff){
+  const walker=new Walker(blocks),cam=new PerspectiveCamera();
+  const goal=cam.position.clone(),eye=goal.clone(),dir=goal.clone();
+  const report=[];
+  for(const single of [true,false]){
+    const n=(single?takeDuration:duration)*takeRate;
+    let position=0,look=0,tilt=0;
+    for(let j=0;j<n;j++){
+      const t=(j+.5)/takeRate;
+      const s=single?takeAt(take,t):tourAt(t);
+      if(single)resumeTake(walker,t);
+      else resumeTour(walker,t);
+      walker.apply(cam);
+      eye.fromArray(s.p);
+      goal.fromArray(s.look).sub(eye).normalize();
+      position=Math.max(position,cam.position.distanceTo(eye));
+      look=Math.max(look,cam.getWorldDirection(dir).angleTo(goal));
+      tilt=Math.max(tilt,Math.abs(cam.rotation.z-s.roll));
+    }
+    report.push({tour:single?'18 s':'32 s',samples:n,maxMm:round(position*1000),
+      maxAimDegrees:round(look*degrees),maxRollDegrees:round(tilt*degrees)});
+  }
+  console.table(report);
+}

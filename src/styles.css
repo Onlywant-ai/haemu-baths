@@ -81,8 +81,12 @@ h1{font:500 clamp(54px,5.25vw,100px)/1.25 'Noto Serif KR','Batang','AppleMyungjo
 #toast{top:8%}
 #hint{bottom:max(5.5vh,29px)}
 #tourBar{bottom:max(4.5vh,23px);left:50%;transform:translateX(-50%);display:flex;align-items:center;width:min(676px,92%);gap:17px;border:1px solid #ffffff31;border-radius:32px;padding:7px;background:rgba(15,21,20,.69);backdrop-filter:blur(18px);font-size:14px}
-#tourBar .round{height:39px;width:39px;background:transparent;border-color:transparent}
+#tourWalk{position:absolute;right:0;bottom:calc(100% + 10px);height:42px;padding:0 16px;gap:9px;background:rgba(15,21,20,.76);border-radius:24px;font-size:14px}
+#tourWalk:hover{background:rgba(54,56,52,.89)}
+#tourWalk svg{color:var(--gold)}
+#tourBar .round{padding:0;height:39px;width:39px;background:transparent;border-color:transparent}
 #tourBar .round:hover{background:#ffffff18}
+#tourBar .round[aria-pressed=true]{color:var(--gold)}
 #tourBar #tourPlace{white-space:nowrap;font-size:14px;font-weight:500}
 #tourTime{font:500 13px 'Bahnschrift',sans-serif;letter-spacing:.08em;color:#e2d4bf;white-space:nowrap}
 #scrub{flex:1;min-width:52px}
@@ -90,6 +94,8 @@ h1{font:500 clamp(54px,5.25vw,100px)/1.25 'Noto Serif KR','Batang','AppleMyungjo
 #quit{position:absolute;right:24px;top:24px}
 #flash{position:absolute;bottom:44px;right:34px;height:55px;width:55px}
 #stick{position:absolute;left:42px;bottom:45px;width:119px;height:119px;border-radius:50%;background:#0003;border:1px solid #fff8;display:grid;place-items:center;touch-action:none}
+#stick.run{border-color:var(--gold);box-shadow:0 0 0 3px #e8c48b66}
+#stick.run div{background:var(--gold)}
 #stick div{border-radius:50%;width:54px;height:54px;background:#fff6de70;border:1px solid #fff9}
 dialog{margin:0;inset:auto;top:50%;right:clamp(16px,4vw,76px);transform:translateY(-50%);width:min(382px,calc(100% - 32px));padding:26px 29px;max-height:min(850px,93dvh);overflow-y:auto;scrollbar-width:thin;border:1px solid #ffffff30;border-radius:20px;outline:none;color:var(--paper);background:rgba(17,24,24,.94);backdrop-filter:blur(26px);box-shadow:0 12px 100px #0005;letter-spacing:-.015em}
 dialog::backdrop{background:#060c0e2e}
@@ -100,6 +106,10 @@ h2{font-size:22px;letter-spacing:-.045em}
 .panelHead .round{width:34px;height:34px}
 .panelHead svg{width:17px}
 .switches label{padding:9px 0;cursor:pointer}
+.cameraControls{border-top:1px solid #fff2;margin-top:9px;padding-top:6px}
+.level{display:grid;grid-template-columns:auto minmax(52px,1fr) 41px;align-items:center;gap:10px;min-height:34px}
+.level label{display:flex;align-items:center}
+.level output{text-align:right}
 dialog kbd{font:500 12px/1.45 'Bahnschrift',sans-serif;display:inline-block;margin-left:10px;padding:1px 5px;border:1px solid #ffffff35;border-radius:4px;color:#c8cbc5}
 .adjust kbd{margin-right:auto}
 input[type=checkbox]{appearance:none;position:relative;width:39px;height:22px;border-radius:23px;cursor:pointer;background:#ffffff25;margin:0 0 0 auto;transition:background .17s}
@@ -114,9 +124,17 @@ input[type=range]{accent-color:var(--gold);cursor:pointer;width:100%;height:18px
 output,.guide b{font-size:13px;font-weight:500;color:#eed4aa;font-variant-numeric:tabular-nums}
 select{border:1px solid #fff3;background:#293130;color:#fff7e6;border-radius:6px;padding:5px 10px;cursor:pointer;font-size:14px}
 h3{font-size:15px;margin-bottom:8px}
+.guide summary{cursor:pointer;font-size:14px;font-weight:600}
+.guide[open] summary{margin-bottom:7px}
+body:not(.touch) .guide .mobileOnly,body.touch .guide div:not(.mobileOnly){display:none}
 .guide div{color:#e4e6e3c9;font-size:13px;line-height:2.08}
 .panelFoot .glass{height:42px;border-radius:7px;padding:0 15px;font-size:14px;gap:8px}
 .quiet{font-size:13px;color:#dcdcd7b8}
+@media(min-width:701px) and (max-width:920px){
+  .actions{gap:8px}
+  .actions button{padding:0 15px;gap:7px;font-size:15px}
+  #locations{gap:6px}
+}
 @media(max-width:700px){
   :root{--side:24px;--foot:max(36px,env(safe-area-inset-bottom))}
   #tools{top:max(19px,env(safe-area-inset-top));right:20px;gap:8px}
@@ -133,13 +151,26 @@ h3{font-size:15px;margin-bottom:8px}
   .kicker i{width:19px}
   h1{font-size:clamp(44px,12.2vw,64px);margin-block:10px 23px}
   .primary,.glass{height:47px;padding:0 19px;font-size:15px}
-  .primary{gap:15px}
+  .actions{gap:7px}
+  .actions .glass,.actions .primary{gap:7px;padding:0 clamp(9px,3.1vw,17px);font-size:clamp(13px,3.5vw,15px)}
+  .actions svg{width:16px}
   #shade{background:linear-gradient(0deg,#080e0fec,transparent 68%)}
   #tourPlace{display:none}
-  #tourBar{gap:8px}
+  #tourBar{gap:5px;width:min(92%,480px)}
+  #tourBar .round{width:35px;height:35px}
+  #tourTime{letter-spacing:0}
   #hint{max-width:87%;white-space:normal;text-align:center;font-size:13px}
   #toast{font-size:13px}
   dialog{padding:23px}
+}
+@media(max-width:430px){
+  .actions .glass svg{display:none}
+  dialog{padding:20px}
+  .level{gap:6px}
+}
+@media(max-width:365px){
+  .actions button svg,#tourTime{display:none}
+  .actions .primary,.actions .glass{padding-inline:8px}
 }
 @media(max-width:354px){#compare span{display:none}#compare{width:40px;padding:0}}
 @media(max-height:530px) and (orientation:landscape){
@@ -148,6 +179,8 @@ h3{font-size:15px;margin-bottom:8px}
   h1{font-size:45px;margin:4px 0 15px}
   #locations{right:var(--side);left:auto;bottom:var(--foot)}
   .primary,.glass{height:42px;font-size:14px;padding:0 17px}
+  .actions button.glass,.actions button.primary{padding:0 12px;font-size:14px;gap:6px}
+  .actions{gap:7px}
   #tools{top:max(15px,env(safe-area-inset-top))}
   #tools .round,#locations .round{height:37px}
   #tools .round:not(#compare),#locations .round{width:37px}
@@ -155,7 +188,11 @@ h3{font-size:15px;margin-bottom:8px}
   .kicker{font-size:9px}
   .kicker .brand{width:29px}
 }
-@media(max-height:530px) and (orientation:landscape) and (max-width:565px){
+@media(max-height:530px) and (orientation:landscape) and (max-width:692px){
+  .actions .glass svg{display:none}
+  #locations{gap:6px}
+}
+@media(max-height:530px) and (orientation:landscape) and (max-width:610px){
   #locations{bottom:78px;gap:8px;right:20px}
   #locations .stopName{display:none}
   #welcome{left:20px}
@@ -165,6 +202,7 @@ h3{font-size:15px;margin-bottom:8px}
   dialog{padding:18px 24px}
   .panelHead{margin-bottom:8px}
   .switches label{padding:6px 0}
+  .level{min-height:30px}
   .adjust,.guide,.panelFoot{padding-top:10px;margin-top:9px}
   .adjust input{margin-bottom:5px}
   .guide div{line-height:1.77}
@@ -173,6 +211,8 @@ h3{font-size:15px;margin-bottom:8px}
 @media(max-height:762px) and (min-width:701px){
   dialog{padding-block:15px}
   .switches label{padding:4px 0}
+  .level{min-height:27px}
+  .cameraControls{padding-top:4px;margin-top:5px}
   .adjust label{margin-bottom:1px}
   .adjust label:last-child{margin-top:7px}
   .guide div{line-height:1.65}

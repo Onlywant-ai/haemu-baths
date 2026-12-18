@@ -1,8 +1,12 @@
 // On the web, fetch only the selected pair. The Kit keeps one HTML per review.
-import {readFileSync,writeFileSync,mkdirSync,existsSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync,existsSync,copyFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {join} from 'node:path';
 const web=process.argv[2]||'.work/preview';
+mkdirSync(web,{recursive:true});
+for(const name of ['camera.html','camera.css','camera.js','camera-data.js','camera-tracks.mp4']){
+  copyFileSync(join('preview',name),join(web,name));
+}
 for(const set of ['walls','floors','sun']){
   const src='preview/'+set+'.html';
   if(!existsSync(src))continue;

@@ -12,14 +12,14 @@ try{
   for(const [i,[title,cue,,,edition]] of steps.entries()){
     const file=('0'+i).slice(-2)+'.png';
     const frame=readFileSync('.work/making/frames/'+file).toString('base64');
-    const result=await page.evaluate(async ({frame,title,cue,n,i,plan})=>{
+    const result=await page.evaluate(async ({frame,title,cue,n,i,plan,moving})=>{
       const canvas=document.createElement('canvas');
       canvas.width=1080;canvas.height=1920;
-      const g=canvas.getContext('2d',{alpha:false});
+      const g=canvas.getContext('2d',{alpha:moving});
       const img=new Image();
       img.src='data:image/png;base64,'+frame;
       await img.decode();
-      g.drawImage(img,0,0);
+      if(!moving)g.drawImage(img,0,0);
       const fade=g.createLinearGradient(0,0,0,1920);
       for(const [k,a] of [[0,.81],[.21,0],[.61,0],[.827,.83],[.953,.97],[1,.99]])
         fade.addColorStop(k,'rgba(7,22,24,'+a+')');
@@ -45,11 +45,17 @@ try{
         g.fillStyle=j<=i?gold:'#ffffff44';g.fillRect(76+j*(w+8),1730,w,6);
       }
       return canvas.toDataURL().split(',')[1];
-    },{frame,title,cue,n:steps.length,i,plan:edition==='plan'});
-    writeFileSync(dir+'/'+file,Buffer.from(result,'base64'));
+    },{frame,title,cue,n:steps.length,i,plan:edition==='plan',moving:edition==='camera'});
+    writeFileSync(dir+'/'+(edition==='camera'?'motion.png':file),Buffer.from(result,'base64'));
   }
 }finally{await browser.close()}
-execFileSync(process.env.FFMPEG||'ffmpeg',['-hide_banner','-v','error','-y','-framerate','2/3',
-    '-start_number','0','-i',dir+'/%02d.png','-vf','fps=30,format=yuv420p','-frames:v',String(steps.length*45),
+const stillCount=(steps.length-1)*45;
+const filter='[0:v]fps=30,trim=end_frame='+stillCount+',setpts=PTS-STARTPTS,format=yuv420p[stills];'+
+  '[1:v][2:v]overlay=0:0:format=auto:repeatlast=1,trim=end_frame=45,setpts=PTS-STARTPTS,format=yuv420p[moving];'+
+  '[stills][moving]concat=n=2:v=1:a=0[out]';
+execFileSync(process.env.FFMPEG||'ffmpeg',['-hide_banner','-v','error','-y',
+    '-framerate','2/3','-start_number','0','-i',dir+'/%02d.png',
+    '-framerate','30','-start_number','0','-i','.work/making/motion/%02d.png','-i',dir+'/motion.png',
+    '-filter_complex',filter,'-map','[out]','-r','30','-frames:v',String(steps.length*45),
     '-an','-c:v','libx264','-threads','8','-preset','medium','-crf','15','-movflags','+faststart','study/process.mp4'],{stdio:'inherit'});
 console.log(steps.length+' steps, '+steps.length*1.5+' s, portrait 1080 × 1920');

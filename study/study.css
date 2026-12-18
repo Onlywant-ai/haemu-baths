@@ -18,7 +18,10 @@ svg{fill:none;stroke:currentColor;stroke-width:1.8}
 .photograph{align-self:start}
 .stage{position:relative;aspect-ratio:16/9;overflow:hidden;background:#102625;--split:50%;user-select:none;border-radius:3px 3px 0 0}
 .stage img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;object-fit:contain}
-.stage:not(.compare)>:not(#now){display:none}
+.stage:not(.compare)>:not(#now):not(#motion),.stage.compare #motion,#motion[hidden]{display:none}
+#motion{position:absolute;left:3%;bottom:5%;display:flex;gap:10px;align-items:center;color:white;padding:10px 18px;background:#0a2b2cd9;border:1px solid #ffffff61;backdrop-filter:blur(14px);border-radius:5px;font-size:clamp(12px,1.35vw,15px);font-weight:700}
+#motion span{font-size:11px;color:#ffd59d}
+#motion:hover{background:var(--pool)}
 #previous{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
 .label{position:absolute;top:15px;font-size:12px;font-weight:600;color:white;background:#0d2524d9;padding:5px 10px;border-radius:3px}
 .old{left:15px}.next{right:15px}
