@@ -92,11 +92,22 @@ try{
   await p.locator('#seek').press('Home');await wait(0,60);
   await p.click('[data-time="8.25"]');await wait(45,60);
   await choose('walk');await wait(495,60);
+  await choose('run-a');await wait(45,60);
+  assert.equal(await p.textContent('#labelA'),'기존 A · 100%');
+  assert.equal(await p.textContent('#labelB'),'조정한 A · 110%');
+  await layout('a');assert.match(await p.getAttribute('#live','href'),/tour=walk&t=8\.250&review=run-a&run=original/);
+  await layout('b');assert.doesNotMatch(await p.getAttribute('#live','href'),/camera=body|run=original/);
+  await layout('both');await p.click('[data-time="9.6"]');await wait(126,60);await shot('tempo');
+  await testSize(390,844);await shot('tempo-phone');
+  await testSize(320,568);await shot('tempo-small');
+  await testSize(1440,900);await choose('run');await wait(126,60);
+  await choose('run-a');await wait(126,60);
+  await choose('walk');await wait(576,60);
   await p.locator('#seek').press('End');await wait(1079,60);
   await p.locator('#seek').press('Home');await wait(0,60);
   base.searchParams.set('view','light');base.searchParams.set('t','22.7');
   await p.goto(base.href,{waitUntil:'domcontentloaded'});await wait(681,30);
-  base.searchParams.set('view','run');base.searchParams.set('t','8.25');
+  base.searchParams.set('view','run-a');base.searchParams.set('t','8.25');
   await p.goto(base.href,{waitUntil:'domcontentloaded'});await wait(45,60);
   await p.click('#play');
   await p.waitForFunction(()=>{
@@ -105,5 +116,5 @@ try{
   });
   assert.equal(await p.inputValue('#seek'),'299');
   assert.equal(await p.textContent('#clock'),'12.48');
-  assert.deepEqual(errors,[]);console.log('Five comparisons, sprint clock, exact seek, 60/30 fps, dual view, slider, portrait and no autoplay OK');
+  assert.deepEqual(errors,[]);console.log('Six comparisons, both sprint clocks, exact seek, 60/30 fps, dual view, slider, portrait and no autoplay OK');
 }finally{if(errors.length)console.log(errors);await b.close()}

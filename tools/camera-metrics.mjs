@@ -6,7 +6,7 @@ import { recordTake,resumeTake,takeAt,takeDuration,takeRate } from '../src/engin
 import { PerspectiveCamera } from 'three';
 
 const handoff=process.argv[2]==='--handoff',classic=process.argv[2]==='--classic';
-const original=process.argv[2]==='--original-run';
+const original=process.argv.includes('--original-run');
 const dir=handoff||classic||original?'.':process.argv[2]||'.';
 const navigation=await import(pathToFileURL(resolve(dir,'src/engine/navigation.mjs')));
 const tour=await import(pathToFileURL(resolve(dir,'src/engine/tour.mjs')));
@@ -15,7 +15,7 @@ const {resumeTour,duration}=tour;
 const tourAt=classic?tour.classicTourAt:tour.tourAt;
 const FOOTFALLS=classic?tour.CLASSIC_STEPS:tour.FOOTFALLS;
 const blocks=buildWorld(true).colliders;
-const take=recordTake(blocks,Walker,original?0:1);
+const take=recordTake(blocks,Walker,original?0:1,original?1:undefined);
 const {frames,steps}=take;
 const degrees=180/Math.PI;
 const round=v=>Number(v.toFixed(3));
@@ -42,6 +42,16 @@ console.table(Object.entries(sprint).map(([axis,values])=>{
   const speed=values.slice(1).map((v,i)=>(v-values[i])*takeRate);
   return {axis,rmsMm:round(rms(values)),maxMm:round(absmax(values)),rmsMmPerSecond:round(rms(speed))};
 }));
+if(classic){
+  // The two vertical offsets are a sine/cosine pair scaled by the same gain.
+  const phase=f=>Math.atan2(f.mount.up/.024,f.mount.pitch/.0032);
+  let angle=0;
+  for(let i=start+1;i<=end;i++){
+    const d=phase(frames[i])-phase(frames[i-1]);
+    angle+=Math.atan2(Math.sin(d),Math.cos(d));
+  }
+  console.log('Classic vertical motion',{rate:take.runRate,hz:round(angle*takeRate/(end-start)/(2*Math.PI))});
+}
 let path=0;
 for(let j=1;j<frames.length;j++){
   const p=frames[j].base,q=frames[j-1].base;

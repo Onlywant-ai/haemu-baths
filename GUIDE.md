@@ -2,9 +2,9 @@
 
 창틀 그림자가 길게 드리운 폐수영장을 걷는 브라우저용 3D 조명 데모입니다. 해무는 가상의 해안 도시입니다. 건물과 안내판, 사물함과 소품은 코드로 만들었습니다. 북쪽 벽에는 이 프로젝트용으로 제작한 [자유형 선수 모자이크](assets/art/README.md)가 있습니다.
 
-[최신 릴리스](https://github.com/onlywant-ai/haemu-baths/releases/latest)에서 **Haemu.html** 또는 **Haemu-Kit.zip**을 받습니다. 압축을 풀었다면 안에 있는 **index.html**을 Chrome 또는 Edge에서 엽니다. 1.3.1 배포본은 약 65MiB이며 이 실행 파일 하나만 복사해도 됩니다. 시작할 때 인터넷, 개발 서버, 별도 설치가 필요 없습니다. WebGL 2와 부동소수점 렌더 타깃을 지원하는 최신 브라우저에서 하드웨어 가속을 켜고 사용하세요.
+[최신 릴리스](https://github.com/onlywant-ai/haemu-baths/releases/latest)에서 **Haemu.html** 또는 **Haemu-Kit.zip**을 받습니다. 압축을 풀었다면 안에 있는 **index.html**을 Chrome 또는 Edge에서 엽니다. 1.3.2 배포본은 약 65MiB이며 이 실행 파일 하나만 복사해도 됩니다. 시작할 때 인터넷, 개발 서버, 별도 설치가 필요 없습니다. WebGL 2와 부동소수점 렌더 타깃을 지원하는 최신 브라우저에서 하드웨어 가속을 켜고 사용하세요.
 
-[처음 카메라로 산책](index.html?tour=walk) · [B 바디캠](index.html?tour=walk&camera=body) · [고정 시점](index.html?comfort=1) · [카메라 비교](preview/compare.html?view=walk&t=2.27) · [햇빛 비교](preview/compare.html?view=light&t=22.7) · [구현 과정](docs/CAMERA.md) · [다음 작업의 설계](docs/NEXT.md)
+[A로 산책](index.html?tour=walk) · [B 바디캠](index.html?tour=walk&camera=body) · [고정 시점](index.html?comfort=1) · [카메라 비교](preview/compare.html?view=walk&t=2.27) · [햇빛 비교](preview/compare.html?view=light&t=22.7) · [구현 과정](docs/CAMERA.md) · [다음 작업의 설계](docs/NEXT.md)
 
 [햇빛과 그림자 9곳 비교](preview/sun.html) · [오후의 빛 20초](preview/sun-20s.mp4) · [조명 제작 노트](docs/LIGHTING.md) · [16단계 제작 과정](study/index.html) · [상업 이용 확인 범위](docs/USAGE.md)
 
@@ -16,12 +16,14 @@
 
 ## A와 B의 움직임 비교
 
-[달리기 전후 5초](preview/compare.html?view=run)에서 재생을 누르면 7.5초부터 12.5초까지 같은 바디캠 두 대로 달리는 구간이 보입니다. **전**은 기존 B, **후**는 조정한 B입니다. 창틀과 수조 가장자리, 발아래 타일을 보세요. [A와 B 비교](preview/compare.html?view=walk&t=8.25)에서도 같은 시각에 멈출 수 있습니다.
+[A 달리기 전후 5초](preview/compare.html?view=run-a)를 재생해 난간의 움직임을 비교해 보세요. [3D에서 A로 달리기](index.html?tour=walk&review=run-a&t=8.25)를 열고 `X`를 누르면 기존 속도 100%와 조절한 속도 사이를 오갑니다. `O`에서 **달리기 상하 속도**를 100~120%로 조절합니다. 기본값은 110%입니다. 위아래로 움직이는 높이와 좌우 이동은 같습니다.
+
+[B 달리기 전후 5초](preview/compare.html?view=run)에서 재생을 누르면 7.5초부터 12.5초까지 같은 바디캠 두 대로 달리는 구간이 보입니다. **전**은 기존 B, **후**는 조정한 B입니다. 창틀과 수조 가장자리, 발아래 타일을 보세요. [A와 B 비교](preview/compare.html?view=walk&t=8.25)에서도 같은 시각에 멈출 수 있습니다.
 
 [B로 달리기](index.html?tour=walk&camera=body&t=8.25)에서 `X`를 누르면 기존 B와 조정한 B가 바뀝니다. `O`를 열어 **달리기 좌우**를 조절하세요. 0%에서는 이전처럼 위아래로 움직이고, 100%에서는 위아래 움직임이 줄면서 좌우로 최대 18mm 움직입니다. 수평을 유지하려면 **회전과 쏠림**은 0%로 두세요. **32초 투어**에서는 달리기 조절 항목이 숨겨집니다.
 
-1. 첫 화면에서 **카메라 → A 처음**과 **햇빛 → 현재**가 선택됩니다. `I`로 B 바디캠을 켜거나 처음 카메라로 돌아옵니다. 카메라별로 조절한 강도는 페이지를 열어 둔 동안 유지됩니다.
-2. **18초 산책**(`Y`)에서 수조 계단과 젖은 레인을 지날 때 시선을 비교합니다. 처음에는 이동 거리로 걸음을 정합니다. B 바디캠은 속도와 경사에 따라 보폭을 바꾸고 착지와 호흡에 맞춰 높이를 조절합니다. **32초 투어**(`T`)에서는 여섯 장소의 시선 경로까지 달라집니다.
+1. 첫 화면에서 **카메라 → A 기본**과 **햇빛 → 현재**가 선택됩니다. `I`로 B 바디캠을 켜거나 처음 카메라로 돌아옵니다. 카메라별로 조절한 강도는 페이지를 열어 둔 동안 유지됩니다.
+2. **18초 산책**(`Y`)에서 수조 계단과 젖은 레인을 지날 때 시선을 비교합니다. A는 이동 거리로 걸음을 정합니다. B 바디캠은 속도와 경사에 따라 보폭을 바꾸고 착지와 호흡에 맞춰 높이를 조절합니다. **32초 투어**(`T`)에서는 여섯 장소의 시선 경로까지 달라집니다.
 3. 투어에서 버전을 바꾸면 같은 시각에 멈춥니다. `Space` 또는 재생 버튼으로 이어 보세요. [투어 링크](index.html?tour=1)로 열면 자동 재생되지 않습니다. **여기서 걷기**를 누르거나 `W`로 직접 움직일 수 있습니다. 소리는 `M`으로 켭니다.
 4. [나란히 비교](preview/compare.html?view=walk&t=2.27)에서 **경계선**을 고르면 두 장이 겹칩니다. `,`와 `.`는 한 프레임씩 이동합니다. `1`, `2`, `0`은 A, B, 두 화면 순입니다. **첫 작업본**에는 벽과 바닥이 바뀌기 전의 장면도 있습니다. 단일 실행 파일에서는 `I`와 `Q`로 전환합니다. 영상 비교는 키트에 포함됩니다.
 
@@ -94,7 +96,7 @@
 | B | 간접광 비교 시작 및 종료. 경계선은 드래그하거나 방향키로 옮깁니다. |
 | G · V · R | 간접광 · 빛줄기 · 물 반사 전환 |
 | I / Q | 처음 카메라와 B 바디캠 전환 / 초기와 현재 햇빛 전환 |
-| X | B에서 기존 달리기와 조정한 달리기 전환. 직접 걷기와 18초 산책에서 사용 |
+| X | A에서는 달리기 상하 속도, B에서는 좌우 이동을 직전 조절값과 기존 값 사이에서 전환. 직접 걷기와 18초 산책에서 사용 |
 | U | A의 좌우 흔들림, B의 추가 회전과 쏠림 전환. B에서 기본 0% |
 | J | 몸 움직임 전체 전환 |
 | K | 모션 블러와 롤링 셔터 전환. 처음 카메라에서 켜짐, B 바디캠에서 꺼짐 |
@@ -196,10 +198,10 @@ npm.cmd run check
 
 ### 비교 자료 만들기
 
-- `npm.cmd run camera-film`은 [A](preview/classic-18s.mp4), `npm.cmd run run-film`은 [조정한 B](preview/run-18s.mp4)를 1080p·60fps로 촬영합니다. 두 번째 명령에 환경 변수 `HAEMU_RUN=original`을 지정하면 [기존 B](preview/bodycam-18s.mp4)를 만듭니다.
-- `npm.cmd run camera-metrics`는 조정한 B를 측정합니다. `-- --classic`은 A, `-- --original-run`은 기존 B, `-- --handoff`는 3D 투어에서 직접 걷기로 이어지는 순간의 오차를 검사합니다.
-- 세 영상이 준비되면 `npm.cmd run compare-films -- --walk-only`로 [걸음과 렌즈](preview/compare.html?view=walk&t=8.25)와 [달리기 전후](preview/compare.html?view=run)를 만듭니다. 소스의 영상이 웹용으로 축소된 경우 [릴리스](https://github.com/onlywant-ai/haemu-baths/releases/latest)에서 1080p 원본을 받아 `--walk-only` 뒤에 A와 기존 B, 조정한 B의 경로를 순서대로 지정합니다.
-- 전체를 다시 묶으려면 `npm.cmd run compare-films -- classic.mp4 body.mp4 first.mp4 sun.mp4 steady.mp4 hall.mp4 run.mp4`를 실행합니다. 가운데 네 파일에는 각각 1.0.0과 1.1.1, 1.2.2, 첫 작업본의 32초 원본을 넣습니다. [생성 도구](tools/compare-films.mjs)가 대응하는 화면을 한 프레임에 넣습니다.
+- `npm.cmd run camera-film`은 [조정한 A](preview/tempo-18s.mp4), `npm.cmd run run-film`은 [조정한 B](preview/run-18s.mp4)를 1080p·60fps로 촬영합니다. 환경 변수 `HAEMU_RUN=original`을 지정하면 각각 [기존 A](preview/classic-18s.mp4)와 [기존 B](preview/bodycam-18s.mp4)를 만듭니다.
+- `npm.cmd run camera-metrics`는 조정한 B를 측정합니다. `-- --classic`은 조정한 A, `-- --classic --original-run`은 기존 A, `-- --original-run`은 기존 B, `-- --handoff`는 3D 투어에서 직접 걷기로 이어지는 순간의 오차를 검사합니다.
+- 네 영상이 준비되면 `npm.cmd run compare-films -- --walk-only`로 [걸음과 렌즈](preview/compare.html?view=walk&t=8.25), [A 달리기](preview/compare.html?view=run-a), [B 달리기](preview/compare.html?view=run)를 만듭니다. 소스의 영상이 웹용으로 축소된 경우 [릴리스](https://github.com/onlywant-ai/haemu-baths/releases/latest)에서 1080p 원본을 받아 `--walk-only` 뒤에 기존 A, 기존 B, 조정한 B, 조정한 A 경로를 순서대로 지정합니다.
+- 전체를 다시 묶으려면 `npm.cmd run compare-films -- classic.mp4 body.mp4 first.mp4 sun.mp4 steady.mp4 hall.mp4 run.mp4 tempo.mp4`를 실행합니다. 가운데 네 파일에는 각각 1.0.0과 1.1.1, 1.2.2, 첫 작업본의 32초 원본을 넣습니다. [생성 도구](tools/compare-films.mjs)가 대응하는 화면을 한 프레임에 넣습니다.
 - `npm.cmd run camera-review -- ../haemu-111 ../haemu-121`은 1.1.1과 1.2.1을 각각 별도 폴더에 받아 빌드한 뒤 실행합니다. [1.2.2 당시의 비교](preview/camera.html)와 [측정 방법](docs/CAMERA.md)을 보존했습니다.
 - `npm.cmd run sun-film`은 회랑과 계단 밑, 회벽, 서쪽 창, 수조를 차례로 지나는 [20초 영상](preview/sun-20s.mp4)을 만듭니다. `npm.cmd run poster`는 4K 회랑 사진을 만듭니다.
 - `npm.cmd run sun`은 [조명 비교 화면](preview/sun.html)과 [회랑 및 계단 밑 사진](preview/sun-comparison.jpg)을 만듭니다. 새로 시작할 때는 [v1.0.0의 Haemu.html](https://github.com/onlywant-ai/haemu-baths/releases/download/v1.0.0/Haemu.html)을 받아 `npm.cmd run sun -- Haemu.html`을 실행합니다.

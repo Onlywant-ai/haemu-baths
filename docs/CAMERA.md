@@ -1,8 +1,27 @@
 # 발이 닿을 때 카메라는 어떻게 움직일까
 
+## 1.3.2에서 A가 조금 더 빠르게 오르내리게 한 방법
+
+**[A 달리기 전후 5초](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=run-a&v=132)** · [B 달리기 전후](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=run&v=132) · [A와 B 비교](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=walk&t=8.25&v=132) · [3D에서 달리기 직전부터 보기](https://onlywant-ai.github.io/haemu-baths/?tour=walk&review=run-a&t=8.25&v=132)
+
+기존 A는 [충돌 후 실제로 움직인 거리](../src/engine/navigation.mjs)로 발을 디딜 때와 카메라가 오르내리는 때를 함께 정했다. 이 값을 올리면 걸음이 짧아지고 물결과 발소리까지 빨라진다. 이번에는 보폭과 화면의 기울기를 그대로 두고, 카메라의 높이와 가벼운 고개 끄덕임만 함께 앞당겼다.
+
+| 전력 질주 구간 8.90~10.50초 | 기존 A | 조정한 A |
+| --- | ---: | ---: |
+| 초당 오르내리는 횟수 | 4.40회 | 4.84회 |
+| 중심에서 상하 최대 거리 | 31.2mm | 31.2mm |
+| 중심에서 좌우 최대 거리 | 23.4mm | 23.4mm |
+| 화면 기울기 최댓값 | 0.412° | 0.412° |
+
+걷는 속도를 넘을 때부터 가속한 만큼만 조금씩 박자를 앞당긴다. 달리기를 놓으면 남은 차이를 짧은 방향으로 0.8초에 걸쳐 없앤다. 전력 질주 중에는 카메라와 발소리가 매번 일치하지 않는다. 기본 110%로 이 구간을 끝까지 달리면 카메라는 기존 A보다 약 한 번 더 오르내린다.
+
+`X`로 100%와 110%를 전환한다. `O`에서 다른 속도를 골랐다면 `X`는 그 값으로 돌아온다. 18초 산책은 같은 조작을 다시 계산해 어느 시각으로 옮겨도 같은 자세로 이어진다. [검사 코드](../tests/tempo.test.mjs)는 초당 30·60·120·144프레임에서 속도와 높이를 확인한다. 18초 산책에서는 29번의 착지와 그중 물을 밟는 10번의 위치와 시각을 대조한다.
+
+`npm run camera-metrics -- --classic --original-run`과 `npm run camera-metrics -- --classic`으로 두 결과를 확인할 수 있다. 두 32초 투어와 B는 그대로다.
+
 ## 1.3.1에서 B의 달리기를 조정한 방법
 
-[기존 B와 조정한 B의 5초 비교](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=run&v=131) · [A와 B의 18초 비교](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=walk&t=8.25&v=131) · [3D에서 8.25초로 이동](https://onlywant-ai.github.io/haemu-baths/?tour=walk&camera=body&t=8.25&v=131)
+[기존 B와 조정한 B의 5초 비교](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=run&v=132) · [A와 B의 18초 비교](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=walk&t=8.25&v=132) · [3D에서 8.25초로 이동](https://onlywant-ai.github.io/haemu-baths/?tour=walk&camera=body&t=8.25&v=132)
 
 1.2.2에서 수평을 고정하자 달릴 때 착지 충격이 도드라졌다. 같은 18초를 걸으며 B의 보폭과 시선, 렌즈는 그대로 두고 A의 가벼운 좌우 움직임만 가져왔다. B의 반대쪽 발이 닿을 때마다 옆으로 옮기는 방향도 바뀐다. 직접 달리기와 18초 산책이 같은 계산을 사용한다. 처음 카메라 A와 32초 투어 두 편은 유지했다.
 

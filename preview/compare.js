@@ -5,12 +5,16 @@
   const choices=[...document.querySelectorAll('[data-case]')],modes=[...document.querySelectorAll('[data-layout]')];
   const portrait=matchMedia('(max-width:680px) and (orientation:portrait)');
   const walkMarks=[[2.27,'수조 계단'],[6,'낮은 자세'],[8.25,'달리기 직전'],[9.6,'젖은 레인'],[11.2,'멈출 때'],[14.12,'서쪽 창']];
+  const tempoMarks=[[7.5,'걷기'],[8.25,'달리기 직전'],[8.93,'가속'],[9.6,'달리는 중'],[10.5,'젖은 레인'],[11.2,'멈출 때']];
   const runMarks=[[7.5,'걷기'],[8.25,'달리기 직전'],[8.93,'가속'],[9.57,'왼발 착지'],[9.87,'오른발 착지'],[11.2,'멈출 때']];
   const tourMarks=[[.62,'수조 입구'],[6.79,'2층 난간'],[14.02,'샤워실'],[17.12,'창가 역광'],[22.7,'햇살 회랑'],[30.62,'수면 반사']];
   const pairs={
-    walk:{tiles:[0,1],labels:['처음 카메라','바디캠'],intro:'같은 조명에서 같은 방향을 보며 18초 동안 걷습니다.',
-      info:['29걸음. 이동 거리에 따라 몸이 오르내립니다. 달릴 때는 좌우로 최대 23mm 움직이고 수평선도 조금 기웁니다.',
+    walk:{tiles:[0,1],labels:['기본 카메라','바디캠'],intro:'같은 조명에서 같은 방향을 보며 18초 동안 걷습니다.',
+      info:['29걸음. 전력으로 달리면 초당 약 4.84번 오르내립니다. 좌우로 최대 23mm 움직이고 수평선도 조금 기웁니다.',
         '24걸음. 달릴 때만 상하 움직임을 줄이고 발을 디딜 때마다 좌우로 최대 18mm 움직입니다. 수평선은 그대로입니다.']},
+    'run-a':{tiles:[0,1],labels:['기존 A · 100%','조정한 A · 110%'],intro:'수면과 난간을 보세요. 같은 거리를 달릴 때 조정한 A가 한 번 더 오르내립니다.',
+      info:['전력으로 달리면 초당 약 4.40번 오르내립니다. 발을 디딜 때마다 카메라가 한 번씩 움직입니다.',
+        '초당 약 4.84번으로 10% 빨라졌습니다. 위아래로 움직이는 높이와 좌우 흔들림, 보폭은 그대로입니다.']},
     run:{tiles:[0,1],labels:['기존 B','조정한 B'],intro:'18초 산책 중 7.5초부터 12.5초까지입니다. 같은 바디캠으로 달릴 때 난간과 수면이 움직이는 방향을 비교해 보세요.',
       info:['달리면 몸이 위아래로 크게 움직였습니다. 8.9~10.5초에 상하 이동은 최대 56mm였고 좌우 이동은 없었습니다.',
         '같은 구간의 상하 이동은 최대 16mm, 좌우 이동은 최대 18mm입니다. 보폭과 시선, 렌즈는 그대로입니다.']},
@@ -62,9 +66,9 @@
   function link3D(){
     const body=kind==='run'||layout==='b'&&(kind==='walk'||kind==='tour');
     const first=layout==='a'&&kind==='light';
-    const run=kind==='run'?'&review=run'+(layout==='a'?'&run=original':''):'';
+    const run=(kind==='run'||kind==='run-a')?'&review='+kind+(layout==='a'?'&run=original':''):'';
     $('live').href='../index.html?tour='+(clip==='hall'?'1':'walk')+'&t='+time().toFixed(3)
-      +(body?'&camera=body':'')+run+(first?'&light=first':'')+'&v=131';
+      +(body?'&camera=body':'')+run+(first?'&light=first':'')+'&v=132';
   }
   function remember(){
     if(!kind||!film.paused)return;
@@ -99,9 +103,9 @@
     atPending();advance(pending??frame);
   }
   function choose(key,initial=false){
-    const run=key==='run',item=pairs[key],file=key==='walk'||run?key:'hall';
+    const run=key==='run'||key==='run-a',item=pairs[key],file=key==='walk'||run?key:'hall';
     const changed=file!==clip,at=time();
-    // The short B comparison retains timestamps from the full 18 s take.
+    // Both sprint comparisons retain timestamps from the full 18 s take.
     const shared=clip&&clip!=='hall'&&file!=='hall'&&(!run||(at>=7.5&&at<12.5));
     const start=run?7.5:0;
     const current=initial?(Number(params.get('t'))||start):!changed||shared?at:start;
@@ -122,7 +126,7 @@
       $('text'+id).textContent=item.info[i];
       modes[i+2].setAttribute('aria-label',item.labels[i]+'만 보기');
     }
-    $('marks').replaceChildren(...(run?runMarks:key==='walk'?walkMarks:tourMarks).map(([t,name])=>{
+    $('marks').replaceChildren(...(key==='run-a'?tempoMarks:run?runMarks:key==='walk'?walkMarks:tourMarks).map(([t,name])=>{
       const e=document.createElement('button'),l=document.createElement('time');
       e.dataset.time=t;l.textContent=stamp(Math.round(fps*t)/fps);
       e.append(l,name);e.onclick=()=>seek((t-origin)*fps);
@@ -134,8 +138,8 @@
       callback=0;
       $('loading').hidden=false;$('loading').textContent='장면 준비 중…';
       const path='compare-'+file;
-      poster=new Image();poster.onload=display;poster.src=path+'.jpg?v=131';
-      film.src=path+'.mp4?v=131';film.preload='auto';film.load();
+      poster=new Image();poster.onload=display;poster.src=path+'.jpg?v=132';
+      film.src=path+'.mp4?v=132';film.preload='auto';film.load();
       film.playbackRate=$('speed').getAttribute('aria-pressed')==='true'?.5:1;
       pending=current>origin?clamp((current-origin)*fps):null;
     }

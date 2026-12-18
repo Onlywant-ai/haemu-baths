@@ -1,7 +1,7 @@
 import {buildWorld} from './scene/world.mjs';
 import {inundated} from './scene/bedding.mjs';
 import {createEngine} from './engine/renderer.mjs';
-import {clamp,STOPS,Walker,ClassicWalker,switchWalker,validFooting} from './engine/navigation.mjs';
+import {clamp,STOPS,Walker,ClassicWalker,CLASSIC_RUN_RATE,switchWalker,validFooting} from './engine/navigation.mjs';
 import {BODY} from './engine/bodycam.mjs';
 import {tourAt,resumeTour,duration,FOOTFALLS,classicTourAt,CLASSIC_STEPS} from './engine/tour.mjs';
 import {recordTake,resumeTake,takeAt,takeDuration} from './engine/walk-take.mjs';
@@ -13,15 +13,18 @@ const params=new URLSearchParams(location.search);
 const testMode=params.get('test')==='1';
 const pad=n=>String(n).padStart(2,'0');
 const labels={useGI:'간접광',useMirror:'물 반사',shafts:'빛줄기',torchOn:'손전등',optics:'렌즈 효과'};
-const levels={sway:'몸 움직임',lateral:'좌우 흔들림',runMix:'달리기 좌우',motionBlur:'모션 블러'};
+const levels={sway:'몸 움직임',lateral:'좌우 흔들림',runMix:'달리기 좌우',runRate:'달리기 상하 속도',motionBlur:'모션 블러'};
 const touch=matchMedia('(pointer:coarse)').matches;
 const reduced=params.get('comfort')==='1'||matchMedia('(prefers-reduced-motion: reduce)').matches;
 const initialFirst=params.get('light')==='first';
-let classic=params.get('camera')!=='body',switching=false;
+const initialClassic=params.get('camera')!=='body';
+let classic=initialClassic,switching=false;
+const originalRun=()=>classic===initialClassic&&params.get('run')==='original';
 const cameraDefaults=()=>({sway:reduced?0:1,lateral:reduced?0:classic?1:BODY.lateral,
-  runMix:reduced||classic||params.get('run')==='original'?0:BODY.runMix,
+  runMix:reduced||classic||originalRun()?0:BODY.runMix,
+  runRate:!classic||reduced||originalRun()?1:CLASSIC_RUN_RATE,
   motionBlur:!reduced&&classic?1:0,optics:!reduced});
-const onLevels=()=>({sway:1,lateral:classic?1:.05,runMix:1,motionBlur:1});
+const onLevels=()=>({sway:1,lateral:classic?1:.05,runMix:1,runRate:CLASSIC_RUN_RATE,motionBlur:1});
 const restore=onLevels();
 const defaults={useGI:true,useMirror:true,shafts:true,torchOn:false,ev:0,wetness:1,quality:touch?0:2,stage:0};
 const options={...defaults,...cameraDefaults()},sound=new Sound();
@@ -31,7 +34,8 @@ let divider=.5,discontinuity=true,previousShot=-1;
 let oneTake=false,calm=false,walkingFov=64;
 const takes=new Map(),tuning=new Map();
 function take(){
-  if(!takes.has(classic))takes.set(classic,recordTake(world.colliders,classic?ClassicWalker:Walker));
+  if(!takes.has(classic)||(classic&&takes.get(classic).runRate!==options.runRate))
+    takes.set(classic,recordTake(world.colliders,classic?ClassicWalker:Walker,BODY.runMix,options.runRate));
   return takes.get(classic);
 }
 const lengthOfTour=()=>oneTake?takeDuration:duration;
@@ -70,10 +74,10 @@ function matchReview(){
   const link=$('sideBySide');
   if(!link)return;
   const inTour=mode==='tour';
-  const run=inTour&&oneTake&&!classic&&params.get('review')==='run'&&playhead>=7.5&&playhead<12.5;
-  const view=run?'run':inTour&&oneTake?'walk':comparingLight?'light':inTour?'tour':'walk';
+  const run=inTour&&oneTake&&['run-a','run'].includes(params.get('review'))&&playhead>=7.5&&playhead<12.5;
+  const view=run?(classic?'run-a':'run'):inTour&&oneTake?'walk':comparingLight?'light':inTour?'tour':'walk';
   const time=inTour?playhead.toFixed(3):view==='light'?'22.7':classic?'2.27':'8.25';
-  link.href='./preview/compare.html?view='+view+'&t='+time+'&v=131';
+  link.href='./preview/compare.html?view='+view+'&t='+time+'&v=132';
 }
 function versionControls(){
   const first=engine.firstLight;
@@ -88,8 +92,8 @@ function changeCamera(useClassic){
   comparingLight=false;matchReview();
   if(useClassic===classic)return;
   if(mode==='tour')play(false);
-  const {sway,lateral,runMix,motionBlur,optics}=options;
-  tuning.set(classic,{values:{sway,lateral,runMix,motionBlur,optics},restore:{...restore}});
+  const {sway,lateral,runMix,runRate,motionBlur,optics}=options;
+  tuning.set(classic,{values:{sway,lateral,runMix,runRate,motionBlur,optics},restore:{...restore}});
   classic=useClassic;
   const saved=tuning.get(classic);
   Object.assign(options,saved?.values??cameraDefaults());
@@ -98,7 +102,7 @@ function changeCamera(useClassic){
   previousShot=-1;
   discontinuity=true;
   renderTools();
-  if(mode==='walk')toast(classic?'A · 처음 카메라':'B · 바디캠');
+  if(mode==='walk')toast(classic?'A · 기본 카메라':'B · 바디캠');
 }
 async function changeLight(first){
   comparingLight=true;matchReview();
@@ -123,10 +127,15 @@ async function changeLight(first){
     renderTools();
   }
 }
-function canTuneRun(){return !classic&&(mode!=='tour'||oneTake);}
+function canTuneRun(){return mode!=='tour'||oneTake;}
+function runControls(){
+  $('runRow').hidden=classic||!canTuneRun();
+  $('rateRow').hidden=!classic||!canTuneRun();
+  if(classic)player.runRate=options.runRate;
+}
 function renderTools(){
   versionControls();
-  $('runRow').hidden=!canTuneRun();
+  runControls();
   levels.lateral=classic?'좌우 흔들림':'회전과 쏠림';
   $('sideName').textContent=levels.lateral;
   for(const k of Object.keys(labels))$(k).checked=options[k];
@@ -149,9 +158,10 @@ function toggle(k){
   if(!$('panel').open)toast(labels[k]+(options[k]?' 켬':' 끔'));
 }
 function toggleLevel(k){
-  if(options[k]>0){restore[k]=options[k];options[k]=0;}
+  const off=k==='runRate'?1:0;
+  if(options[k]>off){restore[k]=options[k];options[k]=off;}
   else options[k]=restore[k];
-  if(k==='sway'||k==='lateral'||k==='runMix')discontinuity=true;
+  if(k==='sway'||k==='lateral'||k==='runMix'||k==='runRate')discontinuity=true;
   renderTools();
   toast(levels[k]+' '+Math.round(100*options[k])+'%');
 }
@@ -205,7 +215,7 @@ function setMode(next){
   }
   previousShot=-1;
   mode=next;body.dataset.mode=next;
-  $('runRow').hidden=!canTuneRun();
+  runControls();
   body.classList.remove('hide','interact','fallback');
   clearMotion();hint('');
   $('toast').classList.remove('show');
@@ -349,9 +359,9 @@ function bindControls(){
   $('playPause').onclick=()=>play(!playing);
   $('scrub').oninput=e=>{playhead=+e.target.value;discontinuity=true;wakeBar();};
   for(const k of Object.keys(levels))$(k).oninput=e=>{
-    options[k]=+e.target.value*.01;
-    if(options[k]>0)restore[k]=options[k];
-    if(k==='sway'||k==='lateral'||k==='runMix')discontinuity=true;
+    options[k]=+e.target.value/100;
+    if(options[k]>(k==='runRate'?1:0))restore[k]=options[k];
+    if(k==='sway'||k==='lateral'||k==='runMix'||k==='runRate')discontinuity=true;
     renderTools();
   };
   for(const k of Object.keys(labels))$(k).onchange=()=>toggle(k);
@@ -428,7 +438,7 @@ function bindKeyboard(){
     if(code==='KeyQ')changeLight(!engine.firstLight);
     if(code==='KeyJ')toggleLevel('sway');
     if(code==='KeyU')toggleLevel('lateral');
-    if(code==='KeyX'&&canTuneRun())toggleLevel('runMix');
+    if(code==='KeyX'&&canTuneRun())toggleLevel(classic?'runRate':'runMix');
     if(code==='KeyK')toggleLevel('motionBlur');
     if(code==='KeyH')body.classList.toggle('hide');
     if(code==='KeyM')audio();

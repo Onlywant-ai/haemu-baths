@@ -1,7 +1,7 @@
 // A repeatable take on the real walking controller. Directions are world space
 // so the same stick path can be compared across different camera treatments.
 import { BODY, mountedPose } from './bodycam.mjs';
-import { Walker, ClassicWalker, EYE, clamp } from './navigation.mjs';
+import { Walker, ClassicWalker, CLASSIC_RUN_RATE, EYE, clamp } from './navigation.mjs';
 import { inundated } from '../scene/bedding.mjs';
 
 export const takeDuration=18;
@@ -65,9 +65,10 @@ export function resumeTake(walker,time,locked=false){
   walker.pitch=walker.lastPitch=aim.pitch;
 }
 
-export function recordTake(blocks,Controller=Walker,runMix=BODY.runMix){
-  const walker=new Controller(blocks),steps=[],frames=[];
+export function recordTake(blocks,Controller=Walker,runMix=BODY.runMix,runRate=CLASSIC_RUN_RATE){
   const classic=Controller===ClassicWalker,live=classic||Controller===Walker;
+  const walker=classic?new Controller(blocks,runRate):new Controller(blocks);
+  const steps=[],frames=[];
   const lateral=classic?1:BODY.lateral;
   walker.place(takeStart);
   const camera={position:{set(x,y,z){this.p=[x,y,z];}},rotation:{set(pitch,yaw,roll){Object.assign(this,{pitch,yaw,roll});}}};
@@ -85,7 +86,7 @@ export function recordTake(blocks,Controller=Walker,runMix=BODY.runMix){
       mount:classic?walker.mount():live?{...walker.rig.offset}:null,
       rawYaw:aim.yaw,rawPitch:aim.pitch,speed:walker.speed,effort:walker.rig?.effort??0,air:walker.rig?.air??0});
   }
-  return {frames,steps,lateral,runMix};
+  return {frames,steps,lateral,runMix,runRate:walker.runRate};
 }
 
 // Scrub a cached take without integrating the springs a second time.

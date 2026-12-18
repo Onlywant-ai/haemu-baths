@@ -152,16 +152,36 @@ export class Walker extends Capsule {
   }
 }
 
-// Camera used from the first hall through v1.1.1. Keep the actual velocity
-// filter, distance phase and head response so this remains a direct comparison.
+// The physical gait is the one used in the first hall. Only the vertical
+// camera motion has a separate clock during a sprint. A rate of 1 restores A.
+export const CLASSIC_RUN_RATE=1.10;
+const smooth=x=>x*x*(3-2*x);
 export class ClassicWalker extends Capsule {
-  constructor(blocks){
+  constructor(blocks,runRate=CLASSIC_RUN_RATE){
     super(blocks);
+    this.runRate=runRate;
     this.step=this.phase=0;
     this.place(STOPS[0]);
   }
   brake(){
     this.vx=this.vz=this.speed=this.motion=this.roll=0;
+    this.liftLead=this.settle=this.returnFrom=0;
+  }
+  advanceLift(distancePhase,running,dt){
+    // Integrate the extra phase only over distance accepted after collision.
+    // Multiplying the full phase by the rate would jump on every shift press.
+    const sprint=running?smooth(clamp((this.speed-BODY.walk)/(BODY.run-BODY.walk),0,1)):0;
+    const extra=clamp(this.runRate-1,0,.20);
+    if(sprint>0&&extra>0){
+      this.liftLead=(this.liftLead+2*distancePhase*sprint*extra)%(2*Math.PI);
+      this.settle=0;
+    }else if(this.liftLead!==0){
+      // Ease the remaining fraction of a cycle back to the walking gait
+      // along the short arc. This affects neither foot parity nor cadence.
+      if(!this.settle)this.returnFrom=Math.atan2(Math.sin(this.liftLead),Math.cos(this.liftLead));
+      this.settle=Math.min(1,this.settle+dt/.8);
+      this.liftLead=this.returnFrom*(1-smooth(this.settle));
+    }
   }
   update(dt,fwd,strafe,running,crouch,sway,stepEvent) {
     const speed=(crouch?1.47:running?4.07:2.34)/Math.max(1,Math.hypot(fwd,strafe));
@@ -173,7 +193,9 @@ export class ClassicWalker extends Capsule {
     const moved=Math.hypot(this.x-x,this.z-z);
     this.speed=moved/Math.max(.001,dt);
     this.motion=approach(this.motion,Math.min(1.3,this.speed*.43),9,dt);
-    this.phase+=moved*(running?3.4:4.08);
+    const advance=moved*(running?3.4:4.08);
+    this.phase+=advance;
+    this.advanceLift(advance,running&&!crouch,dt);
     if(this.phase>this.step*Math.PI+.64){
       this.step++;
       const side=(this.step%2===0?-.109:.109);
@@ -183,8 +205,9 @@ export class ClassicWalker extends Capsule {
     this.roll=approach(this.roll,(-.009*strafe+Math.sin(this.phase)*.008)*this.motion,9,dt);
   }
   mount(){
-    return {right:.018*Math.cos(this.phase)*this.motion,up:.024*this.motion*Math.sin(2*this.phase),
-      pitch:.0032*Math.cos(2*this.phase)*this.motion,roll:this.roll,forward:0,yaw:0};
+    const vertical=2*this.phase+this.liftLead;
+    return {right:.018*Math.cos(this.phase)*this.motion,up:.024*this.motion*Math.sin(vertical),
+      pitch:.0032*Math.cos(vertical)*this.motion,roll:this.roll,forward:0,yaw:0};
   }
   apply(camera,sway=1,lateral=1,aim=this){
     const p=mountedPose(this.x,this.eyeY,this.z,aim.yaw,aim.pitch,this.mount(),sway,lateral);

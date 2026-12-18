@@ -75,7 +75,7 @@ footer a{font-weight:600;color:var(--teal)}
  #marks button{justify-content:flex-start;padding:7px 11px}
  #cases button{padding:7px 14px}
 }
-@media(max-width:875px){
+@media(max-width:955px){
  header{height:62px;gap:12px}
  .brand{font-size:16px;gap:8px}
  .brand svg{width:32px}
@@ -111,16 +111,14 @@ footer a{font-weight:600;color:var(--teal)}
  #notes{grid-template-columns:1fr}
  #marks{grid-template-columns:repeat(2,1fr)}
 }
-@media(max-width:470px){
- #cases button[data-case=tour] span,#cases button[data-case=run] span{display:none}
- #cases button{padding-inline:4px;font-size:13px}
- #cases button:first-child{flex-grow:1.45}
+@media(max-width:590px){
+ #cases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #cases button{padding:7px 3px;font-size:13px}
 }
 @media(max-width:370px){
  #marks time,#clock{font-size:11px}
  #cases button,#marks button{font-size:12px}
  #cases button{padding-inline:3px}
- #cases button:first-child span{display:none}
  #marks button{gap:4px}
  .transport button{min-width:28px}
  #seek{margin:0 3px}

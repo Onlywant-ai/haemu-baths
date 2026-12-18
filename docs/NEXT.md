@@ -8,7 +8,8 @@
 
 - [투어 시선](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=tour&t=6.8)에서 A는 주변을 살피며 급히 이동하는 인상이고 B는 천천히 카메라를 돌려 찍는 인상이다. 두 경로 모두 보관한다. 다음 장면은 무엇을 보여 줄지 먼저 정하고 긴장감을 주려면 A, 공간을 둘러보려면 B부터 검토한다.
 - [햇빛](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=light&t=22.7)은 B에서 그림자의 윤곽이 조금 더 또렷하게 보였다. 태양 고도도 바뀌어 바닥에 그림자가 떨어지는 위치가 다르다. 다음에는 태양의 고도와 방위, 노출, 창밖 수목, 재질을 고정하고 그림자 계산만 바꿔 본다. 태양 위치가 다른 두 화면은 빛의 분위기를 보는 용도로 남긴다.
-- [달리기 전후](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=run&v=131)는 발을 디딜 때 카메라가 움직이는 방향만 따로 본 사례다. 보폭과 착지 시각을 먼저 정한 다음, 수평을 유지한 채 상하와 좌우의 이동 폭과 속도를 비교한다. 달리기를 멈췄을 때와 벽에 막혔을 때도 확인한다.
+- [A의 달리기](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=run-a&v=132)처럼 리듬만 바꾸려면 초당 오르내리는 횟수와 움직이는 폭을 각각 기록한다. 발을 디딜 때마다 소리와 화면이 일치해야 하는 작품이라면 속도를 100%로 둔다.
+- [B의 달리기](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=run&v=132)는 발을 디딜 때 카메라가 움직이는 방향만 따로 본 사례다. 보폭과 착지 시각을 먼저 정한 다음, 수평을 유지한 채 상하와 좌우의 이동 폭과 속도를 비교한다. 달리기를 멈췄을 때와 벽에 막혔을 때도 확인한다.
 
 ## 처음 버전을 보관해야 하는 이유
 

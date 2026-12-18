@@ -22,7 +22,7 @@ const prior=process.env.HAEMU_PRIOR;
 const modern=run==='run'||process.env.HAEMU_CAMERA==='body',first=process.env.HAEMU_LIGHT==='first';
 const originalRun=process.env.HAEMU_RUN==='original';
 const controller=camera&&prior?(await import(pathToFileURL(resolve(prior,'src/engine/navigation.mjs')))).Walker:modern?Walker:ClassicWalker;
-const take=camera?recordTake(buildWorld(true).colliders,controller,originalRun?0:1):null;
+const take=camera?recordTake(buildWorld(true).colliders,controller,originalRun?0:1,originalRun?1:undefined):null;
 const preview=process.env.HAEMU_PREVIEW_DIR||'preview';
 const url=pathToFileURL(resolve(process.env.HAEMU_FILE||'index.html')).href+'?test=1'+(modern?'&camera=body':'')+(first?'&light=first':'');
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',headless:true,
@@ -70,7 +70,7 @@ try{
     }
   }
   if(detail||sample||run==='film'){
-    const output=sample?'.work/sample.mp4':preview+'/'+(camera?(modern?(originalRun?'bodycam-18s.mp4':'run-18s.mp4'):'classic-18s.mp4'):sun?'sun-20s.mp4':floors?'floors-18s.mp4':walls?'walls-12s.mp4':'haemu-32s.mp4');
+    const output=sample?'.work/sample.mp4':preview+'/'+(camera?(modern?(originalRun?'bodycam-18s.mp4':'run-18s.mp4'):(originalRun?'classic-18s.mp4':'tempo-18s.mp4')):sun?'sun-20s.mp4':floors?'floors-18s.mp4':walls?'walls-12s.mp4':'haemu-32s.mp4');
     const encoder=spawn('ffmpeg',[
       '-loglevel','error','-y','-framerate',String(fps),'-f','image2pipe','-vcodec','mjpeg','-i','pipe:0',
       '-f','s16le','-ar','48000','-ac','2','-i',audio,
