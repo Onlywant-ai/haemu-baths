@@ -2,7 +2,7 @@
 
 창틀 그림자가 길게 드리운 폐수영장을 걷는 브라우저용 3D 조명 데모입니다. 해무는 가상의 해안 도시입니다. 건물과 안내판, 사물함과 소품은 코드로 만들었습니다. 북쪽 벽에는 이 프로젝트용으로 제작한 [자유형 선수 모자이크](assets/art/README.md)가 있습니다.
 
-[최신 릴리스](https://github.com/onlywant-ai/haemu-baths/releases/latest)에서 **Haemu.html** 또는 **Haemu-Kit.zip**을 받습니다. 압축을 풀었다면 안에 있는 **index.html**을 Chrome 또는 Edge에서 엽니다. 1.1 배포본은 약 62MiB이며 이 실행 파일 하나만 복사해도 됩니다. 시작할 때 인터넷, 개발 서버, 별도 설치가 필요 없습니다. WebGL 2와 부동소수점 렌더 타깃을 지원하는 최신 브라우저에서 하드웨어 가속을 켜고 사용하세요.
+[최신 릴리스](https://github.com/onlywant-ai/haemu-baths/releases/latest)에서 **Haemu.html** 또는 **Haemu-Kit.zip**을 받습니다. 압축을 풀었다면 안에 있는 **index.html**을 Chrome 또는 Edge에서 엽니다. 1.1.1 배포본은 약 62MiB이며 이 실행 파일 하나만 복사해도 됩니다. 시작할 때 인터넷, 개발 서버, 별도 설치가 필요 없습니다. WebGL 2와 부동소수점 렌더 타깃을 지원하는 최신 브라우저에서 하드웨어 가속을 켜고 사용하세요.
 
 [햇빛과 그림자 9곳 비교](preview/sun.html) · [오후의 빛 20초](preview/sun-20s.mp4) · [조명 제작 노트](docs/LIGHTING.md) · [15단계 제작 과정](study/index.html) · [상업 이용 확인 범위](docs/USAGE.md)
 
@@ -144,7 +144,7 @@ npm.cmd run shadow-check
 npm.cmd run verify-assets
 ```
 
-`build`는 소스, 셰이더, 압축 조명 맵 및 재질 파일을 하나의 `index.html`에 넣습니다. `test`는 장면 해시와 광량 맵의 일치, 타일과 줄눈의 연결, 벽과 바닥의 조명 좌표, 파편과 수위, 계단과 충돌, 투어 전체 경로를 검사합니다. `check`는 설치된 Chrome으로 실행 화면의 반사와 파문, 수위별 변화, 마우스와 터치 입력을 확인합니다. `shadow-check`는 가림막과 표면 간격을 바꿔 그림자의 폭과 위치를 측정합니다. `verify-assets`는 재질 해시와 Three.js 고지를 확인합니다. Edge를 쓰려면 먼저 PowerShell에서 `$env:BROWSER = 'msedge'`를 설정합니다.
+`build`는 소스, 셰이더, 압축 조명 맵 및 재질 파일을 하나의 `index.html`에 넣습니다. 1.1.1부터는 HTML에 넣는 문서와 셰이더의 줄바꿈을 LF로 맞춥니다. 배포한 실행 파일은 릴리스의 `SHA256SUMS.txt`에서 확인할 수 있습니다. `test`는 장면 해시와 광량 맵의 일치, 타일과 줄눈의 연결, 벽과 바닥의 조명 좌표, 파편과 수위, 계단과 충돌, 투어 전체 경로를 검사합니다. `check`는 설치된 Chrome으로 실행 화면의 반사와 파문, 수위별 변화, 마우스와 터치 입력을 확인합니다. `shadow-check`는 가림막과 표면 간격을 바꿔 그림자의 폭과 위치를 측정합니다. `verify-assets`는 재질 해시와 Three.js 고지를 확인합니다. Edge를 쓰려면 먼저 PowerShell에서 `$env:BROWSER = 'msedge'`를 설정합니다.
 
 구조나 태양, 재질의 대표 색을 바꾸면 조명을 다시 계산합니다. Windows에서는 Visual Studio의 C++ 데스크톱 도구와 AVX2 지원 CPU를 사용합니다. 다른 환경에서는 C++17 컴파일러를 `CXX` 환경 변수로 지정할 수 있습니다.
 

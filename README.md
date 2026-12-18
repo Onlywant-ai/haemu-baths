@@ -12,7 +12,7 @@
 
 창에서 먼 벽일수록 창살의 윤곽이 흐려집니다. 반대로 난간이 바닥과 만나는 곳에는 가느다란 그림자가 남습니다. 서쪽 창의 깨진 부분과 색유리를 구분하고 나뭇잎 사이를 통과한 빛까지 계산했습니다.
 
-**[9곳의 햇빛 전후 비교](https://onlywant-ai.github.io/haemu-baths/preview/sun.html)** · [20초 조명 영상](https://onlywant-ai.github.io/haemu-baths/preview/sun-20s.mp4) · [빛과 그림자를 계산한 방법](docs/LIGHTING.md) · [4K 사진](https://github.com/onlywant-ai/haemu-baths/releases/download/v1.1.0/Haemu-4K.png)
+**[9곳의 햇빛 전후 비교](https://onlywant-ai.github.io/haemu-baths/preview/sun.html)** · [20초 조명 영상](https://onlywant-ai.github.io/haemu-baths/preview/sun-20s.mp4) · [빛과 그림자를 계산한 방법](docs/LIGHTING.md) · [4K 사진](https://github.com/onlywant-ai/haemu-baths/releases/download/v1.1.1/Haemu-4K.png)
 
 ## 걸어 보며 확인할 곳
 

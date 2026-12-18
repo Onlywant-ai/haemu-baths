@@ -5,7 +5,9 @@ const web=process.argv[2]==='--pages';
 const url=path=>'./'+path+'?v='+createHash('sha256').update(readFileSync(path)).digest('hex').slice(0,12);
 const photo=(path,type='jpeg')=>web?url(path):'data:image/'+type+';base64,'+base64(path);
 const scans=['worn_mossy_plasterwall','rough_plaster_broken','rusty_metal_04','concrete_floor_damaged_01','weathered_brown_planks','dry_decay_leaves'];
-const get=(p)=>readFileSync(p,'utf8');
+// Git, the source kit and editors can use different line endings. Normalize
+// the text embedded verbatim, including shader strings and the MIT notice.
+const get=p=>readFileSync(p,'utf8').replace(/\r\n?/g,'\n');
 const base64=p=>readFileSync(p).toString('base64');
 const bake=JSON.parse(get('assets/bake.json'));
 const packed=(set,names)=>names.map(asset=>['color.webp','normal.jpg','har.jpg'].map(kind=>
@@ -20,8 +22,8 @@ const media={
 const result=await build({
   entryPoints:['src/main.mjs'],platform:'browser',format:'iife',target:['es2022'],
   bundle:true,write:false,minify:true,legalComments:'none',charset:'utf8',
-  loader:{'.glsl':'text'},
   plugins:[{name:'embed-media',setup(b){
+    b.onLoad({filter:/\.glsl$/},({path})=>({contents:get(path),loader:'text'}));
     b.onResolve({filter:/^virtual:media$/},()=>({path:'media',namespace:'media'}));
     b.onLoad({filter:/.*/,namespace:'media'},()=>({contents:JSON.stringify(media),loader:'json'}));
   }}]

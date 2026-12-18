@@ -87,6 +87,8 @@
 | [stage-floors](https://github.com/onlywant-ai/haemu-baths/tree/stage-floors) | 바닥, 파문, 모자이크와 안내문 | 1,798,415 | 1,280 |
 | [stage-sun](https://github.com/onlywant-ai/haemu-baths/tree/stage-sun) | 창과 수목, 거리별 그림자와 간접광 방향 | 1,798,415 | 2,048 |
 
+1.1.1에서는 HTML과 스타일, 셰이더, 사용권 고지의 줄바꿈을 빌드할 때 통일했다. 같은 버전의 의존성과 조명 데이터를 쓸 때 GitHub에서 받은 소스와 오프라인 키트에서 만든 HTML이 바이트 단위로 일치하는지 확인했다.
+
 각 태그를 별도의 폴더에 받아 `npm ci`, `npm run build`를 실행하거나 [첫 릴리스](https://github.com/onlywant-ai/haemu-baths/releases/tag/v1.0.0)에서 초기 세 버전의 HTML을 받는다. 네 번째 실행본은 여기서 직접 빌드한다. 아래 명령은 현재 소스 폴더에서 실행한다. 준비물은 Node.js 22 이상, 하드웨어 가속을 켠 Chrome, FFmpeg다.
 
 ```sh
