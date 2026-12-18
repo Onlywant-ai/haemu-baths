@@ -18,7 +18,7 @@
 
 1.1에서 추가한 [나무](../src/scene/garden.mjs), [유리의 투과율](../src/scene/daylight.mjs), [그림자와 산란광](LIGHTING.md)은 코드로 생성했습니다. 비교 사진과 영상은 해무 수영장 자체의 실행 화면입니다. 외부 작품에 등장하는 수영장의 이름과 로고를 제품명이나 표지로 쓰지 않았습니다.
 
-1.2에서는 [보행과 상체 움직임](../src/engine/bodycam.mjs), [렌즈와 셔터](../src/shaders/lens.frag.glsl), [호흡과 발소리](../src/engine/audio.mjs)를 이 프로젝트에서 구현했습니다. [18초 비교 화면](../preview/camera.html)의 세 장면은 이전 실행본과 새 실행본에 직접 구성한 조작 입력을 넣어 촬영했습니다. [제작자가 공개한 시연](https://x.com/Dimillian/status/2131676819099361417)은 움직임을 비교하는 데만 썼습니다. 외부 녹화·녹음 파일이나 새 텍스처를 넣지 않았습니다. [영상 분석용 Python 스크립트](../tools/measure-motion.py)는 선택 사항으로 NumPy와 OpenCV를 별도로 사용합니다. 두 패키지는 배포물에 포함하지 않았습니다.
+1.2에서는 [보행과 상체 움직임](../src/engine/bodycam.mjs), [렌즈와 셔터](../src/shaders/lens.frag.glsl), [호흡과 발소리](../src/engine/audio.mjs)를 이 프로젝트에서 구현했습니다. 1.2.1의 [18초 비교 화면](../preview/camera.html)에는 좌우 흔들림 조정 전후가 추가되었습니다. 네 화면 모두 이전 실행본과 새 실행본에 직접 구성한 조작 입력을 넣어 촬영했습니다. [제작자가 공개한 시연](https://x.com/Dimillian/status/2131676819099361417)은 움직임을 비교하는 데만 썼습니다. 외부 녹화·녹음 파일이나 새 텍스처를 넣지 않았습니다. [영상 분석용 Python 스크립트](../tools/measure-motion.py)는 선택 사항으로 NumPy와 OpenCV를 별도로 사용합니다. 두 패키지는 배포물에 포함하지 않았습니다.
 
 ## 이 저장소를 보는 사람에게
 

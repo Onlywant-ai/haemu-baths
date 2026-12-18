@@ -8,13 +8,13 @@
 
 ## 계단에서 서쪽 창까지, 18초
 
-[![수조에서 창 쪽으로 돌아보는 순간. 왼쪽은 1.1.1, 오른쪽은 1.2의 바디캠](preview/camera-comparison.jpg)](https://onlywant-ai.github.io/haemu-baths/preview/camera.html?t=2.97)
+[![수조에서 창 쪽으로 돌아보는 순간. 왼쪽은 기존 100%, 오른쪽은 좌우 흔들림을 20%로 낮춘 바디캠](preview/camera-comparison.jpg)](https://onlywant-ai.github.io/haemu-baths/preview/camera.html?t=2.97)
 
-**[18초 바디캠 체험](https://onlywant-ai.github.io/haemu-baths/?tour=body)** · **[같은 걸음을 세 단계로 비교](https://onlywant-ai.github.io/haemu-baths/preview/camera.html)** · [완성 영상](https://onlywant-ai.github.io/haemu-baths/preview/bodycam-18s.mp4)
+**[18초 바디캠 체험](https://onlywant-ai.github.io/haemu-baths/?tour=body)** · **[좌우 흔들림 전후 비교](https://onlywant-ai.github.io/haemu-baths/preview/camera.html)** · [완성 영상](https://onlywant-ai.github.io/haemu-baths/preview/bodycam-18s.mp4)
 
 계단을 내려갈 때는 보폭이 짧아지고, 창을 돌아볼 때는 어깨가 한 박자 늦게 따라옵니다. 발이 젖은 타일에 닿는 순간 물결과 발소리가 함께 시작됩니다. 달리다 멈추면 몇 초간 숨이 남습니다.
 
-첫 화면에서 `Y`로 시작하고 `M`으로 소리를 켭니다. 일시정지한 뒤 **여기서 걷기**를 누르면 그 걸음부터 직접 조작합니다. `J`로 몸의 움직임, `K`로 모션 블러와 롤링 셔터, `L`로 렌즈를 따로 켜고 끌 수 있습니다. `O`에서 움직임과 흐림을 줄일 수 있습니다.
+첫 화면에서 `Y`로 시작하고 `M`으로 소리를 켭니다. 일시정지한 뒤 **여기서 걷기**를 누르면 그 걸음부터 직접 조작합니다. **`U`를 누르면 좌우 흔들림만 꺼집니다.** 발을 디딜 때의 높이와 보폭, 숨 고르기는 그대로입니다. `O`에서 좌우 흔들림을 조절하세요. 기본값은 20%이고 100%는 1.2.0에서 쓰던 강도입니다. `J`로 몸 움직임 전체, `K`로 모션 블러와 롤링 셔터, `L`로 렌즈를 켜고 끌 수 있습니다.
 
 [왜 미끄러져 보였고 어떻게 고쳤나](docs/CAMERA.md) · [다음 공간을 만들 때 쓸 설계 순서와 시작 요청문](docs/NEXT.md)
 
@@ -24,7 +24,7 @@
 
 창에서 먼 벽일수록 창살의 윤곽이 흐려집니다. 반대로 난간이 바닥과 만나는 곳에는 가느다란 그림자가 남습니다. 서쪽 창의 깨진 부분과 색유리를 구분하고 나뭇잎 사이를 통과한 빛까지 계산했습니다.
 
-**[9곳의 햇빛 전후 비교](https://onlywant-ai.github.io/haemu-baths/preview/sun.html)** · [20초 조명 영상](https://onlywant-ai.github.io/haemu-baths/preview/sun-20s.mp4) · [빛과 그림자를 계산한 방법](docs/LIGHTING.md) · [4K 사진](https://github.com/onlywant-ai/haemu-baths/releases/download/v1.2.0/Haemu-4K.png)
+**[9곳의 햇빛 전후 비교](https://onlywant-ai.github.io/haemu-baths/preview/sun.html)** · [20초 조명 영상](https://onlywant-ai.github.io/haemu-baths/preview/sun-20s.mp4) · [빛과 그림자를 계산한 방법](docs/LIGHTING.md) · [4K 사진](https://github.com/onlywant-ai/haemu-baths/releases/download/v1.2.1/Haemu-4K.png)
 
 ## 걸어 보며 확인할 곳
 

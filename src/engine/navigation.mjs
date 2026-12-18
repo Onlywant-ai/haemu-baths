@@ -77,7 +77,6 @@ export class Walker {
     this.eyeY=y;
     this.yaw=Math.atan2(x-look[0],z-look[2]);
     this.pitch=Math.atan2(look[1]-y,Math.hypot(look[0]-x,look[2]-z));
-    this.roll=0;
     this.brake();
   }
   brake(){
@@ -139,10 +138,11 @@ export class Walker {
     }
     this.speed=distance/dt;
     this.lastYaw=this.yaw;this.lastPitch=this.pitch;
-    this.roll=this.rig.sample().roll*sway;
+    this.roll=this.rig.sample().roll*sway*BODY.lateral;
   }
-  apply(camera,sway=1) {
-    const p=mountedPose(this.x,this.eyeY,this.z,this.yaw,this.pitch,this.rig.offset,sway);
+  apply(camera,sway=1,lateral=BODY.lateral) {
+    const p=mountedPose(this.x,this.eyeY,this.z,this.yaw,this.pitch,this.rig.offset,sway,lateral);
+    this.roll=p.roll;
     camera.position.set(p.x,p.y,p.z);
     camera.rotation.set(p.pitch,p.yaw,p.roll,'YXZ');
   }

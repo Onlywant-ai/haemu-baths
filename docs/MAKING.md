@@ -78,7 +78,7 @@
 
 ## 16　발걸음과 바디캠
 
-[![같은 걸음으로 창을 돌아보는 1.1.1과 1.2](../preview/camera-comparison.jpg)](https://onlywant-ai.github.io/haemu-baths/preview/camera.html?t=2.97)
+[![같은 걸음으로 창을 돌아보는 1.2.0과 1.2.1](../preview/camera-comparison.jpg)](https://onlywant-ai.github.io/haemu-baths/preview/camera.html?t=2.97)
 
 사진에서 창틀의 그림자가 충분히 좋아져도 걸으면 수조 안을 미끄러져 다니는 느낌이 남았다. 직접 걸을 때는 이동 거리에 따라 좌우와 위아래로 규칙적으로 흔들렸다. 32초 투어는 여섯 구간에 미리 나눈 60회의 발소리를 재생했다. 달리거나 멈추고, 창을 돌아볼 때 카메라가 어떻게 반응해야 하는지 두 곳에서 따로 다루고 있었다.
 
@@ -86,7 +86,9 @@
 
 그다음으로 카메라 중앙의 배율을 유지한 채 가장자리 시야를 넓혔다. 회전할 때 센서가 줄마다 다른 순간을 읽는 효과와 가까운 난간이 빠르게 지나가며 흐려지는 효과를 나눴다. 렌즈가 휜 곳에도 손가락 아래에 파문이 생기도록 누른 좌표를 보정했다. 조명과 재질은 앞 단계와 같다.
 
-[세 화면 비교](https://onlywant-ai.github.io/haemu-baths/preview/camera.html) · [18초 바디캠 체험](https://onlywant-ai.github.io/haemu-baths/?tour=body) · [원래 구현부터 개선 과정과 측정까지](CAMERA.md) · [다음 작업의 설계와 시작 요청문](NEXT.md)
+직접 걸어 보니 보폭은 자연스러워졌지만 좌우로 너무 흔들렸다. 한 걸음마다 몸이 옆으로 움직이고, 시선이 좌우로 돌아가고, 수평선도 기울어졌다. **1.2.1에서는 이 세 가지만 20%로 낮췄다.** 같은 18초 동안 최대 기울기는 6.52°에서 1.30°로 줄었다. 발이 닿은 시각과 위치, 몸이 내려갔다 올라오는 높이는 그대로다. 다음 장면을 만들 때에도 보폭을 먼저 확정하고 좌우 흔들림은 0%에서 조금씩 올리기로 했다.
+
+[좌우 흔들림 전후 비교](https://onlywant-ai.github.io/haemu-baths/preview/camera.html) · [18초 바디캠 체험](https://onlywant-ai.github.io/haemu-baths/?tour=body) · [원래 구현부터 개선 과정과 측정까지](CAMERA.md) · [다음 작업의 설계와 시작 요청문](NEXT.md)
 
 ## 저장본과 재현 방법
 
@@ -99,6 +101,7 @@
 | [stage-floors](https://github.com/onlywant-ai/haemu-baths/tree/stage-floors) | 바닥, 파문, 모자이크와 안내문 | 1,798,415 | 1,280 |
 | [stage-sun](https://github.com/onlywant-ai/haemu-baths/tree/stage-sun) | 창과 수목, 거리별 그림자와 간접광 방향 | 1,798,415 | 2,048 |
 | [stage-camera](https://github.com/onlywant-ai/haemu-baths/tree/stage-camera) | 걷기, 달리기, 호흡과 광각 렌즈 | 1,798,415 | 2,048 |
+| [v1.2.1](https://github.com/onlywant-ai/haemu-baths/tree/v1.2.1) | 16단계 보완, 좌우 흔들림 독립 조절 | 1,798,415 | 2,048 |
 
 1.1.1에서는 HTML과 스타일, 셰이더, 사용권 고지의 줄바꿈을 빌드할 때 통일했다. 같은 버전의 의존성과 조명 데이터를 쓸 때 GitHub에서 받은 소스와 오프라인 키트에서 만든 HTML이 바이트 단위로 일치하는지 확인했다.
 

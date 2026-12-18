@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f4f2e9">
 <title>발걸음과 바디캠 · 해무 수영장</title>
-<meta name="description" content="같은 18초를 걸으며 이전 화면, 달라진 몸의 움직임, 광각 렌즈를 한 프레임씩 비교합니다.">
+<meta name="description" content="같은 18초를 걸으며 좌우 흔들림과 걸음, 광각 렌즈를 한 프레임씩 비교합니다.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='6' fill='%231a4544'/%3E%3Cpath d='M5 22h30M7 18a12 12 0 0 1 26 0M5 28q4-4 8 0t8 0t8 0t8 0' fill='none' stroke='%23efce95' stroke-width='2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="camera.css?v=120">
-<script defer src="camera-data.js?v=120"></script>
-<script defer src="camera.js?v=120"></script>
+<link rel="stylesheet" href="camera.css?v=121">
+<script defer src="camera-data.js?v=121"></script>
+<script defer src="camera.js?v=121"></script>
 </head>
 <body>
 <header>
@@ -31,12 +31,12 @@
   <div class="desk">
     <section class="player" id="player" aria-label="카메라 전후 비교">
       <div id="display">
-        <video id="film" preload="auto" playsinline muted loop src="camera-tracks.mp4?v=120" aria-hidden="true"></video>
-        <canvas id="screen" width="1088" height="612" role="img" aria-label="수조 입구에서 서쪽 창까지 걸어가는 두 시점"></canvas>
+        <video id="film" preload="auto" playsinline muted loop src="camera-tracks.mp4?v=121" aria-hidden="true"></video>
+        <canvas id="screen" width="960" height="540" role="img" aria-label="수조 입구에서 서쪽 창까지 걸어가는 두 시점"></canvas>
         <span class="badge left" id="before">이전</span><span class="badge right" id="after">완성</span>
         <span class="seam" aria-hidden="true"><b><svg viewBox="0 0 28 20"><path d="M10 5l-5 5 5 5m8-10 5 5-5 5"/></svg></b></span>
         <input type="range" id="boundary" min="0" max="100" value="50" aria-label="왼쪽 화면이 차지하는 비율">
-        <div id="loading" role="status">세 장면을 맞추는 중…</div>
+        <div id="loading" role="status">네 장면을 맞추는 중…</div>
       </div>
       <div class="transport">
         <button id="play" aria-label="재생" title="재생 · Space">
@@ -56,9 +56,10 @@
     </section>
     <aside aria-label="비교할 단계와 시점 선택">
       <div class="modes" role="group" aria-label="비교할 단계">
-        <button data-pair="0,2" aria-pressed="true">전체</button>
-        <button data-pair="0,1" aria-pressed="false">몸 움직임만</button>
-        <button data-pair="1,2" aria-pressed="false">렌즈만</button>
+        <button data-pair="2,3" data-part="steady" aria-pressed="true">좌우 흔들림</button>
+        <button data-pair="0,3" data-part="all" aria-pressed="false">전체</button>
+        <button data-pair="0,1" data-part="motion" aria-pressed="false">몸만</button>
+        <button data-pair="1,3" data-part="lens" aria-pressed="false">렌즈만</button>
       </div>
       <p id="story" aria-live="polite"></p>
       <h2>어디를 볼까요?</h2>
@@ -74,9 +75,9 @@
     <section class="plot" aria-label="카메라 기울기와 발이 닿는 시각">
       <div class="readout">
         <h2>좌우 기울기</h2>
-        <span class="old">이전 <output id="oldRoll">0.0°</output></span>
-        <span class="new">개선 <output id="newRoll">0.0°</output></span>
-        <span class="foot">위는 이전 29걸음 · 아래는 개선 후 24걸음</span>
+        <span class="old">왼쪽 <output id="oldRoll">0.0°</output></span>
+        <span class="new">오른쪽 <output id="newRoll">0.0°</output></span>
+        <span class="foot" id="foot"></span>
       </div>
       <div id="chart">
         <svg viewBox="0 0 1080 94" preserveAspectRatio="none" aria-hidden="true">
@@ -90,8 +91,8 @@
       <div class="axis" aria-hidden="true"><span>0</span><span>3</span><span>6</span><span>9</span><span>12</span><span>15</span><span>18초</span></div>
     </section>
     <section class="note">
-      <p>그래프 위아래의 짧은 눈금은 착지 시각입니다. 긴 표시는 젖은 바닥을 밟은 순간입니다. 소리는 완성본 기준입니다.</p>
-      <a href="bodycam-18s.mp4">18초 완성 영상 ↗</a>
+      <p id="note">위아래 눈금은 양쪽 화면의 착지 시각입니다. 긴 눈금은 젖은 바닥을 밟은 순간입니다. 소리는 완성본 기준입니다.</p>
+      <a href="bodycam-18s.mp4?v=121">18초 완성 영상 ↗</a>
     </section>
   </div>
   <footer>

@@ -122,7 +122,7 @@ const tracks=SHOTS.map(({start},idx)=>{
   return {frames,steps};
 });
 export const FOOTFALLS=tracks.flatMap(track=>track.steps);
-export function tourAt(t,motion=1,calm=false) {
+export function tourAt(t,motion=1,calm=false,lateral=BODY.lateral) {
   const idx=SHOTS.findLastIndex(s=>s.start<=Math.max(0,t));
   const shot=SHOTS[idx],frames=tracks[idx].frames;
   const at=clamp((t-shot.start)*rate,0,frames.length-1);
@@ -134,7 +134,7 @@ export function tourAt(t,motion=1,calm=false) {
     const v=frames[a].mount[k];
     mount[k]=v+(frames[b].mount[k]-v)*(at-a);
   }
-  const pose=mountedPose(mix('x'),mix('y'),mix('z'),yaw,pitch,mount,motion);
+  const pose=mountedPose(mix('x'),mix('y'),mix('z'),yaw,pitch,mount,motion,lateral);
   return {p:[pose.x,pose.y,pose.z],look:sight(pose),roll:pose.roll,fov:mix('fov'),
     idx,stop:shot.stop,effort:mix('effort'),air:mix('air')};
 }

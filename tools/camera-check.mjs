@@ -64,15 +64,28 @@ try{
     tour(9.2,{oneTake:true});const a=engine.camera.matrixWorld.toArray();
     tour(12.06,{oneTake:true});tour(9.2,{oneTake:true});
     const b=engine.camera.matrixWorld.toArray();
+    const lateral=[];
+    for(const oneTake of [true,false]){
+      const roll=[];
+      for(const k of [undefined,0,1,.4]){
+        tour(2.97,{oneTake,lateral:k});
+        roll.push(engine.camera.rotation.z);
+      }
+      lateral.push(roll);
+    }
     tour(10);for(let i=0;i<20;i++)tour(10);
     const stillFrames=u.steadyFrames.value;
     engine.camera.rotation.z+=.012;engine.render(10.01);
     const rolling=u.steadyFrames.value;
-    return {still,moving,lens,gateOn,gateOff,pans,cut,advancing,frozen,backward,shot,
+    return {lateral,still,moving,lens,gateOn,gateOff,pans,cut,advancing,frozen,backward,shot,
       seek:a.every((v,i)=>Math.abs(v-b[i])<1e-10),stillFrames,rolling,gl:gl.getError()};
   });
   console.log('Frame comparison',stats);
   assert.equal(stats.gl,0);
+  for(const [normal,zero,full,custom] of stats.lateral){
+    assert.ok(Math.abs(full)>.03&&zero===0);
+    assert.ok(Math.abs(normal-.2*full)<1e-9&&Math.abs(custom-.4*full)<1e-9);
+  }
   assert.ok(stats.still.mean<.01&&stats.cut.mean<.01,'Ghosting at rest or across a cut');
   assert.ok(stats.moving.fraction>.10&&stats.moving.mean>2,'Motion integration did not alter the fast pan');
   assert.ok(stats.lens.fraction>.26&&Math.max(...stats.gateOn)<2&&Math.max(...stats.gateOff)>15);
@@ -112,12 +125,13 @@ try{
   await ui.waitForTimeout(550);
   await shot(ui,'home');
   await ui.click('#options');await ui.waitForTimeout(360);await shot(ui,'panel');
-  for(const k of ['sway','motionBlur']){
+  assert.equal(await ui.inputValue('#lateral'),'20');
+  for(const k of ['sway','lateral','motionBlur']){
     await ui.locator('#'+k).evaluate(e=>{e.value=45;e.dispatchEvent(new Event('input'));});
     assert.equal(await ui.textContent('#'+k+'Level'),'45%');
   }
   await ui.keyboard.press('Escape');
-  for(const [code,id] of [['j','sway'],['k','motionBlur']]){
+  for(const [code,id] of [['j','sway'],['u','lateral'],['k','motionBlur']]){
     await ui.keyboard.press(code);assert.equal(await ui.inputValue('#'+id),'0');
     await ui.keyboard.press(code);assert.equal(await ui.inputValue('#'+id),'45');
   }
@@ -134,8 +148,15 @@ try{
   await ui.keyboard.press('y');await ui.waitForSelector('body[data-mode=tour] #playPause');
   await ui.click('#tourOptions');await ui.click('#reset');
   assert.equal(await ui.inputValue('#motionBlur'),'100');
+  assert.equal(await ui.inputValue('#lateral'),'20');
+  assert.equal(await ui.inputValue('#sway'),'100');
   await ui.keyboard.press('Escape');
+  await ui.keyboard.press('u');
+  assert.equal(await ui.inputValue('#lateral'),'0');
+  assert.equal(await ui.inputValue('#sway'),'100');
   await ui.keyboard.press('t');assert.equal(await ui.getAttribute('#scrub','max'),'32');
+  await ui.keyboard.press('u');
+  assert.equal(await ui.inputValue('#lateral'),'20');
   await ui.keyboard.press('y');assert.equal(await ui.getAttribute('#scrub','max'),'18');
   await ui.keyboard.press('y');await ui.waitForSelector('body[data-mode=home]');
   for(const [width,height] of [[1920,1080],[910,690],[711,510],[696,390],[620,380],[480,822],[390,844],[320,640]]){
@@ -159,7 +180,7 @@ try{
   await shot(phone,'reduced');
   assert.equal(await phone.inputValue('#scrub'),'0');
   await phone.tap('#tourOptions');
-  for(const id of ['sway','motionBlur'])assert.equal(await phone.inputValue('#'+id),'0');
+  for(const id of ['sway','lateral','motionBlur'])assert.equal(await phone.inputValue('#'+id),'0');
   assert.equal(await phone.isChecked('#optics'),false);
   await shot(phone,'mobile-panel');
   await phone.tap('#shut');

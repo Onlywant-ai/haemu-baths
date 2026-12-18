@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {PerspectiveCamera,Matrix4} from 'three';
-import {Bodycam, BODY, angleDelta} from '../src/engine/bodycam.mjs';
+import {Bodycam, BODY, angleDelta, mountedPose} from '../src/engine/bodycam.mjs';
 import {Walker,STOPS,floorAt,validFooting,EYE} from '../src/engine/navigation.mjs';
 import {recordTake,resumeTake,takeAt,takeDuration,takeRate} from '../src/engine/walk-take.mjs';
 import {tourAt,resumeTour,FOOTFALLS,SHOTS,duration} from '../src/engine/tour.mjs';
@@ -50,6 +50,79 @@ test('Disabling movement preserves base input, footfall times and collisions',()
     assert.deepEqual(normal.frames[i].base,base);
     near(r.x,pitch);near(r.y,yaw);near(r.z,0);
   });
+});
+test('Lateral stabilisation works in camera space and never alters pitch, lift or braking',()=>{
+  near(BODY.lateral,.20);
+  const m={right:.035,forward:.024,up:-.042,yaw:.03,pitch:-.02,roll:.084};
+  for(const yaw of [0,1.2,Math.PI/2,-2.96,Math.PI]){
+    for(const s of [0,.35,1]){
+      for(const side of [0,.2,.65,1]){
+        const pose=mountedPose(3,1.4,-7,yaw,.168,m,s,side);
+        const x=pose.x-3,z=pose.z+7,c=Math.cos(yaw),d=Math.sin(yaw);
+        near(x*c-z*d,s*side*m.right);
+        near(-x*d-z*c,s*m.forward);
+        near(pose.y,1.4+s*m.up);
+        near(pose.yaw-yaw,s*side*m.yaw);
+        near(pose.pitch,.168+s*m.pitch);
+        near(pose.roll,s*side*m.roll);
+      }
+    }
+  }
+});
+test('The same steps can be watched level, at the new default, or with the full 1.2.0 sway',()=>{
+  const w=new Walker([]),take=recordTake([]);
+  let high=0,normal=0;
+  const steps=structuredClone(take.steps);
+  for(let j=0;j<=takeRate*takeDuration;j++){
+    const t=j/takeRate,base=takeAt(take,t,0),a=takeAt(take,t,1,1),b=takeAt(take,t),zero=takeAt(take,t,1,0);
+    near(b.roll,a.roll*.2);
+    near(zero.roll,0);
+    near(a.p[1],b.p[1]);near(a.p[1],zero.p[1]);
+    near(zero.look[1],a.look[1]);
+    const bearing=s=>Math.atan2(s.p[0]-s.look[0],s.p[2]-s.look[2]);
+    near(angleDelta(bearing(zero),bearing(base)),0);
+    near(angleDelta(bearing(b),bearing(base)),.2*angleDelta(bearing(a),bearing(base)));
+    near(b.effort,a.effort);near(a.air,zero.air);
+    high=Math.max(high,Math.abs(a.roll));
+    normal=Math.max(normal,Math.abs(b.roll));
+  }
+  near(high*180/Math.PI,6.518,.001);
+  near(normal*180/Math.PI,1.304,.001);
+  assert.deepEqual(take.steps,steps);
+  for(const t of [.5,2.95,6,9.6,11,12.15,14.1]){
+    resumeTake(w,t);
+    for(const side of [0,.2,.65,1])checkTransfer(w,takeAt(take,t,.8,side),.8,1e-7,side);
+  }
+});
+test('Changing the lateral control mid-step leaves footsteps and vertical movement intact',()=>{
+  const a=new Walker([]),b=new Walker([]),ca=new PerspectiveCamera(),cb=new PerspectiveCamera();
+  const left=[],right=[];
+  for(let j=0;j<720;j++){
+    const args=[1/120,1,j>400?.28:0,j>280,j<120,1];
+    a.update(...args,(...k)=>left.push(k));
+    b.update(...args,(...k)=>right.push(k));
+    const amount=[0,1,.2,.55][Math.floor(j/37)%4];
+    a.apply(ca,1,amount);b.apply(cb,1,1);
+    near(ca.position.y,cb.position.y);near(ca.rotation.x,cb.rotation.x);
+    near(ca.rotation.z,amount*cb.rotation.z);
+    near(a.roll,ca.rotation.z);
+    assert.equal(a.x,b.x);assert.equal(a.z,b.z);
+  }
+  assert.ok(left.length>8);
+  assert.deepEqual(left,right);
+});
+test('The six-shot tour uses the same lateral gain through all cuts and takeovers',()=>{
+  const w=new Walker([]);
+  for(let j=0;j<=duration*60;j++){
+    const t=j/60,a=tourAt(t,1,false,1),b=tourAt(t),z=tourAt(t,1,false,0);
+    near(b.roll,a.roll*.2);near(z.roll,0);
+    near(a.p[1],b.p[1]);near(b.p[1],z.p[1]);near(a.look[1],z.look[1]);
+    assert.ok(Math.abs(b.roll)*180/Math.PI<1.77);
+    if(j%191===0){
+      resumeTour(w,t);
+      for(const side of [0,.2,.6,1])checkTransfer(w,tourAt(t,1,false,side),1,1e-7,side);
+    }
+  }
 });
 test('A blocked capsule cannot make a fresh step, work up a sweat or drift',()=>{
   const walker=new Walker([]);
@@ -137,9 +210,9 @@ test('Cuts start clean and scrubbing cannot trigger or move an old impact',()=>{
 // The integrator is exact on its 120 Hz ticks. Between two ticks playback
 // linearly interpolates the sampled shock, while a live mount integrates it.
 const transferError=t=>Math.abs(t*120-Math.round(t*120))<1e-8?1e-7:.0021;
-function checkTransfer(player,s,weight=1,delta=1e-7){
+function checkTransfer(player,s,weight=1,delta=1e-7,side=BODY.lateral){
   const c=new PerspectiveCamera();
-  player.apply(c,weight);
+  player.apply(c,weight,side);
   const at=c.position.clone().toArray();
   const v=c.getWorldDirection(c.position.clone());
   const goal=c.position.clone().fromArray(s.look).sub(c.position.clone().fromArray(s.p)).normalize();

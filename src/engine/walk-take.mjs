@@ -1,5 +1,6 @@
 // A repeatable take on the real walking controller. Directions are world space
 // so the same stick path can be compared across different camera treatments.
+import { BODY, mountedPose } from './bodycam.mjs';
 import { Walker, EYE, clamp } from './navigation.mjs';
 import { inundated } from '../scene/bedding.mjs';
 
@@ -45,7 +46,6 @@ function drive(walker,t,dt,contact,endTime=t){
   const look=endTime===t?input:takeInput(t);
   walker.turn(walker.yaw-look.yaw,walker.pitch-look.pitch);
   if(dt>0)walker.update(dt,input.forward,input.side,input.running,input.crouch,1,contact);
-  return input;
 }
 export function resumeTake(walker,time){
   const t=clamp(time,0,takeDuration),end=Math.floor(t*takeRate);
@@ -60,21 +60,28 @@ export function recordTake(blocks,Controller=Walker){
   const camera={position:{set(x,y,z){this.p=[x,y,z];}},rotation:{set(pitch,yaw,roll){Object.assign(this,{pitch,yaw,roll});}}};
   for(let i=0;i<=takeDuration*takeRate;i++){
     const t=i/takeRate;
-    const input=drive(walker,t,i?1/takeRate:0,(x,y,z,impact={})=>{
+    drive(walker,t,i?1/takeRate:0,(x,y,z,impact={})=>{
       steps.push({time:t-(impact.age??0),x,y,z,idx:0,wet:inundated(x,y,z),power:impact.power,side:impact.side});
     });
     walker.apply(camera,1);
     const {yaw,pitch,roll}=camera.rotation;
     frames.push({p:camera.position.p,base:[walker.x,walker.eyeY,walker.z],yaw,pitch,roll,
+      // Keep archived controllers' own camera outputs when measuring a prior version.
+      mount:Controller===Walker?{...walker.rig.offset}:null,
       rawYaw:walker.yaw,rawPitch:walker.pitch,speed:walker.speed,effort:walker.rig?.effort??0,air:walker.rig?.air??0});
   }
   return {frames,steps};
 }
 
 // Scrub a cached take without integrating the springs a second time.
-export function takeAt(take,time,strength=1){
+function viewAt(frame,lateral){
+  if(!frame.mount||lateral===BODY.lateral)return frame;
+  const {x,y,z,yaw,roll}=mountedPose(...frame.base,frame.rawYaw,frame.rawPitch,frame.mount,1,lateral);
+  return {...frame,p:[x,y,z],yaw,roll};
+}
+export function takeAt(take,time,strength=1,lateral=BODY.lateral){
   const frame=clamp(time,0,takeDuration)*takeRate,i=Math.floor(frame),f=frame-i;
-  const a=take.frames[i],b=take.frames[i+1]??a;
+  const a=viewAt(take.frames[i],lateral),b=f?viewAt(take.frames[i+1],lateral):a;
   const mix=(p,q,k=f)=>p+(q-p)*k;
   const get=prop=>mix(a[prop],b[prop]);
   const p=a.p.map((x,j)=>mix(mix(a.base[j],b.base[j]),mix(x,b.p[j]),strength));

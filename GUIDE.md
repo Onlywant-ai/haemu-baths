@@ -2,7 +2,7 @@
 
 창틀 그림자가 길게 드리운 폐수영장을 걷는 브라우저용 3D 조명 데모입니다. 해무는 가상의 해안 도시입니다. 건물과 안내판, 사물함과 소품은 코드로 만들었습니다. 북쪽 벽에는 이 프로젝트용으로 제작한 [자유형 선수 모자이크](assets/art/README.md)가 있습니다.
 
-[최신 릴리스](https://github.com/onlywant-ai/haemu-baths/releases/latest)에서 **Haemu.html** 또는 **Haemu-Kit.zip**을 받습니다. 압축을 풀었다면 안에 있는 **index.html**을 Chrome 또는 Edge에서 엽니다. 1.2 배포본은 약 62MiB이며 이 실행 파일 하나만 복사해도 됩니다. 시작할 때 인터넷, 개발 서버, 별도 설치가 필요 없습니다. WebGL 2와 부동소수점 렌더 타깃을 지원하는 최신 브라우저에서 하드웨어 가속을 켜고 사용하세요.
+[최신 릴리스](https://github.com/onlywant-ai/haemu-baths/releases/latest)에서 **Haemu.html** 또는 **Haemu-Kit.zip**을 받습니다. 압축을 풀었다면 안에 있는 **index.html**을 Chrome 또는 Edge에서 엽니다. 1.2.1 배포본은 약 62MiB이며 이 실행 파일 하나만 복사해도 됩니다. 시작할 때 인터넷, 개발 서버, 별도 설치가 필요 없습니다. WebGL 2와 부동소수점 렌더 타깃을 지원하는 최신 브라우저에서 하드웨어 가속을 켜고 사용하세요.
 
 [18초 바디캠](index.html?tour=body) · [이전과 지금의 걸음 비교](preview/camera.html) · [완성 영상](preview/bodycam-18s.mp4) · [카메라 구현 과정](docs/CAMERA.md) · [다음 작업의 설계와 시작 요청문](docs/NEXT.md)
 
@@ -20,9 +20,10 @@
 
 [![창으로 돌아볼 때 카메라의 움직임 전후](preview/camera-comparison.jpg)](preview/camera.html?t=2.97)
 
-- [같은 걸음 비교](preview/camera.html)에서는 **몸 움직임만**과 **렌즈만**을 번갈아 선택하세요. 경계선은 드래그로 옮깁니다. 계단이나 회전 장면을 골라 멈춘 뒤 `,`와 `.`로 앞뒤 한 프레임씩 봅니다. **1×**를 누르면 절반 속도로 재생합니다. 영상의 소리는 완성본 기준입니다.
+- **`U`로 좌우 흔들림만 끕니다.** 발이 닿을 때의 상하 움직임과 보폭은 유지됩니다. 다시 누르면 직전 강도로 돌아갑니다. `O`의 **좌우 흔들림**을 0~100%로 조절할 수 있습니다. 기본값은 20%이고 100%는 1.2.0의 움직임입니다. **몸 움직임**은 전체 강도라서 이 값을 0으로 두면 좌우 효과도 함께 꺼집니다.
+- [같은 걸음 비교](preview/camera.html)의 **좌우 흔들림**은 1.2.0과 1.2.1을 나란히 보여 줍니다. **전체**, **몸만**, **렌즈만**으로 첫 버전에서 달라진 부분도 볼 수 있습니다. 경계선은 드래그로 옮깁니다. 계단이나 회전 장면을 골라 멈춘 뒤 `,`와 `.`로 앞뒤 한 프레임씩 봅니다. **1×**를 누르면 절반 속도로 재생합니다. 영상의 소리는 완성본 기준입니다.
 - [2.97초](preview/camera.html?t=2.97)에는 뒤쪽 벽의 기울기, [9.60초](preview/camera.html?part=motion&t=9.60)에는 아래 그래프의 착지 간격, [14.12초](preview/camera.html?part=lens&t=14.12)에는 회전할 때 창틀 가장자리를 비교해 보세요.
-- 실행 화면에서 흔들림이 부담스러우면 `O`를 열어 **몸 움직임**과 **모션 블러**를 0~100% 사이로 조절합니다. 몸 움직임을 꺼도 벽과 바닥의 충돌, 발소리, 파문은 유지됩니다. 투어 중에는 재생 막대의 **카메라 설정** 버튼을 누르세요.
+- 실행 화면에서 흔들림이 부담스러우면 `O`를 열어 **몸 움직임**과 **모션 블러**도 0~100% 사이로 조절합니다. 몸 움직임을 꺼도 벽과 바닥의 충돌, 발소리, 파문은 유지됩니다. 투어 중에는 재생 막대의 **카메라 설정** 버튼을 누르세요.
 
 ## 햇빛과 그림자 보기
 
@@ -86,13 +87,14 @@
 | E | 화면 중앙에 보이는 물웅덩이에 파문 만들기 |
 | B | 간접광 비교 시작 및 종료. 경계선은 드래그하거나 방향키로 옮깁니다. |
 | G · V · R | 간접광 · 빛줄기 · 물 반사 전환 |
-| J | 몸 움직임 전환 |
+| U | 보폭과 상하 움직임을 유지하고 좌우 흔들림만 전환 |
+| J | 몸 움직임 전체 전환 |
 | K | 모션 블러와 롤링 셔터 전환 |
 | L | 광각 왜곡, 태양 빛살, 색수차와 렌즈 가장자리 전환 |
 | N | 완성 화면, 재질 기본색, 표면 노멀, 직사광, 간접광, 바닥 물기, 그림자와 유리, 공기 속 빛을 차례로 전환 |
 | F · M | 손전등 · 소리 전환 |
 | T / Y / Space | 32초 투어 / 18초 바디캠 / 재생과 일시정지 |
-| O | 화면 품질, 노출, 바닥 물기, 몸 움직임, 모션 블러와 렌즈 설정 |
+| O | 화면 품질, 노출, 바닥 물기, 몸 움직임, 좌우 흔들림, 모션 블러와 렌즈 설정 |
 | H · P | 조작 화면 숨기기 · 화면 표시가 없는 PNG 사진 저장 |
 | Esc | 탐색에서 나와 현재 위치 유지 또는 투어 종료 |
 
@@ -162,7 +164,7 @@ npm.cmd run review-check
 npm.cmd run verify-assets
 ```
 
-`build`는 소스, 셰이더, 압축 조명 맵 및 재질 파일을 하나의 `index.html`에 넣습니다. 1.1.1부터는 HTML에 넣는 문서와 셰이더의 줄바꿈을 LF로 맞춥니다. 배포한 실행 파일은 릴리스의 `SHA256SUMS.txt`에서 확인할 수 있습니다. `test`는 장면 해시와 광량 맵의 일치, 타일과 줄눈의 연결, 벽과 바닥의 조명 좌표, 파편과 수위, 계단과 충돌, 투어 전체 경로를 검사합니다. `check`는 설치된 Chrome으로 실행 화면의 반사와 파문, 수위별 변화, 마우스와 터치 입력을 확인합니다. `shadow-check`는 가림막과 표면 간격을 바꿔 그림자의 폭과 위치를 측정합니다. `camera-check`는 렌즈, 회전 중의 흐림, 멈춘 화면, 되감기, 물을 누른 위치를 비교합니다. `review-check`는 비교용 영상의 세 화면과 시간 이동을 검사합니다. `verify-assets`는 재질 해시와 Three.js 고지를 확인합니다. Edge를 쓰려면 먼저 PowerShell에서 `$env:BROWSER = 'msedge'`를 설정합니다.
+`build`는 소스, 셰이더, 압축 조명 맵 및 재질 파일을 하나의 `index.html`에 넣습니다. 1.1.1부터는 HTML에 넣는 문서와 셰이더의 줄바꿈을 LF로 맞춥니다. 배포한 실행 파일은 릴리스의 `SHA256SUMS.txt`에서 확인할 수 있습니다. `test`는 장면 해시와 광량 맵의 일치, 타일과 줄눈의 연결, 벽과 바닥의 조명 좌표, 파편과 수위, 계단과 충돌, 투어 전체 경로를 검사합니다. `check`는 설치된 Chrome으로 실행 화면의 반사와 파문, 수위별 변화, 마우스와 터치 입력을 확인합니다. `shadow-check`는 가림막과 표면 간격을 바꿔 그림자의 폭과 위치를 측정합니다. `camera-check`는 렌즈, 회전 중의 흐림, 멈춘 화면, 되감기, 물을 누른 위치를 비교합니다. `review-check`는 비교용 영상의 네 화면과 시간 이동을 검사합니다. `verify-assets`는 재질 해시와 Three.js 고지를 확인합니다. Edge를 쓰려면 먼저 PowerShell에서 `$env:BROWSER = 'msedge'`를 설정합니다.
 
 구조나 태양, 재질의 대표 색을 바꾸면 조명을 다시 계산합니다. Windows에서는 Visual Studio의 C++ 데스크톱 도구와 AVX2 지원 CPU를 사용합니다. 다른 환경에서는 C++17 컴파일러를 `CXX` 환경 변수로 지정할 수 있습니다.
 
@@ -183,7 +185,7 @@ npm.cmd run check
 ### 비교 자료 만들기
 
 - `npm.cmd run camera-film`은 [18초 바디캠](preview/bodycam-18s.mp4)을 1080p·60fps로 만듭니다. `npm.cmd run camera-metrics`는 걸음 수와 시점의 움직임을 계산합니다. `npm.cmd run camera-metrics -- --handoff`는 중간에 조작을 넘겨받은 순간의 위치와 각도도 검사합니다.
-- `npm.cmd run camera-review -- ../haemu-111`은 [1.1.1](https://github.com/onlywant-ai/haemu-baths/tree/v1.1.1)을 별도 폴더에 받아 빌드한 뒤 실행합니다. 이전 화면, 몸만 변경한 화면, 완성 화면을 세로로 묶습니다. [비교 페이지](preview/camera.html)에서는 이 영상에서 두 곳을 잘라 봅니다. [측정 방법과 재현 순서](docs/CAMERA.md)를 참고하세요.
+- `npm.cmd run camera-review -- ../haemu-111 ../haemu-120`은 [1.1.1](https://github.com/onlywant-ai/haemu-baths/tree/v1.1.1)과 [1.2.0](https://github.com/onlywant-ai/haemu-baths/tree/v1.2.0)을 별도 폴더에 받아 각각 빌드한 뒤 실행합니다. 첫 걸음, 몸만 변경한 화면, 1.2.0 바디캠, 현재 화면을 한 프레임의 네 구역에 담습니다. [비교 페이지](preview/camera.html)에서는 이 영상에서 두 곳을 잘라 봅니다. [측정 방법과 재현 순서](docs/CAMERA.md)를 참고하세요.
 - `npm.cmd run sun-film`은 회랑과 계단 밑, 회벽, 서쪽 창, 수조를 차례로 지나는 [20초 영상](preview/sun-20s.mp4)을 만듭니다. `npm.cmd run poster`는 4K 회랑 사진을 만듭니다.
 - `npm.cmd run sun`은 [조명 비교 화면](preview/sun.html)과 [회랑 및 계단 밑 사진](preview/sun-comparison.jpg)을 만듭니다. 새로 시작할 때는 [v1.0.0의 Haemu.html](https://github.com/onlywant-ai/haemu-baths/releases/download/v1.0.0/Haemu.html)을 받아 `npm.cmd run sun -- Haemu.html`을 실행합니다.
 - `npm.cmd run floor-film`은 젖은 레인, 물결, 샤워실, 북쪽 벽화, 레인 안내문을 담은 [18초 영상](preview/floors-18s.mp4)을 만듭니다.

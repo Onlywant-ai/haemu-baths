@@ -4,28 +4,30 @@
   const {tracks,fps,duration}=globalThis.haemuCamera;
   const count=duration*fps,film=$('film'),screen=$('screen'),ctx=screen.getContext('2d',{alpha:false});
   const modes=[...document.querySelectorAll('[data-pair]')],marks=[...document.querySelectorAll('[data-frame]')];
-  const names=['이전','몸 움직임 적용','완성'];
+  const names=['1.1.1','새 걸음','기존 100%','현재 20%'];
   const stories=[
-    '왼쪽은 이전 버전, 오른쪽은 완성본입니다. 계단을 내려가다 왼쪽을 볼 때 난간이 기울고, 달리기를 멈추면 호흡만 잠시 남습니다.',
-    '두 화면 모두 이전 렌즈를 씁니다. 오른쪽은 실제로 이동한 거리에 따라 보폭을 정하고 발이 닿을 때 카메라가 잠깐 내려앉습니다.',
-    '양쪽의 위치와 각도는 같습니다. 오른쪽 창틀의 굽음과 둥근 가장자리, 돌아볼 때 난간에 남는 짧은 잔상을 비교해 보세요.'
+    '걸음과 착지 높이는 같습니다. 왼쪽은 이전 바디캠, 오른쪽은 좌우 흔들림을 20%로 낮춘 화면입니다. 창틀과 수조 벽을 따라가 보세요.',
+    '왼쪽은 처음의 걸음과 렌즈, 오른쪽은 현재 버전입니다. 계단에서의 속도와 달리다 멈출 때의 호흡을 비교해 보세요.',
+    '두 화면 모두 이전 렌즈를 씁니다. 오른쪽은 속도와 경사에 따라 보폭이 바뀌고, 발이 닿을 때 상체가 잠깐 내려앉습니다.',
+    '같은 위치와 각도에서 렌즈만 바꿨습니다. 오른쪽 창틀의 굽음과 회전할 때 난간이 흐려지는 정도를 보세요. 두 기울기 선은 겹칩니다.'
   ];
-  let pair=[0,2],split=.5,index=0,pending=null,loaded=false;
+  let pair=[2,3],split=.5,index=0,pending=null,loaded=false;
   const bounded=x=>Math.max(0,Math.min(count-1,Math.round(x)));
   const start=new URLSearchParams(location.search);
   const startTime=Number(start.get('t'));
   const requested=Number.isFinite(startTime)&&start.has('t');
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // All three frames occupy one decoded picture. The divider can never expose
+  // Four views occupy quadrants of one decoded picture. The divider can never expose
   // a video on a different clock, even while buffering or stepping backwards.
   function draw(){
     if(film.readyState<2||film.seeking)return;
-    const w=film.videoWidth,h=film.videoHeight/3;
+    const w=film.videoWidth/2,h=film.videoHeight/2;
     if(!w||!h)return;
     const cut=Math.round(w*split);
-    if(cut>0)ctx.drawImage(film,0,h*pair[0],cut,h,0,0,cut,h);
-    if(cut<w)ctx.drawImage(film,cut,h*pair[1],w-cut,h,cut,0,w-cut,h);
+    const show=(q,x,width)=>ctx.drawImage(film,(q%2)*w+x,(q>>1)*h,width,h,x,0,width,h);
+    if(cut>0)show(pair[0],0,cut);
+    if(cut<w)show(pair[1],cut,w-cut);
     $('loading').hidden=true;
   }
   function advance(i){
@@ -37,7 +39,7 @@
     $('timeGraph').setAttribute('aria-valuetext',stamp+'초');
     $('cursor').style.left=(100*index/count)+'%';
     for(const [k,name] of ['old','new'].entries()){
-      const v=tracks[k].roll[index]/100;
+      const v=tracks[pair[k]].roll[index]/100;
       $(name+'Roll').textContent=(v>0?'+':'')+v.toFixed(1)+'°';
     }
     for(const m of marks)m.setAttribute('aria-current',String(Math.abs(+m.dataset.frame-index)<=10));
@@ -56,12 +58,21 @@
     $('before').textContent=names[pair[0]];
     $('after').textContent=names[pair[1]];
     $('story').textContent=stories[i];
+    const [l,r]=pair.map(q=>tracks[q]);
+    $('foot').textContent='위 '+l.contact.length+'걸음 · 아래 '+r.contact.length+'걸음';
+    for(const [j,name] of ['old','new'].entries()){
+      const {roll,contact,wet}=tracks[pair[j]];
+      $(name+'Trace').setAttribute('d',roll.map((v,k)=>(k?'L':'M')+k+' '+(47-v*.047).toFixed(1)).join(''));
+      $(name+'Steps').setAttribute('d',contact.map((ms,k)=>
+        'M'+(ms*fps/1000).toFixed(1)+' '+(j?93:1)+'v'+((j?-1:1)*(wet[k]?10:6))).join(''));
+    }
     position();
+    advance(index);
   }
   function position(){
     split=+$('boundary').value/100;
     $('display').style.setProperty('--split',(split*100)+'%');
-    $('boundary').setAttribute('aria-valuetext',names[pair[0]]+' '+Math.round(split*100)+'%');
+    $('boundary').setAttribute('aria-valuetext','왼쪽 화면 '+Math.round(split*100)+'%');
     $('before').hidden=split*screen.clientWidth<125;
     $('after').hidden=(1-split)*screen.clientWidth<125;
     draw();
@@ -102,7 +113,7 @@
   function init(){
     if(loaded||film.readyState<1)return;
     loaded=true;
-    screen.width=film.videoWidth;screen.height=film.videoHeight/3;
+    screen.width=film.videoWidth/2;screen.height=film.videoHeight/2;
     if(pending!==null||requested)seek(pending??startTime*fps);
     else if(!reduce)play();
     draw();
@@ -141,12 +152,6 @@
     if($('player').getBoundingClientRect().top<0)$('player').scrollIntoView({block:'start'});
   };
   modes.forEach((m,i)=>m.onclick=()=>setPair(i));
-  for(const [i,name] of ['old','new'].entries()){
-    const {roll,contact,wet}=tracks[i];
-    $(name+'Trace').setAttribute('d',roll.map((v,k)=>(k?'L':'M')+k+' '+(47-v*.047).toFixed(1)).join(''));
-    $(name+'Steps').setAttribute('d',contact.map((ms,k)=>
-      'M'+(ms*fps/1000).toFixed(1)+' '+(i?93:1)+'v'+((i?-1:1)*(wet[k]?10:6))).join(''));
-  }
   addEventListener('resize',position);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)film.pause();});
   document.addEventListener('keydown',e=>{
@@ -155,6 +160,6 @@
     if(e.code==='Comma')seek(index-1);
     if(e.code==='Period')seek(index+1);
   });
-  setPair(start.get('part')==='motion'?1:start.get('part')==='lens'?2:0);
-  advance(0);soundState();init();
+  setPair(Math.max(0,modes.findIndex(m=>m.dataset.part===start.get('part'))));
+  soundState();init();
 })();

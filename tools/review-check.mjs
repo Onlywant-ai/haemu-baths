@@ -25,9 +25,18 @@ try{
   await page.goto(url.href,{waitUntil:'domcontentloaded'});
   await page.waitForSelector('#loading',{state:'hidden'});await frame(178);
   const meta=await clock();
-  assert.ok(meta.paused&&meta.w===1088&&meta.h===1836&&Math.abs(meta.duration-18)<.05);
-  assert.equal(await page.textContent('#oldRoll'),'+0.1°');
-  assert.equal(await page.textContent('#newRoll'),'+4.1°');
+  assert.ok(meta.paused&&meta.w===1920&&meta.h===1080&&Math.abs(meta.duration-18)<.05);
+  assert.equal(await page.textContent('#oldRoll'),'+4.1°');
+  assert.equal(await page.textContent('#newRoll'),'+0.8°');
+  assert.equal(await page.textContent('#foot'),'위 24걸음 · 아래 24걸음');
+  // The upper and lower ticks point in opposite directions. Compare time and
+  // length, retaining the distinction between wet and dry contacts.
+  const ticks=async selector=>[...(await page.getAttribute(selector,'d')).matchAll(/M([\d.]+) \d+v(-?\d+)/g)]
+    .map(([,x,len])=>[Number(x),Math.abs(Number(len))]);
+  const oldSteps=await ticks('#oldSteps');
+  assert.equal(oldSteps.length,24);
+  assert.equal(oldSteps.filter(([,len])=>len===10).length,10);
+  assert.deepEqual(oldSteps,await ticks('#newSteps'));
   const read=async key=>{
     await page.locator('#boundary').focus();
     await page.keyboard.press(key);
@@ -35,15 +44,24 @@ try{
     // Compare the visual output through the same browser screenshot API.
     return page.locator('#screen').screenshot({type:'png',style:'.seam,.badge{visibility:hidden!important} #display:has(:focus-visible){outline:none!important}'});
   };
-  const first=await read('End'),last=await read('Home');
-  assert.ok(!first.equals(last)&&first.length>10000&&last.length>10000);
+  const full=await read('End'),last=await read('Home');
+  assert.ok(!full.equals(last)&&full.length>10000&&last.length>10000);
+  await page.click('[data-pair="0,3"]');
+  const first=await read('End');
+  assert.ok(!first.equals(full)&&!first.equals(last));
+  assert.ok((await read('Home')).equals(last));
+  assert.equal(await page.textContent('#oldRoll'),'+0.1°');
+  assert.equal(await page.textContent('#foot'),'위 29걸음 · 아래 24걸음');
   await page.click('[data-pair="0,1"]');
   const moving=await read('Home');
-  assert.ok(!moving.equals(first)&&!moving.equals(last));
+  assert.ok(!moving.equals(first)&&!moving.equals(last)&&!moving.equals(full));
   assert.ok((await read('End')).equals(first));
-  await page.click('[data-pair="1,2"]');
+  await page.click('[data-pair="1,3"]');
+  assert.equal(await page.getAttribute('#oldTrace','d'),await page.getAttribute('#newTrace','d'));
   assert.ok((await read('End')).equals(moving));
   assert.ok((await read('Home')).equals(last));
+  await page.click('[data-pair="2,3"]');
+  assert.ok((await read('End')).equals(full));
   await page.click('#forward');await frame(179);
   await page.click('#back');await frame(178);
   await page.click('#speed');assert.equal((await clock()).rate,.5);
@@ -78,7 +96,7 @@ try{
   url.searchParams.delete('t');url.searchParams.set('part','lens');
   await mobile.goto(url.href,{waitUntil:'domcontentloaded'});
   await mobile.waitForSelector('#loading',{state:'hidden',timeout:75000});
-  assert.equal(await mobile.getAttribute('[data-pair="1,2"]','aria-pressed'),'true');
+  assert.equal(await mobile.getAttribute('[data-pair="1,3"]','aria-pressed'),'true');
   assert.ok(await mobile.locator('#film').evaluate(v=>v.paused&&v.currentTime<.02));
   await mobile.tap('[data-frame="847"]');
   await mobile.waitForFunction(()=>document.querySelector('#clock').textContent==='14.12');
@@ -87,7 +105,7 @@ try{
   await mobile.tap('#play');
   await mobile.close();
   assert.deepEqual(errors,[]);
-  console.log('Three matched video layers, six times, frame stepping, toggle, sound and touch OK');
+  console.log('Four matched video views, six times, frame stepping, toggle, sound and touch OK');
 }finally{
   if(errors.length)console.log(errors);
   await browser.close();

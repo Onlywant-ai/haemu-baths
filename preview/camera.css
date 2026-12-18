@@ -46,7 +46,7 @@ h2{font-size:16px;letter-spacing:-.04em}
 #clock{font:14px Consolas,monospace;min-width:50px;margin-left:6px;white-space:nowrap}
 #seek{accent-color:#ffdba0;flex:1;min-width:30px;margin:0 12px 0 2px;cursor:pointer}
 aside{display:flex;flex-direction:column;justify-content:center;padding-block:5px}
-.modes{display:grid;grid-template-columns:.68fr 1.26fr .84fr;gap:3px;background:#e0e6db;border-radius:6px;padding:4px}
+.modes{display:grid;grid-template-columns:1.55fr .72fr .72fr .94fr;gap:3px;background:#e0e6db;border-radius:6px;padding:4px}
 .modes button{height:39px;font-size:14px;font-weight:600;border-radius:4px}
 .modes [aria-pressed=true]{color:white;background:var(--pool)}
 #story{font-size:15px;color:#334846;line-height:1.8;margin:18px 0 clamp(18px,3.2vh,36px);min-height:5.4em}

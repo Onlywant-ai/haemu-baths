@@ -16,6 +16,8 @@ const degrees=180/Math.PI;
 const round=v=>Number(v.toFixed(3));
 const rms=a=>Math.sqrt(a.reduce((total,v)=>total+v*v,0)/a.length);
 const absmax=a=>Math.max(...a.map(Math.abs));
+const lateral=frames.map(f=>(f.p[0]-f.base[0])*Math.cos(f.rawYaw)-(f.p[2]-f.base[2])*Math.sin(f.rawYaw));
+const yawOffset=frames.map(f=>Math.atan2(Math.sin(f.yaw-f.rawYaw),Math.cos(f.yaw-f.rawYaw)));
 const number=(a,b)=>steps.filter(s=>s.time>=a&&s.time<b).length;
 console.log('Time in s, rotation in degrees, vertical offset in mm.');
 console.table([[0,18],[1,2.6],[2.6,4.3],[5.5,6.5],[8.9,10.5],[11.9,12.45],[17,18]].map(([a,b])=>{
@@ -30,6 +32,8 @@ for(let j=1;j<frames.length;j++){
   const p=frames[j].base,q=frames[j-1].base;
   path+=Math.hypot(p[0]-q[0],p[2]-q[2]);
 }
+console.log('Additional motion in camera space',{maxSideMm:round(absmax(lateral)*1000),
+  maxYawDegrees:round(absmax(yawOffset)*degrees)});
 const roll=Array.from({length:duration*takeRate},(_,j)=>tourAt(j/takeRate).roll*degrees);
 console.log('Walking take',{horizontalMetres:round(path),steps:steps.length,wet:steps.filter(s=>s.wet).length});
 console.log('Six-shot tour',{steps:FOOTFALLS.length,wet:FOOTFALLS.filter(s=>s.wet).length,rollRMS:round(rms(roll)),rollMax:round(absmax(roll))});
