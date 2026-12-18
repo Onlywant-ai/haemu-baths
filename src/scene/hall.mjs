@@ -2,7 +2,7 @@ import { M, POOL, UPSTAIRS, WINDOWS, SUPPORTS, mat, tint } from './palette.mjs';
 import { add, mix, mul, arc, pi, tau, randomSource } from './mesh.mjs';
 import { tileBox } from './tiles.mjs';
 
-function basin(w) {
+export function basin(w) {
   const {end:z,wall:x,bottom:y,steps,tread,halfStair:s}=POOL;
   // Walkable apron. Only the top is needed, the tiled basin walls close the lip.
   function deck(a,b,c,d) {
@@ -110,7 +110,7 @@ function archedWindow(w,z,index) {
   }
   w.current=saved;
 }
-function roof(w) {
+export function roof(w) {
   // A low barrel vault intersected by two long rows of broken wired rooflights.
   const mid=1.45,r=10.12,h=4.35,y=8.17;
   const num=32;
@@ -160,7 +160,7 @@ function roof(w) {
     }
   }
 }
-function perimeter(w) {
+export function perimeter(w) {
   WINDOWS.forEach((z,i)=>archedWindow(w,z,i));
   for(const z of SUPPORTS){
     pier(w,M.plaster,-8.39,z,0,7.96,.33,.66);
@@ -241,7 +241,7 @@ function pier(w,m,x,z,y0,y1,width,depth) {
     prior=ring;
   }
 }
-function gallery(w) {
+export function gallery(w) {
   const {y,start,end,x,half,count}=UPSTAIRS;
   w.box(M.cement,[9.09,y-.175,(end-15.4)/2],[4.62,.35,end+15.4],null,16);
   w.face(M.deck,[6.78,y,end],[11.4,y,end],[11.4,y,-15.4],[6.78,y,-15.4]);

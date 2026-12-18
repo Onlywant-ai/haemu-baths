@@ -126,7 +126,12 @@ try{
     const saved=readFileSync(target,'utf8').match(/<script id="dataset" type="application\/json">([\s\S]+?)<\/script>/);
     const previous=JSON.parse(saved[1]);
     assert.equal(previous.signature,signature,'Recapture the original build after a pose change');
-    return previous.before;
+    return previous.before.map(uri=>{
+      if(uri.startsWith('data:'))return uri;
+      const path=uri.split('?')[0];
+      assert.match(path,/^(walls|floors|sun)\/before-\d+\.webp$/);
+      return 'data:image/webp;base64,'+readFileSync(out+'/'+path).toString('base64');
+    });
   })();
   const after=await capture(process.env.HAEMU_FILE||'index.html');
   assert.deepEqual(errors,[]);

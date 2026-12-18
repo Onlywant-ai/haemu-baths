@@ -1,6 +1,7 @@
 node_modules/
 .work/
 /haemu-project.zip
+/web.html
 *.pdb
 *.obj
 *.exe

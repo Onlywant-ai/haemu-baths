@@ -8,5 +8,11 @@
 *.webp binary
 *.bin binary
 *.mp4 binary
+*.png binary
+*.sha256 text eol=lf
+*.js text eol=lf
+*.md text eol=lf
+/preview/floors.html -diff linguist-generated=true
+/preview/sun.html -diff linguist-generated=true
 /index.html -diff linguist-generated=true
 /preview/walls.html -diff linguist-generated=true

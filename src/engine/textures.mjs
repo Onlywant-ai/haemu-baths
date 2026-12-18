@@ -4,6 +4,19 @@ import { randomSource } from '../scene/mesh.mjs';
 import { createArtwork } from '../scene/art.mjs';
 import { wallPaint } from '../scene/wall-marks.mjs';
 
+const online=media.light.startsWith('./assets/');
+let completed=0;
+async function download(src){
+  const res=await fetch(src);
+  if(!res.ok)throw Error('재질과 조명을 불러올 수 없습니다. 연결을 확인한 뒤 새로고침하세요.');
+  const blob=await res.blob();
+  if(online){
+    const status=document.getElementById('status');
+    if(status)status.textContent=++completed===19?'조명을 계산하는 중':'빛과 재질을 불러오는 중 · '+completed+' / 19';
+  }
+  return blob;
+}
+
 // Store albedo + roughness and normal XY + height + ambient occlusion as two
 // array layers per scan. All data channels remain linear, without sRGB decoding.
 async function packedScans(images,contact=null){
@@ -16,8 +29,10 @@ async function packedScans(images,contact=null){
   c.width=c.height=size;
   const ctx=c.getContext('2d',{alpha:false,willReadFrequently:true});
   ctx.setTransform(1,0,0,-1,0,size);
+  // Overlap network requests. Only one decoded 2K bitmap per set is live.
+  const imagesByURL=online?new Map(await Promise.all(images.flat().map(async src=>[src,await download(src)]))):null;
   const read=async src=>{
-    const bitmap=await createImageBitmap(await (await fetch(src)).blob(),{colorSpaceConversion:'none'});
+    const bitmap=await createImageBitmap(online?imagesByURL.get(src):await download(src),{colorSpaceConversion:'none'});
     ctx.drawImage(bitmap,0,0,size,size);
     bitmap.close();
     return ctx.getImageData(0,0,size,size).data;
@@ -93,11 +108,16 @@ function noise(){
 async function lightmap(world) {
   const {width,height,samples}=media.bake;
   if(world.height!==height||world.samples!==samples)throw Error('장면이 변경되어 조명을 다시 계산해야 합니다. npm run bake');
-  const raw=atob(media.light);
-  const packed=new Uint8Array(raw.length);
-  for(let i=0;i<raw.length;i++)packed[i]=raw.charCodeAt(i);
-  const stream=new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'));
-  const bytes=new Uint8Array(await new Response(stream).arrayBuffer());
+  let packed;
+  if(online)packed=new Uint8Array(await (await download(media.light)).arrayBuffer());
+  else{
+    const raw=atob(media.light);
+    packed=new Uint8Array(raw.length);
+    for(let i=0;i<raw.length;i++)packed[i]=raw.charCodeAt(i);
+  }
+  const gzip=packed[0]===31&&packed[1]===139;
+  const bytes=gzip?new Uint8Array(await new Response(new Blob([packed]).stream().pipeThrough(
+    new DecompressionStream('gzip'))).arrayBuffer()):packed;
   if(bytes.length!==width*height*4) throw Error('조명 데이터의 길이가 맞지 않습니다.');
   const tex=new T.DataTexture(bytes,width,height);
   tex.magFilter=tex.minFilter=T.LinearFilter;

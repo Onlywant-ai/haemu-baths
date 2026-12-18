@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f4f2e9">
+<meta name="description" content="빈 수조에 물과 빛을 채우는 과정. 같은 구도에서 단계별 차이를 볼 수 있습니다.">
+<title>해무 수영장 · 제작 기록</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='6' fill='%231a4544'/%3E%3Cpath d='M5 22h30M7 19a13 13 0 0 1 26 0M13 19a7 7 0 0 1 14 0M5 28q4-4 10 0t10 0t10 0' fill='none' stroke='%23efce95' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="study.css">
+<script defer src="steps.js"></script>
+<script defer src="study.js"></script>
+</head>
+<body>
+<header>
+  <a href="../index.html" class="brand">
+    <svg viewBox="0 0 52 40" aria-hidden="true"><path d="M1 23h50M7 18a19 19 0 0 1 38 0M14 18a12 12 0 0 1 24 0M21 18a5 5 0 0 1 10 0M2 30q6-5 12 0t12 0t12 0t12 0M2 37q6-5 12 0t12 0t12 0t12 0"/></svg>
+    해무 수영장
+  </a>
+  <span class="division">제작 기록</span>
+  <nav>
+    <a href="process.mp4" class="video">세로 영상</a>
+    <a href="../index.html" class="walk">직접 걷기 <span aria-hidden="true">↗</span></a>
+  </nav>
+</header>
+<main>
+  <section class="desk" aria-label="수영장 제작 단계">
+    <div class="photograph">
+      <div class="stage" id="stage">
+        <img id="now" alt="">
+        <img id="previous" alt="">
+        <span class="label old" id="old"></span>
+        <span class="label next" id="new"></span>
+        <span class="bar"><b>‹　›</b></span>
+        <input type="range" min="0" max="100" value="50" id="boundary" aria-label="이전 단계의 너비">
+      </div>
+      <div class="controls">
+        <button id="play"><span aria-hidden="true">▶</span> 처음부터 재생</button>
+        <button id="compare" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v22M9 5H3v14h6m6 0h6V5h-6"/></svg> 전후 비교</button>
+        <div class="page">
+          <button aria-label="이전 단계" id="back">‹</button>
+          <span id="count"></span>
+          <button aria-label="다음 단계" id="forward">›</button>
+        </div>
+      </div>
+    </div>
+    <article aria-live="polite" aria-atomic="true">
+      <div class="folio"><span id="num"></span><div><div id="type"></div><small id="source"></small></div></div>
+      <h1 id="title"></h1>
+      <p id="cue"></p>
+      <p id="text"></p>
+      <a id="code" target="_blank" rel="noopener"></a>
+    </article>
+  </section>
+  <nav class="strip" id="strip" aria-label="제작 단계 선택"></nav>
+  <section class="notes">
+    <div><h2>같은 자리에서 본 변화</h2><p id="caption"></p></div>
+    <nav aria-label="자세히 보기">
+      <a href="../preview/walls.html">벽 가까이 보기 ↗</a>
+      <a href="../preview/floors.html">바닥과 물 보기 ↗</a>
+      <a href="https://github.com/onlywant-ai/haemu-baths/blob/main/docs/MAKING.md">제작 노트 ↗</a>
+    </nav>
+  </section>
+</main>
+<noscript>단계를 보려면 JavaScript를 켜거나 <a href="process.mp4">제작 영상</a>을 열어 주세요.</noscript>
+</body>
+</html>

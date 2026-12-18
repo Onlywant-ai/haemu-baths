@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>해무 수영장 · 벽 재질 비교</title>
+  <style>
+    :root{color-scheme:dark;--light:#f9f2e5;--gold:#f1ce94;--mint:#96c9bf;--page:#0c1718}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--page);color:var(--light);font:15px/1.45 "Malgun Gothic","Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+    main{width:min(calc(100% - 80px),calc((100svh - 198px)*1.77778),2080px);min-width:min(704px,calc(100% - 44px));margin:0 auto}
+    header,#shots,footer,.brand,a{display:flex;align-items:center}
+    header,footer{justify-content:space-between}
+    header{min-height:78px;gap:20px}
+    .brand{gap:12px}
+    h1{margin:0;font-size:18px;letter-spacing:-.045em;font-weight:650}
+    h1 span{color:#9bb0aa;font-size:14px;font-weight:450;letter-spacing:-.027em;margin-left:14px;padding-left:14px;border-left:1px solid #385051}
+    svg{display:block;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+    .brand svg{width:39px;color:var(--gold)}
+    a{gap:8px;font-weight:550;text-decoration:none;color:var(--gold);font-size:14px}
+    a svg{width:17px}
+    button{font:inherit;letter-spacing:-.027em;background:none;color:inherit;padding:0;border:0;cursor:pointer}
+    a:hover,button:hover{color:white}
+    #photo{--line:44%;position:relative;overflow:hidden;margin:0;aspect-ratio:16/9;background:#04090a;border-radius:8px;isolation:isolate}
+    #photo img{pointer-events:none;user-select:none;position:absolute;inset:0;width:100%;height:100%;display:block}
+    #old{clip-path:inset(0 calc(100% - var(--line)) 0 0)}
+    .tag{position:absolute;top:18px;background:#0d1919ce;border:1px solid #dbe7c333;padding:6px 12px;font-size:13px;font-weight:600;border-radius:5px;pointer-events:none}
+    .prior{left:20px}.fresh{right:20px;color:#ffdb99}
+    .line{position:absolute;left:var(--line);top:0;bottom:0;pointer-events:none;display:grid;place-items:center;width:2px;background:#fff6de;box-shadow:0 0 6px #0008;transform:translateX(-50%)}
+    .line svg{position:absolute;width:40px;height:40px;border-radius:100%;padding:8px;color:#132a27;background:#fff4d6;box-shadow:0 3px 18px #0006;stroke-width:2}
+    #split{cursor:ew-resize;opacity:0;display:block;position:absolute;inset:0;width:100%;height:100%;margin:0;touch-action:pan-y;appearance:none;background:none}
+    #split::-webkit-slider-thumb{appearance:none;width:2px;height:100%}
+    #split::-moz-range-thumb{width:2px;height:100%}
+    #photo:has(#split:focus-visible){outline:3px solid var(--mint);outline-offset:3px}
+    #photo:fullscreen{margin:auto;max-width:100%;background:#000;aspect-ratio:auto}
+    #photo:fullscreen img{object-fit:contain}
+    #expand{position:absolute;right:18px;bottom:17px;padding:9px;background:#0c1313b3;border-radius:5px;color:#fff6dc}
+    #expand svg{width:19px}
+    #shots{justify-content:space-between;gap:16px;margin:10px 0 0;border-bottom:1px solid #9cb9b52e}
+    #shots button{display:flex;gap:8px;align-items:center;justify-content:center;color:#b6c7c2;padding:12px 0 14px;font-size:15px;flex:1;border-bottom:2px solid transparent;white-space:nowrap}
+    #shots button span{font:400 12px Bahnschrift,system-ui;color:#789490;letter-spacing:.01em}
+    #shots button[aria-pressed=true]{border-color:var(--gold);color:var(--gold);font-weight:700}
+    #shots button[aria-pressed=true] span{color:var(--gold)}
+    #shots button:hover{color:white;background:#a8cdbc0b}
+    footer{gap:20px;padding:14px 0 22px;color:#9aafac;font-size:13px}
+    footer p{color:#d5ded8;font-size:14px;margin:0}
+    #reset{color:#93afab}
+    #reset:hover{color:var(--gold)}
+    main{container-type:inline-size}
+    @container(max-width:1070px){
+      #shots{gap:6px}
+      #shots button{font-size:14px;gap:5px}
+    }
+    @container(max-width:896px){
+      #shots button span{display:none}
+    }
+    @media(max-width:850px){
+      main{width:calc(100% - 34px);min-width:0}
+      #shots{display:grid;grid-template-columns:repeat(3,1fr);gap:3px 8px}
+      #shots button{font-size:14px;gap:6px;padding:10px 0}
+      #shots button span{display:inline}
+      footer{align-items:flex-start;flex-wrap:wrap;gap:7px}
+      h1 span{display:block;border:0;font-size:12px;margin:0;padding:0}
+      .brand{gap:9px}.brand svg{width:30px}h1{font-size:16px}
+      a{font-size:13px}header{min-height:72px;gap:5px}
+      .tag{top:9px;font-size:11px;padding:4px 7px}
+      .prior{left:9px}.fresh{right:9px}
+      #expand{bottom:8px;right:8px;padding:7px}
+      #expand svg{width:15px}
+      .line svg{width:33px;height:33px;padding:6px}
+    }
+    @media(max-width:367px){
+      #shots button span{display:none}
+      #shots button{font-size:13px}
+    }
+    @media(max-aspect-ratio:3/4) and (max-width:740px){
+      main{width:calc(100% - 28px)}
+      #photo:not(:fullscreen){aspect-ratio:auto;height:clamp(245px,calc(100svh - 286px),123vw)}
+      #photo:not(:fullscreen) img{object-fit:cover;object-position:var(--focus,50%) 50%}
+      #photo[data-ready="0"]{--focus:57%}
+      #photo[data-ready="1"]{--focus:55%}
+      #photo[data-ready="2"]{--focus:47%}
+      #photo[data-ready="4"]{--focus:39%}
+      #photo[data-ready="5"]{--focus:67%}
+      footer{display:grid;gap:12px;text-align:center;justify-content:center}
+    }
+    @media(max-height:490px) and (orientation:landscape){
+      main{width:min(calc(100% - 34px),calc((100svh - 64px)*1.77778));min-width:0}
+      header{min-height:56px}
+      #shots{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 8px}
+      #shots button span{display:none}
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 52 40" aria-hidden="true"><path d="M1 23h50M7 18a19 19 0 0 1 38 0M14 18a12 12 0 0 1 24 0M21 18a5 5 0 0 1 10 0M2 30q6-5 12 0t12 0t12 0t12 0M2 37q6-5 12 0t12 0t12 0t12 0"/></svg>
+      <h1>해무 수영장<span>벽 재질 비교</span></h1>
+    </div>
+    <a id="launch" href="../index.html?spot=6">수영장 열기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+  </header>
+  <figure id="photo">
+    <img id="now" alt=""><img id="old" alt="">
+    <div class="tag prior">개선 전</div><div class="tag fresh">개선 후</div>
+    <div class="line"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6-6 6 6 6m6-12 6 6-6 6"/></svg></div>
+    <input id="split" type="range" min="0" max="100" value="44" aria-label="개선 전 화면 비율">
+    <button id="expand" type="button" aria-label="전체 화면 전환" title="전체 화면 전환"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button>
+  </figure>
+  <nav id="shots" aria-label="비교할 위치"></nav>
+  <footer><p id="note" aria-live="polite"></p><button id="reset" title="경계선을 가운데로 옮기기">경계선을 밀어 비교하기　↔</button></footer>
+</main>
+<script id="dataset" type="application/json">{"signature":"[2560,1440,[\"basin\",[3.347,0.015,2.313],[5.25,-0.729,0.164],64],[\"plaster\",[10.69,4.576,6.488],[11.4,4.582,6.853],68],[\"grille\",[4.64,-0.538,0.379],[5.21,-0.717,0.593],65],[\"stairs\",[9.243,4.398,7.87],[11.4,4.563,8.22],64],[\"west\",[-3.391,-0.18,2.239],[-5.24,-0.754,-0.21],63],[\"shower\",[16.623,1.556,-10.271],[17.752,1.746,-9.184],65]]","shots":[{"key":"basin","name":"수조 벽","note":"타일마다 다른 유약과 수면 자국","spot":6,"p":[3.347,0.015,2.313],"look":[5.25,-0.729,0.164],"fov":64},{"key":"plaster","name":"회벽 단면","note":"벗겨진 도료 아래의 회반죽과 벽돌","spot":7,"p":[10.69,4.576,6.488],"look":[11.4,4.582,6.853],"fov":68},{"key":"grille","name":"배수구","note":"녹물이 흐른 자국과 깨진 타일 모서리","spot":6,"p":[4.64,-0.538,0.379],"look":[5.21,-0.717,0.593],"fov":65},{"key":"stairs","name":"계단","note":"창틀 그림자 속 갈라진 페인트와 옛 표지","spot":7,"p":[9.243,4.398,7.87],"look":[11.4,4.563,8.22],"fov":64},{"key":"west","name":"창가","note":"그늘에 남은 물때와 낮은 각도의 반사","spot":4,"p":[-3.391,-0.18,2.239],"look":[-5.24,-0.754,-0.21],"fov":63},{"key":"shower","name":"샤워실","note":"칸막이에 비친 창과 배관 주변의 침전물","spot":3,"p":[16.623,1.556,-10.271],"look":[17.752,1.746,-9.184],"fov":65}],"before":["walls/before-1.webp?v=2b890f0c5ff1","walls/before-2.webp?v=e918808fd409","walls/before-3.webp?v=000857263b6e","walls/before-4.webp?v=e576cf2ba105","walls/before-5.webp?v=aebb2bf3573f","walls/before-6.webp?v=639d1d5b0317"],"after":["walls/after-1.webp?v=503b80b0b43d","walls/after-2.webp?v=73fbdc86d516","walls/after-3.webp?v=d699798af0a9","walls/after-4.webp?v=43e6a603a652","walls/after-5.webp?v=9757436bf423","walls/after-6.webp?v=65a5ee058a0c"]}</script>
+<script>
+  const $=id=>document.getElementById(id)
+  const {shots,before,after}=JSON.parse($('dataset').textContent)
+  let current=-1
+  const buttons=shots.map(({name},index)=>{
+    const b=document.createElement('button')
+    b.innerHTML='<span>'+String(index+1).padStart(2,'0')+'</span>'+name
+    b.onclick=()=>select(index)
+    $('shots').append(b)
+    return b
+  })
+  function position(value){
+    $('split').value=value
+    $('photo').style.setProperty('--line',value+'%')
+    document.querySelector('.prior').hidden=value<16
+    document.querySelector('.fresh').hidden=value>84
+    document.querySelector('.line').style.visibility=value==0||value==100?'hidden':'visible'
+    $('split').setAttribute('aria-valuetext','개선 전 '+value+'%, 개선 후 '+(100-value)+'%')
+  }
+  async function select(index){
+    if(index===current)return
+    current=index
+    const {name,note,spot,focus}=shots[index]
+    if(focus)$('photo').style.setProperty('--focus',focus+'%')
+    delete $('photo').dataset.ready
+    buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
+    const frames=await Promise.all([before[index],after[index]].map(async src=>{
+      const img=new Image()
+      img.src=src
+      await img.decode()
+      return img
+    }))
+    if(index!==current)return
+    const pair=['old','now']
+    frames.forEach((img,i)=>{
+      img.id=pair[i]
+      img.alt=name+(i?' 개선 후':' 개선 전')
+      $(img.id).replaceWith(img)
+    })
+    $('note').textContent=note
+    $('launch').setAttribute('href','../index.html?spot='+spot+(shots[index].wetness===0?'&dry=1':''))
+    $('photo').dataset.ready=index
+  }
+  $('split').oninput=e=>position(+e.target.value)
+  $('reset').onclick=()=>position(50)
+  $('split').ondblclick=()=>position(50)
+  if(!document.fullscreenEnabled)$('expand').hidden=true
+  $('expand').onclick=async()=>{
+    if(document.fullscreenElement)await document.exitFullscreen()
+    else await $('photo').requestFullscreen()
+  }
+  addEventListener('keydown',e=>{
+    if(e.altKey||e.metaKey||e.ctrlKey)return
+    if(/^[1-9]$/.test(e.key)&&+e.key<=shots.length)select(+e.key-1)
+  })
+  position(matchMedia('(max-aspect-ratio:3/4)').matches?44:36)
+  function fromUrl(){
+    const n=Number(location.hash.slice(1)||new URLSearchParams(location.search).get('view'))
+    select(Number.isInteger(n)&&n>0&&n<=shots.length?n-1:0)
+  }
+  addEventListener('hashchange',fromUrl)
+  fromUrl()
+</script>
+</body>
+</html>

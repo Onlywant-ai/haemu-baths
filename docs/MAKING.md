@@ -1,0 +1,87 @@
+# 빈 수조에서 시작한 해무 수영장
+
+[단계별로 넘겨 보기](https://onlywant-ai.github.io/haemu-baths/study/) · [직접 걷기](https://onlywant-ai.github.io/haemu-baths/) · [실행 가이드](../GUIDE.md) · [자료 출처](USAGE.md)
+
+[한 영상의 32초](https://www.youtube.com/watch?v=_w4PW9giV_U&t=70s)에서 가장 궁금했던 부분은 밝은 창 옆의 그늘이었다. 화면 안에 창과 그늘이 함께 있어도 어두운 벽의 색이 사라지지 않았다. 이 효과를 이해하기 위해 [Thomas Ricouard가 소개한 계산 방법](https://developers.openai.com/blog/building-afterlight-with-astra)을 읽고, 바닷가의 가상 도시 해무에 버려진 시립 수영장을 설계했다.
+
+설계 치수와 공간을 만드는 코드를 정하고 세부 구현, 생성 이미지, 촬영과 검증에는 AI를 활용했다. 원작의 파일을 이 프로젝트에 가져오지 않았다. 이 글의 전후 비교는 모두 해무 수영장 안에서 촬영했다.
+
+## 01–07　어디에 서서 무엇을 보게 할까
+
+![1m 간격 도면](../study/img/00.webp)
+
+처음 시점은 수조로 내려가는 계단 위다. 사다리의 높이, 바닥의 깊이, 창틀 그림자 길이를 같은 단위로 비교할 수 있도록 1을 1미터로 놓았다. 수조의 폭은 10.5m, 길이는 22m, 깊이는 1.62m다. 난간 사이에 아홉 단의 계단을 내서 웅덩이까지 직접 내려가 볼 수 있게 했다.
+
+| 02　수조와 계단 | 03　창을 뚫은 벽 |
+| --- | --- |
+| ![수조](../study/img/01.webp) | ![서쪽 창](../study/img/02.webp) |
+| 04　곡면 지붕 | 05　2층 복도 |
+| ![지붕](../study/img/03.webp) | ![복도](../study/img/04.webp) |
+| 06　시계와 다이빙대 | 07　별관과 외부 수목 |
+| ![시계와 사다리](../study/img/05.webp) | ![나무와 잔해](../study/img/06.webp) |
+
+건물의 모양이 곧 빛의 모양을 결정한다. [서쪽 벽에 일곱 개의 창](../src/scene/hall.mjs)을 내고, 반대편에는 아래층을 어둡게 만드는 복도를 걸쳤다. 곡선 창은 수조 바닥에서 길게 늘어난다. 창밖에 나무를 심은 뒤에는 가지 그림자까지 들어왔다. 마지막에 조명을 올리기 전에도 읽히는 형태를 확인하는 과정이다.
+
+첫 일곱 장은 당시의 작업 화면을 따로 보관하지 않아 [메시 생성 함수를 단계별로 다시 호출](../tools/making-scene.mjs)해 만든 설명용 렌더다. 형태를 읽기 쉽게 단색 재질과 별도 조명을 적용했다. 이 다음부터는 저장해 둔 실제 버전에서 같은 지점에 카메라를 놓았다.
+
+## 08–10　그늘은 무슨 색인가
+
+![표면의 고유색](../study/img/07.webp)
+
+먼저 표면의 색만 본다. 그늘이 이미 색에 구워져 있으면 그 위에 조명을 계산할 때 한 번 더 어두워진다. 벽의 녹과 물때는 색에 남기고, 창살 아래가 어두워지는 일은 조명에 맡겼다.
+
+| 09　직사광과 하늘빛 | 10　표면에서 반사된 빛을 더한 결과 |
+| --- | --- |
+| ![간접광 끔](../study/img/08.webp) | ![간접광 켬](../study/img/09.webp) |
+
+오른쪽의 밝은 사각형보다 왼쪽의 어두운 벽을 보면 차이가 잘 보인다. 햇빛이 닿은 바닥도 주변을 밝히는 광원이 된다. [C++ 계산기](../tools/irradiance.cpp)가 표면별로 여러 방향의 경로를 따라가며 빛이 최대 다섯 번 튕긴 결과를 저장한다. 여기서 하늘빛을 따로 보관해 두면 브라우저에서 `G`를 눌러 돌아온 빛만 끌 수 있다.
+
+[이 부분부터 비교하기](https://onlywant-ai.github.io/haemu-baths/study/?step=10)에서 **전후 비교**를 켜고 창 아래 벽을 가로질러 경계선을 밀어 보자. 물과 빛줄기를 끈 첫 번째 저장본에서 다른 조건을 맞춰 촬영했다.
+
+## 11–12　고개를 돌리면 달라지는 것
+
+| 11　아치창이 수면에 비칠 때 | 12　공기 속 빛과 카메라 |
+| --- | --- |
+| ![물](../study/img/10.webp) | ![공기와 렌즈](../study/img/11.webp) |
+
+간접광은 보는 위치가 달라져도 그대로 쓸 수 있다. 발밑에 비친 창의 위치는 걸음마다 달라져야 한다. 수면을 기준으로 카메라를 뒤집어 그 시점의 장면을 그리고, 바닥의 굴곡과 수면의 흔들림으로 반사의 경계를 흔들었다. 카메라부터 표면까지는 [공기 중에 햇빛이 도달한 구간](../src/shaders/atmosphere.frag.glsl)을 찾아 합쳤다.
+
+## 13　가까이에서 납작해 보이던 벽
+
+![수조 벽, 회벽과 물때의 차이](../preview/wall-comparison.jpg)
+
+멀리서 한 벽처럼 보이던 타일은 옆으로 걸을 때에도 한 번에 반짝였다. [벽마다 타일을 한 장씩 쌓고](../src/scene/tiles.mjs) 두께와 기울기를 바꿨다. 76개 면에 26,075장을 놓고 2,513장의 모서리를 잘랐다. 484곳은 접착층을 남겼다. 수심 표지 아래 녹물이 흐르는 위치와 옛 물 높이의 석회 자국은 벽의 좌표를 따라간다.
+
+[수조 벽과 회벽 6곳 비교](https://onlywant-ai.github.io/haemu-baths/preview/walls.html) · [12초 근접 촬영](https://onlywant-ai.github.io/haemu-baths/preview/walls-12s.mp4)
+
+## 14　발밑으로 내려온 창틀
+
+![마른 면과 젖은 면, 물에 비친 창](../preview/floor-comparison.jpg)
+
+평평한 바닥 전체에 같은 양의 물을 바르면 마른 타일과 젖은 타일의 경계가 읽히지 않는다. [바닥의 타일 26,267장](../src/scene/paving.mjs)에 높이 차를 주고 물의 기준면과 비교했다. `O`에서 물기를 올리면 낮은 줄눈부터 차오른다. 수조와 통로의 높이가 다르므로 반사 카메라도 각각 쓴다. 스치듯 지나가는 작은 돌과 타일 조각은 바닥의 간접광을 함께 쓴다.
+
+![등대 그림을 자유형 선수로, 여행 포스터를 시설 안내문으로 교체](../preview/art-comparison.jpg)
+
+등대와 여행 포스터는 어디에나 붙일 수 있었다. 수영장을 찾는 사람이 실제로 읽었을 레인, 샤워, 보관함, 이용 시간 안내를 따로 조판했다. 맞은편 벽에는 [자유형 선수의 동작을 그린 원화](../assets/art/README.md)를 넣고 그 위에 작은 타일의 이음매와 반사광을 계산했다.
+
+[바닥·물·벽화 9곳 비교](https://onlywant-ai.github.io/haemu-baths/preview/floors.html) · [18초 근접 촬영](https://onlywant-ai.github.io/haemu-baths/preview/floors-18s.mp4)
+
+## 저장본과 재현 방법
+
+개발 중 보관한 세 프로젝트를 다시 풀어 각 버전의 소스와 재질, 계산한 조명 파일을 순서대로 기록했다. 태그가 가리키는 커밋의 날짜는 이 기록을 정리한 날이다. 첫 세 버전은 보관한 HTML과 재빌드한 HTML의 SHA-256이 일치하는지 확인했다. 소스 태그에서는 실행 파일과 동영상을 생략하고 미리보기 사진 크기를 줄였다.
+
+| 저장본 | 내용 | 조명을 계산한 지점 | 큰 면의 지점당 경로 수 |
+| --- | --- | ---: | ---: |
+| [stage-hall](https://github.com/onlywant-ai/haemu-baths/tree/stage-hall) | 공간, 카메라, 간접광, 첫 번째 물 | 798,306 | 1,024 |
+| [stage-walls](https://github.com/onlywant-ai/haemu-baths/tree/stage-walls) | 입체 벽 타일과 회벽 | 1,470,588 | 1,024 |
+| [stage-floors](https://github.com/onlywant-ai/haemu-baths/tree/stage-floors) | 바닥, 파문, 모자이크와 안내문 | 1,798,415 | 1,280 |
+
+각 태그를 별도의 폴더에 받아 `npm ci`, `npm run build`를 실행하거나 [첫 릴리스](https://github.com/onlywant-ai/haemu-baths/releases/tag/v1.0.0)에서 단계별 HTML을 받는다. 아래 명령은 현재 소스 폴더에서 실행한다. 준비물은 Node.js 22 이상, 하드웨어 가속을 켠 Chrome, FFmpeg다.
+
+```sh
+npm ci
+npm run making -- Haemu-Hall.html Haemu-Walls.html Haemu-Floors.html
+npm run process-film
+```
+
+[촬영 코드](../tools/making.mjs)는 16대9와 9대16의 두 카메라를 사용한다. 가로 그림은 `study/img`에, 세로 원본은 `.work/making/frames`에 저장한다. [영상 도구](../tools/process-film.mjs)가 각 세로 그림에 제목을 달고 장당 1.5초씩 담는다. [실행 가이드](../GUIDE.md)에서 장면과 조명을 다시 계산하는 절차도 확인할 수 있다.

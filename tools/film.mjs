@@ -20,7 +20,8 @@ const errors=[];
 const run=process.argv[2]||'film';
 const sample=run==='sample',walls=run==='walls',floors=run==='floors';
 const detail=walls||floors,detailPose=floors?floorPose:wallPose;
-const w=sample?1280:2560,h=sample?720:1440;
+const poster=run==='poster';
+const w=poster?3840:sample?1280:2560,h=poster?2160:sample?720:1440;
 const seconds=sample?3:floors?floorDuration:walls?wallDuration:duration;
 const audio=floors?'.work/floor-room.pcm':walls?'.work/wall-room.pcm':'.work/room.pcm';
 const temporalSamples=sample?2:3;
@@ -33,6 +34,16 @@ try{
   await page.goto(url);
   await page.waitForFunction(()=>window.study,null,{timeout:60000});
   await page.evaluate(([W,H])=>window.study.engine.resize(W,H,3,.8),[w,h]);
+  if(poster){
+    const data=await page.evaluate(()=>{
+      const {pose,engine}=window.study;
+      for(let i=0;i<32;i++)pose([1.24,1.68,12.46],[-1.08,-.69,.4],{time:11.42,fov:61});
+      const c=engine.renderer.domElement;
+      if(c.width!==3840||c.height!==2160||c.getContext('webgl2').getError())throw Error('4K render failed');
+      return c.toDataURL('image/png').split(',')[1];
+    });
+    writeFileSync(preview+'/Haemu-4K.png',Buffer.from(data,'base64'));
+  }
   if(detail)await soundtrack(page,{seconds,pose:detailPose,steps:[],output:audio});
   if(run==='audio'||run==='film'||sample)await soundtrack(page);
   if(run==='stills'||run==='film'){
