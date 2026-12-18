@@ -5,9 +5,10 @@ import { buildWorld } from '../src/scene/world.mjs';
 import { recordTake,resumeTake,takeAt,takeDuration,takeRate } from '../src/engine/walk-take.mjs';
 import { PerspectiveCamera } from 'three';
 
-const handoff=process.argv[2]==='--handoff',classic=process.argv[2]==='--classic';
-const original=process.argv.includes('--original-run');
-const dir=handoff||classic||original?'.':process.argv[2]||'.';
+const args=process.argv.slice(2);
+const handoff=args.includes('--handoff'),original=args.includes('--original-run'),tempo=args.includes('--tempo');
+const dir=args.find(arg=>!arg.startsWith('--'))||'.';
+const classic=tempo||args.includes('--classic')||(!handoff&&!original&&!args.includes('--body')&&dir==='.');
 const navigation=await import(pathToFileURL(resolve(dir,'src/engine/navigation.mjs')));
 const tour=await import(pathToFileURL(resolve(dir,'src/engine/tour.mjs')));
 const Walker=classic?navigation.ClassicWalker:navigation.Walker;
@@ -15,7 +16,7 @@ const {resumeTour,duration}=tour;
 const tourAt=classic?tour.classicTourAt:tour.tourAt;
 const FOOTFALLS=classic?tour.CLASSIC_STEPS:tour.FOOTFALLS;
 const blocks=buildWorld(true).colliders;
-const take=recordTake(blocks,Walker,original?0:1,original?1:undefined);
+const take=recordTake(blocks,Walker,original?0:1,tempo?navigation.ARCHIVE_RUN_RATE:undefined);
 const {frames,steps}=take;
 const degrees=180/Math.PI;
 const round=v=>Number(v.toFixed(3));
@@ -84,7 +85,7 @@ console.table([measuredView(takeDuration,t=>takeAt(take,t)),measuredView(duratio
 
 // Inspect the middle of every interval, where piecewise interpolation is most
 // likely to differ from restoring the mount and running a fractional step.
-if(handoff){
+if(handoff&&!classic){
   const walker=new Walker(blocks),cam=new PerspectiveCamera();
   const goal=cam.position.clone(),eye=goal.clone(),dir=goal.clone();
   const report=[];

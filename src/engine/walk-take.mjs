@@ -65,7 +65,7 @@ export function resumeTake(walker,time,locked=false){
   walker.pitch=walker.lastPitch=aim.pitch;
 }
 
-export function recordTake(blocks,Controller=Walker,runMix=BODY.runMix,runRate=CLASSIC_RUN_RATE){
+export function recordTake(blocks,Controller=ClassicWalker,runMix=BODY.runMix,runRate=CLASSIC_RUN_RATE){
   const classic=Controller===ClassicWalker,live=classic||Controller===Walker;
   const walker=classic?new Controller(blocks,runRate):new Controller(blocks);
   const steps=[],frames=[];

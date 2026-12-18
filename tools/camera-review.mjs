@@ -6,6 +6,7 @@ import {spawnSync} from 'node:child_process';
 import {resolve,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {buildWorld} from '../src/scene/world.mjs';
+import {Walker} from '../src/engine/navigation.mjs';
 import {recordTake,takeAt,takeDuration} from '../src/engine/walk-take.mjs';
 
 const [prior,v121,oldCapture,mountCapture,lastCapture,finalCapture]=process.argv.slice(2);
@@ -14,7 +15,7 @@ const controller=async path=>(await import(pathToFileURL(resolve(path,'src/engin
 const {colliders}=buildWorld(true),fps=60;
 const previous=recordTake(colliders,await controller(prior));
 const last=recordTake(colliders,await controller(v121));
-const current=recordTake(colliders,undefined,0);
+const current=recordTake(colliders,Walker,0);
 if(JSON.stringify(last.steps)!==JSON.stringify(current.steps))throw Error('Lateral tuning must not alter contact events');
 // Signed average yaw speed over a displayed frame, independent of roll.
 function yawRate(take,i){

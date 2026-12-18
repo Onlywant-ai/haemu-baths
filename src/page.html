@@ -45,12 +45,7 @@
     <button class="round" id="options" aria-label="설정과 조작법" title="설정과 조작법 · O"><svg><use href="#tune"/></svg></button>
     <button class="round" id="full" aria-label="전체 화면" title="전체 화면"><svg><use href="#expand"/></svg></button>
   </nav>
-  <div id="versions" class="front" role="group" aria-label="버전 비교">
-    <div role="group" aria-label="카메라" title="카메라 전환 · I">
-      <span>카메라</span>
-      <button id="classic" aria-pressed="true" title="A · 기본 걷기와 렌즈 · I"><b>A</b> 기본</button>
-      <button id="bodycam" aria-pressed="false" title="B · 수평을 유지하는 바디캠 · I"><b>B</b> 바디캠</button>
-    </div>
+  <div id="versions" class="front" role="group" aria-label="햇빛과 영상">
     <div role="group" aria-label="햇빛" title="햇빛 전환 · Q">
       <span>햇빛</span>
       <button id="firstLight" aria-pressed="false" title="초기 조명 1.0 · Q">초기</button>
@@ -64,7 +59,7 @@
     <div class="actions">
       <button id="explore" class="primary"><span>직접 걷기</span><svg><use href="#go"/></svg></button>
       <button id="tour" class="glass" title="여섯 장면 투어 · T"><svg><use href="#play"/></svg>32초 투어</button>
-      <button id="take" class="glass" title="같은 길로 걸음 비교 · Y"><svg><use href="#recorder"/></svg>18초 산책</button>
+      <button id="take" class="glass" title="수조 계단에서 서쪽 창까지 · Y"><svg><use href="#recorder"/></svg>18초 산책</button>
     </div>
   </div>
   <div id="locations" class="front" role="group" aria-label="시작 위치">
@@ -116,13 +111,7 @@
     <div class="level"><label for="sway" title="0%로 두고 투어를 시작하면 각 장면에서 시선 방향도 고정됩니다.">몸 움직임 <kbd>J</kbd></label>
       <input type="range" min="0" max="100" step="5" id="sway" value="100"><output id="swayLevel" for="sway">100%</output>
     </div>
-    <div class="level" id="rateRow" hidden><label for="runRate" title="달릴 때만 위아래로 움직이는 속도입니다. 기존 A는 100%입니다. 높이와 보폭은 같습니다.">달리기 상하 속도 <kbd>X</kbd></label>
-      <input type="range" min="100" max="120" step="1" id="runRate" value="110"><output id="runRateLevel" for="runRate">110%</output>
-    </div>
-    <div class="level" id="runRow" hidden><label for="runMix" title="달릴 때만 바뀝니다. 0%는 기존 B, 100%는 상하 움직임을 줄이고 좌우로 체중을 옮기는 B입니다.">달리기 좌우 <kbd>X</kbd></label>
-      <input type="range" min="0" max="100" step="5" id="runMix" value="100"><output id="runMixLevel" for="runMix">100%</output>
-    </div>
-    <div class="level"><label for="lateral" title="값을 올리면 몸의 회전과 쏠림이 더해집니다. 바디캠에서는 달리기 좌우와 별도로 조절합니다."><span id="sideName">좌우 흔들림</span> <kbd>U</kbd></label>
+    <div class="level"><label for="lateral" title="시선이 좌우로 기울고 움직이는 정도입니다.">좌우 흔들림 <kbd>U</kbd></label>
       <input type="range" min="0" max="100" step="5" id="lateral" value="100"><output id="lateralLevel" for="lateral">100%</output>
     </div>
     <div class="level"><label for="motionBlur">모션 블러 <kbd>K</kbd></label>
@@ -152,7 +141,7 @@
     <div><span>물웅덩이에 파문 만들기</span><b>E</b></div>
     <div><span>위치 이동 · 소리</span><b>1 – 0, −　·　M</b></div>
     <div><span>화면 숨기기 · 사진 저장</span><b>H　·　P</b></div>
-    <div><span>카메라 전환 · 햇빛 전환</span><b>I　·　Q</b></div>
+    <div><span>햇빛 전환</span><b>Q</b></div>
     <div><span>32초 투어 · 18초 산책</span><b>T　·　Y</b></div>
     <div><span>첫 화면으로</span><b>Esc</b></div>
   </details>

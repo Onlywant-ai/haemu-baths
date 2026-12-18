@@ -33,9 +33,11 @@ test('the initial hall tour and its v1.1.1 contact schedule are preserved',()=>{
 
 test('both cameras use the same 18 second input and can resume the first gait after seeking',()=>{
   const blocks=buildWorld(true).colliders;
-  const first=recordTake(blocks,ClassicWalker),body=recordTake(blocks,Walker);
+  const first=recordTake(blocks),body=recordTake(blocks,Walker);
+  assert.equal(first.runRate,1);
+  assert.equal(new ClassicWalker(blocks).runRate,1);
   const positions=t=>archive(t.frames.map(f=>[...f.p,f.yaw,f.pitch,f.roll]));
-  assert.equal(positions(recordTake(blocks,ClassicWalker,0,1)),'bd5a037c0652f7053f62393b4298d3edec4b5171866b611949d2332bd100e175');
+  assert.equal(positions(first),'bd5a037c0652f7053f62393b4298d3edec4b5171866b611949d2332bd100e175');
   assert.equal(positions(recordTake(blocks,Walker,0)),'0604eb7a7ecb6701e6f72137887e5e6aaa40a5f366d3b9583a39cb15a842dfdf');
   assert.equal(archive(body.steps.map(s=>[s.time,s.x,s.y,s.z,+s.wet])),
     '0dd40f6fab3919c6cfbb859b763a4da10f0786de2d356b600687be8595dec8db');

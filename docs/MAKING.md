@@ -90,21 +90,25 @@
 
 그래도 시선이 너무 빠르게 돌아갔다. 1.2.1에서 흔들림을 0%로 바꿔도 18초 투어에 기록된 회전은 초당 145.58°에 달했다. **1.2.2에서는 보행과 시선 경로를 분리했다.** 직접 걸을 때는 착지와 호흡에 따른 높이만 카메라에 더한다. 18초 투어는 걷는 동안 정면을 유지하고 끝에서 서쪽 창으로 돌아본다. 32초 투어는 장면마다 한 방향으로만 움직인다. 이전과 같은 77번의 착지를 유지하면서 장면 안의 좌우 회전은 초당 최대 15.43°와 15.00°로 줄었다.
 
-[좌우 흔들림 전후 비교](https://onlywant-ai.github.io/haemu-baths/preview/camera.html) · [18초 바디캠 체험](https://onlywant-ai.github.io/haemu-baths/?tour=walk&camera=body&run=original) · [원래 구현부터 개선 과정과 측정까지](CAMERA.md) · [다음 작업의 설계와 시작 요청문](NEXT.md)
+[좌우 흔들림 전후 비교](../preview/camera.html) · [18초 바디캠 보관 기록](FILM.md) · [원래 구현부터 개선 과정과 측정까지](CAMERA.md) · [다음 작업의 설계와 시작 요청문](NEXT.md)
 
 ### 처음 카메라로 돌아가다
 
-1.2.2에서 수평선을 고정한 뒤에도 처음 버전의 움직임이 더 잘 맞았다. 걸음을 결정하는 거리 계산과 시선, 렌즈를 초기 코드에서 복원했다. [수조 계단](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=walk&t=2.27)에서는 같은 방향을 보며 걷고, [2층 난간](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=tour&t=6.8)에서는 각 버전의 시선 경로를 따라간다. 두 장면 모두 원하는 때에만 재생된다.
+1.2.2에서 수평선을 고정한 뒤에도 처음 버전의 움직임이 더 잘 맞았다. 걸음을 결정하는 거리 계산과 시선, 렌즈를 초기 코드에서 복원했다. [수조 계단](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=walk&t=2.27)에서는 같은 방향을 보며 걷고, [2층 난간](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=tour&t=6.8)에서는 원래 투어의 시선 경로를 따라간다. 두 장면 모두 원하는 때에만 재생된다.
 
 빛도 초기의 분위기가 나았는지 확인하려고 같은 벽과 바닥에 두 조명을 적용했다. [회랑](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=light&t=22.7)에서 `Q`를 써 보려면 **3D에서 비교**를 누른다. 1.0에서는 기둥까지 밝고 창 주위의 빛이 넓게 퍼진다. 1.1.1에서는 낮은 햇빛이 창틀을 지나 길게 뻗는다. [첫 작업본](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=hall&t=22.7)도 함께 두어 벽과 물이 바뀐 효과를 따로 볼 수 있다.
 
 ### B의 달리기에서 수평을 지키며 체중 옮기기
 
-두 투어는 분위기가 달라 그대로 뒀다. 직접 움직여 보니 B는 달릴 때 위아래로 튀는 느낌이 특히 컸다. 좌우로 기울이지 않고 카메라의 위치만 디딘 발 쪽으로 옮겼다. 18초 산책에서 보폭과 착지 24회를 유지했다. [기존 B와 조정한 B](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=run&v=132)를 같은 5초 구간에 놓고 [이동 거리와 속도](CAMERA.md)를 따로 확인했다.
+두 투어는 분위기가 달라 그대로 뒀다. B는 달릴 때 위아래로 튀는 느낌이 특히 컸다. 좌우로 기울이지 않고 카메라의 위치만 디딘 발 쪽으로 옮겼다. 18초 산책에서 보폭과 착지 24회를 유지했다. [기존 B와 조정한 B](FILM.md)를 같은 5초 구간에 놓고 [이동 거리와 속도](CAMERA.md)를 따로 확인했다.
 
 ### A의 달리기에서 위아래로 움직이는 속도 조절하기
 
-A가 달릴 때 조금 더 빠른 리듬을 원했다. 발소리와 물결을 그대로 두기 위해 몸의 이동과 카메라의 상하 움직임을 분리했다. [같은 5초](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=run-a&v=132)에서 난간이 오르내리는 횟수만 한 번 정도 늘어났다. [카메라 기록](CAMERA.md)에서 폭과 속도를 구분해 측정한 결과를 볼 수 있다.
+A가 달릴 때 조금 더 빠른 리듬을 원했다. 발소리와 물결을 그대로 두기 위해 몸의 이동과 카메라의 상하 움직임을 분리했다. 같은 5초에서 난간이 오르내리는 횟수가 한 번 정도 늘어났다. [카메라 기록](CAMERA.md)에서 폭과 속도를 구분해 측정한 결과를 볼 수 있다.
+
+### 한 발에 한 번 오르내리는 기존 A로 확정하기
+
+같은 길을 여러 번 달려 본 끝에 [기존 A 100%](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=walk&t=8.25&v=133)로 결정했다. 32초 투어의 시선과 햇빛은 그대로 두었다. [촬영본 4편과 편집용 표](FILM.md)를 따로 보관해 다음 영상 작업에 쓸 수 있게 했다.
 
 ## 저장본과 재현 방법
 
@@ -122,6 +126,7 @@ A가 달릴 때 조금 더 빠른 리듬을 원했다. 발소리와 물결을 �
 | [v1.3.0](https://github.com/onlywant-ai/haemu-baths/tree/v1.3.0) | 첫 카메라 복원과 두 조명 전환 | 1,798,415 | 초기 1,280 / 현재 2,048 |
 | [v1.3.1](https://github.com/onlywant-ai/haemu-baths/tree/v1.3.1) | B의 달리기와 전후 비교 | 1,798,415 | 초기 1,280 / 현재 2,048 |
 | [v1.3.2](https://github.com/onlywant-ai/haemu-baths/tree/v1.3.2) | A의 달리기 상하 속도와 전후 비교 | 1,798,415 | 초기 1,280 / 현재 2,048 |
+| [v1.3.3](https://github.com/onlywant-ai/haemu-baths/tree/v1.3.3) | 기존 A 100% 확정과 영상 보관 | 1,798,415 | 초기 1,280 / 현재 2,048 |
 
 1.1.1에서는 HTML과 스타일, 셰이더, 사용권 고지의 줄바꿈을 빌드할 때 통일했다. 같은 버전의 의존성과 조명 데이터를 쓸 때 GitHub에서 받은 소스와 오프라인 키트에서 만든 HTML이 바이트 단위로 일치하는지 확인했다.
 

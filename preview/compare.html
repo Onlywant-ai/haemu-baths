@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f5f3eb">
-<title>카메라와 햇빛 비교 · 해무 수영장</title>
-<meta name="description" content="A와 B의 달리기 조정 전후, 투어 시선과 햇빛을 같은 시각에 멈춰 비교합니다.">
+<title>산책과 햇빛 · 해무 수영장</title>
+<meta name="description" content="18초 산책과 32초 투어를 보고, 같은 시각에 두 가지 햇빛과 수영장의 변화를 비교합니다.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='6' fill='%231a4544'/%3E%3Cpath d='M5 22h30M7 18a12 12 0 0 1 26 0M5 28q4-4 8 0t8 0t8 0t8 0' fill='none' stroke='%23efce95' stroke-width='2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="compare.css?v=132">
-<script defer src="compare.js?v=132"></script>
+<link rel="stylesheet" href="compare.css?v=133">
+<script defer src="compare.js?v=133"></script>
 </head>
 <body>
 <header>
@@ -17,24 +17,22 @@
     해무 수영장
   </a>
   <a href="../study/index.html?step=16" class="study">제작 기록</a>
-  <a class="live" id="live" href="../index.html?tour=walk">3D에서 비교 <span aria-hidden="true">↗</span></a>
+  <a class="live" id="live" href="../index.html?tour=walk">3D로 이어 보기 <span aria-hidden="true">↗</span></a>
 </header>
 <main>
   <div class="title">
-    <h1>카메라와 햇빛</h1>
-    <nav id="cases" aria-label="비교 대상">
-      <button data-case="walk" aria-pressed="true">걸음<span>과 렌즈</span></button>
-      <button data-case="run-a" aria-pressed="false">A 달리기</button>
-      <button data-case="run" aria-pressed="false">B 달리기</button>
-      <button data-case="tour" aria-pressed="false">투어<span> 시선</span></button>
+    <h1>산책과 햇빛</h1>
+    <nav id="cases" aria-label="영상 선택">
+      <button data-case="walk" aria-pressed="true">18초 산책</button>
+      <button data-case="tour" aria-pressed="false">32초 투어</button>
       <button data-case="light" aria-pressed="false">햇빛</button>
       <button data-case="hall" aria-pressed="false">첫 작업본</button>
     </nav>
   </div>
-  <section aria-label="동기화된 두 시점">
+  <section aria-label="영상과 장면 선택">
     <div class="subhead">
       <p id="intro"></p>
-      <div id="layouts" role="group" aria-label="표시 방식">
+      <div id="layouts" hidden role="group" aria-label="표시 방식">
         <button data-layout="both" aria-pressed="true">나란히</button>
         <button data-layout="slide" aria-pressed="false">경계선</button>
         <button data-layout="a" title="A만 보기 · 1" aria-pressed="false">A</button>
@@ -42,9 +40,9 @@
       </div>
     </div>
     <div id="player">
-      <div id="display" data-layout="both">
+      <div id="display" data-layout="single">
         <video id="film" hidden muted playsinline preload="metadata"></video>
-        <canvas id="screen" width="2560" height="720" role="img" aria-label="카메라 비교"></canvas>
+        <canvas id="screen" width="1280" height="720" role="img" aria-label="산책 영상"></canvas>
         <span class="badge" id="left"></span><span class="badge" id="right"></span>
         <div id="seam" aria-hidden="true"><b>‹　›</b></div>
         <input id="boundary" type="range" min="0" max="100" value="50" aria-label="왼쪽 화면이 차지하는 비율">
@@ -66,7 +64,7 @@
     </div>
     <div id="marks" role="group" aria-label="장면을 골라 멈추기"></div>
   </section>
-  <div id="notes">
+  <div id="notes" hidden>
     <article><h2><i>A</i><span id="labelA"></span></h2><p id="textA"></p></article>
     <article><h2><i>B</i><span id="labelB"></span></h2><p id="textB"></p></article>
   </div>

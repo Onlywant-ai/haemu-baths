@@ -1,6 +1,6 @@
 {
   "name": "haemu-baths",
-  "version": "1.3.2",
+  "version": "1.3.3",
   "description": "해무 수영장 · 대화형 전역 조명 실험",
   "private": true,
   "type": "module",

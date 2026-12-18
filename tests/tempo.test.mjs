@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {PerspectiveCamera} from 'three';
-import {ClassicWalker,CLASSIC_RUN_RATE} from '../src/engine/navigation.mjs';
+import {ClassicWalker,ARCHIVE_RUN_RATE} from '../src/engine/navigation.mjs';
 import {recordTake,resumeTake,takeAt,takeRate} from '../src/engine/walk-take.mjs';
 import {buildWorld} from '../src/scene/world.mjs';
 
@@ -9,9 +9,9 @@ const phase=m=>Math.atan2(m.up/.024,m.pitch/.0032);
 const turn=d=>Math.atan2(Math.sin(d),Math.cos(d));
 const near=(a,b,eps=1e-8)=>assert.ok(Math.abs(a-b)<eps,a+' vs '+b);
 
-test('A shifts only vertical motion during the sprint and keeps all foot and water contacts',()=>{
+test('the archived faster A shifts only vertical motion during the sprint and keeps all foot and water contacts',()=>{
   const blocks=buildWorld(true).colliders;
-  const before=recordTake(blocks,ClassicWalker,0,1),after=recordTake(blocks,ClassicWalker);
+  const before=recordTake(blocks),after=recordTake(blocks,ClassicWalker,0,ARCHIVE_RUN_RATE);
   assert.equal(after.runRate,1.10);
   assert.deepEqual(before.steps,after.steps);
   assert.equal(after.steps.filter(s=>s.wet).length,10);
@@ -44,7 +44,7 @@ test('A shifts only vertical motion during the sprint and keeps all foot and wat
 
 test('classic sprint frequency is independent of frame rate and never increases the amplitude',()=>{
   for(const hz of [30,60,120,144]){
-    for(const rate of [1,CLASSIC_RUN_RATE,1.15,1.2]){
+    for(const rate of [1,ARCHIVE_RUN_RATE,1.15,1.2]){
       const w=new ClassicWalker([],rate);
       // A level, unbounded route isolates the controller from the pool stairs.
       w.walk=function(dx,dz){this.x+=dx;this.z+=dz;};
@@ -63,7 +63,7 @@ test('classic sprint frequency is independent of frame rate and never increases 
 });
 
 test('no extra cycles on a blocked route, walking, or crouching, and a smooth return to walking',()=>{
-  const w=new ClassicWalker([]);
+  const w=new ClassicWalker([],ARCHIVE_RUN_RATE);
   w.walk=function(dx,dz){this.x+=dx;this.z+=dz;};
   const step=(run,crouch=false)=>w.update(1/60,1,0,run,crouch,1);
   for(let i=0;i<120;i++)step(false);

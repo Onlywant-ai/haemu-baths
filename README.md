@@ -8,23 +8,15 @@
 
 ## 계단에서 젖은 레인까지
 
-**[A 달리기 전후 5초](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=run-a&v=132)** · [B 달리기 전후](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=run&v=132) · [A와 B 비교](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=walk&t=8.25&v=132) · [3D에서 달리기 직전부터 보기](https://onlywant-ai.github.io/haemu-baths/?tour=walk&review=run-a&t=8.25&v=132)
+**[달리기 직전부터 보기](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=walk&t=8.25&v=133)** · [직접 이어 걷기](https://onlywant-ai.github.io/haemu-baths/?tour=walk&t=8.25&v=133) · [32초 투어](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=tour&t=6.8&v=133) · [영상 촬영 기록](docs/FILM.md)
 
-A는 달릴 때 위아래로 움직이는 속도를 10% 높였습니다. 전력으로 달리면 초당 4.40회에서 4.84회로 바뀝니다. 높이와 좌우 움직임, 보폭은 같습니다. `X`로 [기존 A](https://onlywant-ai.github.io/haemu-baths/?tour=walk&review=run-a&run=original&t=8.25&v=132)와 전환하고, `O`에서 **달리기 상하 속도**를 100~120%로 조절하세요.
+직접 걸어 보는 카메라는 **기존 A 100%**로 확정했습니다. 발을 한 번 디딜 때마다 시점도 한 번 오르내립니다. 수조 계단을 내려가 몸을 낮추고 젖은 레인을 지나는 18초 동안 29걸음을 내딛습니다. 열 걸음은 물 위에 닿습니다.
 
-B 바디캠은 달릴 때 수평선을 고정하고, 발을 옮길 때마다 좌우로 최대 18mm 움직입니다. 8.9~10.5초에 위아래로 움직인 최대 거리는 56mm에서 16mm로 줄었습니다. B로 걸을 때 `X`를 누르면 이전 달리기와 비교할 수 있습니다.
+링크는 정지 화면으로 열립니다. **3D로 이어 보기**를 누르면 같은 시각에서 시작합니다. `Space`로 재생하거나 **여기서 걷기**로 직접 움직이세요. `J`로 몸 움직임, `U`로 좌우 흔들림, `K`로 모션 블러를 끕니다. [고정 시점](https://onlywant-ai.github.io/haemu-baths/?comfort=1)은 렌즈 효과도 끕니다.
 
-**[계단에서 걸음 비교](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=walk&t=2.27)**　·　[32초 투어 시선 비교](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=tour&t=6.8)　·　**[회랑에서 햇빛 비교](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=light&t=22.7)**　·　[첫 작업본 보기](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=hall&t=22.7)
+[회랑에서 햇빛 비교](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=light&t=22.7&v=133) · [첫 작업본 보기](https://onlywant-ai.github.io/haemu-baths/preview/compare.html?view=hall&t=22.7&v=133) · [카메라를 결정한 과정](docs/CAMERA.md) · [다음 공간의 설계 순서](docs/NEXT.md)
 
-기본 화면은 처음 만들었던 걸음과 렌즈에 현재 햇빛을 사용합니다. 첫 화면 위쪽의 **카메라**와 **햇빛**을 각각 바꿔 보세요. 걷는 중에는 `I`로 카메라를, `Q`로 햇빛을 바꿉니다. [초기 햇빛으로 시작](https://onlywant-ai.github.io/haemu-baths/?light=first&spot=5)할 수도 있습니다.
-
-[18초 산책](https://onlywant-ai.github.io/haemu-baths/?tour=walk)에서 두 카메라는 같은 방향을 바라봅니다. 계단을 내려가 몸을 낮추고 젖은 레인을 달리는 동안 A는 29걸음, [B 바디캠](https://onlywant-ai.github.io/haemu-baths/?tour=walk&camera=body)은 24걸음을 내딛습니다. [32초 투어](https://onlywant-ai.github.io/haemu-baths/?tour=1)에서는 시선 경로와 화각도 각 버전 그대로입니다.
-
-링크를 열면 정지 화면부터 보입니다. 비교 중에 **경계선**을 밀거나 한 프레임씩 움직여 보세요. 3D 투어에서 버전을 바꾸면 그 시각에 멈춥니다. **여기서 걷기**로 직접 이어 갈 수 있습니다.
-
-A는 발걸음에 따라 몸이 조금 기울고 화면이 흐려집니다. `J`로 몸 움직임, `K`로 모션 블러를 끌 수 있습니다. [고정 시점](https://onlywant-ai.github.io/haemu-baths/?comfort=1)은 렌즈 효과도 끕니다.
-
-[처음 카메라를 복원한 과정](docs/CAMERA.md) · [1.2.1과 1.2.2의 시선 비교](https://onlywant-ai.github.io/haemu-baths/preview/camera.html?t=2.97) · [다음 공간의 설계 순서](docs/NEXT.md)
+햇빛과 건물의 변화는 나란히 놓고 보거나 경계선을 밀어 비교할 수 있습니다. 3D에서 `Q`를 누르면 같은 위치에서 초기 햇빛과 현재 햇빛이 바뀝니다.
 
 ## 창틀의 그림자가 끝나는 곳
 
@@ -32,7 +24,7 @@ A는 발걸음에 따라 몸이 조금 기울고 화면이 흐려집니다. `J`�
 
 창에서 먼 벽일수록 창살의 윤곽이 흐려집니다. 반대로 난간이 바닥과 만나는 곳에는 가느다란 그림자가 남습니다. 서쪽 창의 깨진 부분과 색유리를 구분하고 나뭇잎 사이를 통과한 빛까지 계산했습니다.
 
-**[9곳의 햇빛 전후 비교](https://onlywant-ai.github.io/haemu-baths/preview/sun.html)** · [20초 조명 영상](https://onlywant-ai.github.io/haemu-baths/preview/sun-20s.mp4) · [빛과 그림자를 계산한 방법](docs/LIGHTING.md) · [4K 사진](https://github.com/onlywant-ai/haemu-baths/releases/download/v1.3.2/Haemu-4K.png)
+**[9곳의 햇빛 전후 비교](https://onlywant-ai.github.io/haemu-baths/preview/sun.html)** · [20초 조명 영상](https://onlywant-ai.github.io/haemu-baths/preview/sun-20s.mp4) · [빛과 그림자를 계산한 방법](docs/LIGHTING.md) · [4K 사진](https://github.com/onlywant-ai/haemu-baths/releases/download/v1.3.3/Haemu-4K.png)
 
 ## 걸어 보며 확인할 곳
 

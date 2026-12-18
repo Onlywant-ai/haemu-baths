@@ -41,7 +41,7 @@ test('B transfers weight only while sprinting and follows the supporting foot',(
 });
 
 test('run mix is continuous at any seek time and applies only once on takeover',()=>{
-  const take=recordTake([]),cam=new PerspectiveCamera(),walker=new Walker([]);
+  const take=recordTake([],Walker),cam=new PerspectiveCamera(),walker=new Walker([]);
   for(const at of [8.5,8.75,9.6,9.875,10.5,11.25,12.25,9.25]){
     const a=takeAt(take,at,1,0,false,0),b=takeAt(take,at);
     resumeTake(walker,at);

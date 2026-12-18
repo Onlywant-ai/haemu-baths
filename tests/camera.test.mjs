@@ -80,7 +80,7 @@ test('The optional mount scales all rotational and horizontal offsets but keeps 
   }
 });
 test('The same steps can be watched level or with the optional 1.2.0 mount',()=>{
-  const w=new Walker([]),take=recordTake([]);
+  const w=new Walker([]),take=recordTake([],Walker);
   let high=0,normal=0;
   const steps=structuredClone(take.steps);
   for(let j=0;j<=takeRate*takeDuration;j++){
@@ -138,7 +138,7 @@ test('The six-shot tour uses the same lateral gain through all cuts and takeover
   }
 });
 test('No automatic side checks, banking or zoom within a shot. Locked tours keep a fixed bearing',()=>{
-  const take=recordTake([]);
+  const take=recordTake([],Walker);
   const bearing=s=>Math.atan2(s.p[0]-s.look[0],s.p[2]-s.look[2]);
   const elevation=s=>Math.atan2(s.look[1]-s.p[1],Math.hypot(s.look[0]-s.p[0],s.look[2]-s.p[2]));
   assert.equal(FOOTFALLS.length,53);
@@ -216,7 +216,7 @@ test('A direct turn stays responsive, and a new location clears all inertia',()=
 });
 test('A take is walkable, clock-independent and splashes on real wet contacts only',()=>{
   const world=buildWorld(true);
-  const take=recordTake(world.colliders);
+  const take=recordTake(world.colliders,Walker);
   assert.equal(take.frames.length,takeDuration*takeRate+1);
   const seen=takeAt(take,9.5689);
   takeAt(take,14.784);takeAt(take,1.107);
@@ -269,7 +269,7 @@ function checkTransfer(player,s,weight=1,delta=1e-7,side=BODY.lateral){
 }
 
 test('Taking control keeps the base position, breath, foot phase and next contact',()=>{
-  const w=new Walker([]),take=recordTake(w.blocks);
+  const w=new Walker([]),take=recordTake(w.blocks,Walker);
   for(const t of [0,.5,2.97,5.2625,5.97,789.5/120,8.611,9.2375,9.6,10.721,12.15,14.12,17.999,18]){
     resumeTake(w,t);
     for(const weight of [0,.4,1])checkTransfer(w,takeAt(take,t,weight),weight,transferError(t));

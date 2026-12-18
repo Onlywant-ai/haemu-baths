@@ -152,9 +152,10 @@ export class Walker extends Capsule {
   }
 }
 
-// The physical gait is the one used in the first hall. Only the vertical
-// camera motion has a separate clock during a sprint. A rate of 1 restores A.
-export const CLASSIC_RUN_RATE=1.10;
+// A uses one vertical cycle per step. Only the film tools request the
+// independent 110% timing from the v1.3.2 experiment.
+export const CLASSIC_RUN_RATE=1;
+export const ARCHIVE_RUN_RATE=1.10;
 const smooth=x=>x*x*(3-2*x);
 export class ClassicWalker extends Capsule {
   constructor(blocks,runRate=CLASSIC_RUN_RATE){
@@ -195,7 +196,7 @@ export class ClassicWalker extends Capsule {
     this.motion=approach(this.motion,Math.min(1.3,this.speed*.43),9,dt);
     const advance=moved*(running?3.4:4.08);
     this.phase+=advance;
-    this.advanceLift(advance,running&&!crouch,dt);
+    if(this.runRate!==CLASSIC_RUN_RATE||this.liftLead)this.advanceLift(advance,running&&!crouch,dt);
     if(this.phase>this.step*Math.PI+.64){
       this.step++;
       const side=(this.step%2===0?-.109:.109);
