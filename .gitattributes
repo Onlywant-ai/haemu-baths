@@ -1,0 +1,10 @@
+* text=auto
+*.mjs text eol=lf
+*.glsl text eol=lf
+*.html text eol=lf
+*.cpp text eol=lf
+*.css text eol=lf
+*.jpg binary
+*.bin binary
+*.mp4 binary
+/index.html -diff linguist-generated=true

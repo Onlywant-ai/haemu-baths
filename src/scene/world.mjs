@@ -1,0 +1,16 @@
+import { World } from './mesh.mjs';
+import { architecture } from './hall.mjs';
+import { fittings } from './fittings.mjs';
+import { annex } from './annex.mjs';
+import { garden } from './garden.mjs';
+import { weathering } from './weather.mjs';
+
+export function buildWorld(baking=false){
+  const w=new World(baking);
+  architecture(w);
+  fittings(w);
+  annex(w);
+  garden(w);
+  weathering(w);
+  return w.finish();
+}

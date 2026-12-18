@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#131915">
+  <meta name="description" content="해 질 녘, 오래된 실내 수영장을 걸으며 빛의 반사를 살펴보는 3D 공간">
+  <title>해무 수영장 · HAEMU</title>
+  <style>/* STYLES */</style>
+</head>
+<body data-mode="loading">
+<svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+  <symbol id="crest" viewBox="0 0 52 40">
+    <path d="M1 23h50M7 18a19 19 0 0 1 38 0M14 18a12 12 0 0 1 24 0M21 18a5 5 0 0 1 10 0M2 30q6-5 12 0t12 0t12 0t12 0M2 37q6-5 12 0t12 0t12 0t12 0"/>
+  </symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M6 4.5a1 1 0 0 1 1.52-.86l12 7.5a1 1 0 0 1 0 1.72l-12 7.5A1 1 0 0 1 6 19.5z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+  <symbol id="go" viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="forward" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5"/></symbol>
+  <symbol id="volume" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6m2.7-9q6.1 6 0 12"/></symbol>
+  <symbol id="tune" viewBox="0 0 24 24"><path d="M3 7h10m4 0h4M3 17h4m4 0h10"/><circle cx="15" cy="7" r="2.4"/><circle cx="9" cy="17" r="2.4"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+  <symbol id="collapse" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+  <symbol id="lamp" viewBox="0 0 24 24"><path d="M4 3h16l-1 5-4 4v9H9v-9L5 8zm2 5h12M12 14v2"/></symbol>
+  <symbol id="camera" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></symbol>
+  <symbol id="split" viewBox="0 0 24 24"><path d="M12 2v20M8 5H4v14h4m8-14h4v14h-4M7 10l-2 2 2 2m10-4 2 2-2 2"/></symbol>
+  <symbol id="compareArrows" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5"/></symbol>
+</svg>
+<canvas id="view" aria-label="해무 수영장 3D 탐색 화면" tabindex="0"></canvas>
+<div id="loading">
+  <svg class="brand"><use href="#crest"/></svg>
+  <div id="status" role="status">빛을 불러오는 중</div>
+  <div class="loadline"></div>
+</div>
+<main id="overlay">
+  <div id="shade" class="front"></div>
+  <nav id="tools" class="front" aria-label="화면과 소리">
+    <button class="round" id="compare" title="간접광 비교 · B" aria-label="간접광 비교"><svg><use href="#split"/></svg><span>간접광 비교</span></button>
+    <button class="round" id="audio" aria-pressed="false" aria-label="소리 켜기" title="소리 켜기 · M"><svg><use href="#mute"/></svg></button>
+    <button class="round" id="options" aria-label="설정과 조작법" title="설정과 조작법 · O"><svg><use href="#tune"/></svg></button>
+    <button class="round" id="full" aria-label="전체 화면" title="전체 화면"><svg><use href="#expand"/></svg></button>
+  </nav>
+  <div id="welcome" class="front">
+    <div class="kicker"><svg class="brand"><use href="#crest"/></svg><span>HAEMU MUNICIPAL BATHS</span><i></i><span>1978</span></div>
+    <h1>해무 수영장</h1>
+    <div class="actions">
+      <button id="explore" class="primary"><span>직접 걷기</span><svg><use href="#go"/></svg></button>
+      <button id="tour" class="glass"><svg><use href="#play"/></svg>32초 투어</button>
+    </div>
+  </div>
+  <div id="locations" class="front" role="group" aria-label="시작 위치">
+    <button class="round" id="prev" aria-label="이전 위치" title="이전 위치"><svg><use href="#back"/></svg></button>
+    <div class="stopName"><small id="counter">01 / 05</small><div id="spot" aria-live="polite">수조 입구</div></div>
+    <button class="round" id="next" aria-label="다음 위치" title="다음 위치"><svg><use href="#forward"/></svg></button>
+  </div>
+  <div id="dot"></div>
+  <div id="comparison" role="group" aria-label="간접광 전후 비교">
+    <div id="compareOff">간접광 끔</div>
+    <div id="compareOn">간접광 켬</div>
+    <button id="endCompare" class="round" title="비교 종료" aria-label="비교 종료"><svg><use href="#close"/></svg></button>
+    <div id="divider" tabindex="0" role="slider" aria-label="간접광 비교 경계" aria-orientation="horizontal" aria-valuemin="5" aria-valuemax="95" aria-valuenow="50">
+      <div><svg><use href="#compareArrows"/></svg></div>
+    </div>
+    <div class="compareHints">경계선을 밀어 비교하기</div>
+  </div>
+  <div id="hint" role="status"></div>
+  <div id="tourBar">
+    <button class="round" id="playPause" title="일시정지" aria-label="일시정지"><svg><use href="#pause"/></svg></button>
+    <div id="tourPlace"></div>
+    <input id="scrub" type="range" min="0" max="32" step=".05" value="0" aria-label="투어 재생 시간">
+    <span id="tourTime">00 / 32</span>
+    <button id="tourExit" class="round" title="투어 종료" aria-label="투어 종료"><svg><use href="#close"/></svg></button>
+  </div>
+  <div id="mobile">
+    <button id="quit" class="round" aria-label="탐색 종료"><svg><use href="#close"/></svg></button>
+    <button id="flash" class="round" aria-pressed="false" aria-label="손전등"><svg><use href="#lamp"/></svg></button>
+    <div id="stick"><div></div></div>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+</main>
+<dialog id="panel" aria-labelledby="panelTitle">
+  <div class="panelHead">
+    <h2 id="panelTitle">빛과 화면</h2>
+    <button id="shut" class="round" aria-label="설정 닫기"><svg><use href="#close"/></svg></button>
+  </div>
+  <div class="switches">
+    <label>간접광 <kbd>G</kbd><input type="checkbox" id="useGI" checked></label>
+    <label>빛줄기 <kbd>V</kbd><input type="checkbox" id="shafts" checked></label>
+    <label>물 반사 <kbd>R</kbd><input type="checkbox" id="useMirror" checked></label>
+    <label>손전등 <kbd>F</kbd><input type="checkbox" id="torchOn"></label>
+    <label>렌즈 효과 <kbd>L</kbd><input type="checkbox" id="optics" checked></label>
+    <label>걸을 때 시점 흔들림<input type="checkbox" id="sway" checked></label>
+  </div>
+  <div class="adjust">
+    <label for="exposure">노출 <output id="ev">0.0 EV</output></label>
+    <input id="exposure" type="range" min="-1.75" max="1.75" step=".05" value="0">
+    <label for="wetness">바닥 물기 <output id="amount">100%</output></label>
+    <input id="wetness" type="range" min="0" max="200" step="2" value="100">
+    <label for="quality">화면 품질
+      <select id="quality"><option value="0">가볍게</option><option value="1">보통</option><option value="2" selected>높음</option><option value="3">최고</option></select>
+    </label>
+    <label for="stage">렌더링 단계 <kbd>N</kbd>
+      <select id="stage"><option value="0">완성 화면</option><option value="1">재질 기본색</option><option value="2">표면 노멀</option><option value="3">직사광</option><option value="4">간접광</option><option value="5">바닥 물기</option></select>
+    </label>
+  </div>
+  <section class="guide">
+    <h3>조작법</h3>
+    <div><span>걷기 · 빠르게 걷기</span><b>W A S D　·　Shift</b></div>
+    <div><span>둘러보기 · 몸 낮추기</span><b>마우스　·　C</b></div>
+    <div><span>위치 이동 · 소리</span><b>1 – 5　·　M</b></div>
+    <div><span>화면 숨기기 · 사진 저장</span><b>H　·　P</b></div>
+    <div><span>첫 화면으로</span><b>Esc</b></div>
+  </section>
+  <div class="panelFoot">
+    <button id="saveFrame" class="glass"><svg><use href="#camera"/></svg>사진 저장</button>
+    <button class="quiet" id="reset">기본값 복원</button>
+  </div>
+</dialog>
+<script>/* APPLICATION */</script>
+</body>
+</html>

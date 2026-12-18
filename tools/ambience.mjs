@@ -1,0 +1,35 @@
+import { mkdirSync,writeFileSync } from 'node:fs';
+import { tourAt,duration,FOOTFALLS } from '../src/engine/tour.mjs';
+
+// Render the same local Web Audio graph as the interactive project, on the tour clock.
+export async function soundtrack(page){
+  const path=[];
+  for(let i=0;i<duration*10;i++)path.push(tourAt(i/10).p);
+  const pcm=await page.evaluate(async ({seconds,path,steps})=>{
+    const rate=48000;
+    const ctx=new OfflineAudioContext(2,rate*seconds,rate);
+    const {createAmbience}=window.study;
+    const mix=createAmbience(ctx);
+    for(let i=0;i<path.length;i++)mix.room(path[i][0],path[i][2],i*.1);
+    for(const {wet,time} of steps)mix.step(wet,time,.78);
+    mix.master.gain.setValueAtTime(0,0);
+    mix.master.gain.linearRampToValueAtTime(.817,.47);
+    mix.master.gain.setValueAtTime(.817,seconds-.85);
+    mix.master.gain.linearRampToValueAtTime(0,seconds);
+    const track=await ctx.startRendering();
+    const L=track.getChannelData(0),R=track.getChannelData(1);
+    const interleaved=new Int16Array(track.length*2);
+    for(let i=0;i<track.length;i++) {
+      interleaved[i*2]=Math.round(Math.tanh(L[i]*2.31)*32767);
+      interleaved[i*2+1]=Math.round(Math.tanh(R[i]*2.31)*32767);
+    }
+    const bytes=new Uint8Array(interleaved.buffer);
+    const parts=[];
+    for(let i=0;i<bytes.length;i+=32768)parts.push(String.fromCharCode(...bytes.subarray(i,i+32768)));
+    return btoa(parts.join(''));
+  },{seconds:duration,path,steps:FOOTFALLS});
+  mkdirSync('.work',{recursive:true});
+  const bytes=Buffer.from(pcm,'base64');
+  if(bytes.length!==duration*48000*4)throw new Error('Failed to render complete soundtrack');
+  writeFileSync('.work/room.pcm',bytes);
+}

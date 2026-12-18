@@ -1,0 +1,9 @@
+node_modules/
+.work/
+/haemu-project.zip
+*.pdb
+*.obj
+*.exe
+*.log
+Thumbs.db
+.DS_Store
