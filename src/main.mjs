@@ -9,14 +9,16 @@ import {Sound,createAmbience} from './engine/audio.mjs';
 
 const $=id=>document.getElementById(id);
 const canvas=$('view'),body=document.body;
-const testMode=new URLSearchParams(location.search).get('test')==='1';
+const params=new URLSearchParams(location.search);
+const testMode=params.get('test')==='1';
 const pad=n=>String(n).padStart(2,'0');
 const labels={useGI:'간접광',useMirror:'물 반사',shafts:'빛줄기',torchOn:'손전등',optics:'바디캠 렌즈'};
 const levels={sway:'몸 움직임',lateral:'좌우 흔들림',motionBlur:'모션 블러'};
-const gains={sway:1,lateral:BODY.lateral,motionBlur:1};
-const restore={...gains};
+const gains={sway:1,lateral:BODY.lateral,motionBlur:0};
+const onLevels={sway:1,lateral:.05,motionBlur:1};
+const restore={...onLevels};
 const touch=matchMedia('(pointer:coarse)').matches;
-const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduced=params.get('comfort')==='1'||matchMedia('(prefers-reduced-motion: reduce)').matches;
 const defaults={useGI:true,useMirror:true,shafts:true,torchOn:false,...(reduced?{sway:0,lateral:0,motionBlur:0}:gains),optics:!reduced,ev:0,wetness:1,quality:touch?0:2,stage:0};
 const options={...defaults},sound=new Sound();
 let mode='loading',resume=false,stop=0,playing=false,playhead=0,t=0,last=0;
@@ -26,7 +28,7 @@ let take=null,oneTake=false,calm=false,walkingFov=64;
 const lengthOfTour=()=>oneTake?takeDuration:duration;
 const footfalls=()=>oneTake?take.steps:FOOTFALLS;
 function poseAt(time,strength,lateral=options.lateral){
-  return oneTake?takeAt(take,time,strength,lateral):tourAt(time,strength,calm,lateral);
+  return oneTake?takeAt(take,time,strength,lateral,calm):tourAt(time,strength,calm,lateral);
 }
 const keys=new Set(),stick={x:0,z:0,run:false};
 let world,engine,camera,player;
@@ -153,7 +155,7 @@ async function explore(lock=true){
   walkingFov=64;
   if(fromTour){
     playing=false;
-    if(oneTake)resumeTake(player,playhead);
+    if(oneTake)resumeTake(player,playhead,calm);
     else walkingFov=resumeTour(player,playhead,calm);
     if(!validFooting(player.x,player.z,player.floor,world.colliders))selectStop(poseAt(playhead,0).stop);
   }
@@ -164,7 +166,7 @@ async function explore(lock=true){
   }else if(!touch)body.classList.add('fallback');
   if(mode==='walk'){
     const view=body.classList.contains('fallback')?'드래그':'마우스';
-    hint(touch?'왼쪽 스틱을 끝까지 밀면 달리기 · 오른쪽으로 둘러보기':'WASD 이동　·　'+view+' 시선　·　Shift 달리기　·　U 좌우 흔들림　·　Esc 돌아가기');
+    hint(touch?'왼쪽 스틱을 끝까지 밀면 달리기 · 오른쪽으로 둘러보기':'WASD 이동　·　'+view+' 시선　·　Shift 달리기　·　J 상하 움직임　·　Esc 돌아가기');
   }
 }
 function wakeBar(){
@@ -172,6 +174,7 @@ function wakeBar(){
   body.classList.add('interact');
 }
 function play(active){
+  if(active&&playhead>=lengthOfTour()){playhead=0;discontinuity=true;}
   playing=active;
   $('tourWalk').hidden=playing;
   icon('playPause',playing?'pause':'play',playing?'일시정지':'재생');
@@ -181,7 +184,9 @@ function beginTour(single=false,autoPlay=true){
   options.stage=0;renderTools();
   oneTake=single;
   if(single)take??=recordTake(world.colliders);
-  calm=reduced&&!options.sway;
+  // Lock the view per shot when entering without bob. Do not snap to a new
+  // heading if J is pressed in the middle of a shot.
+  calm=options.sway===0;
   setMode('tour');
   canvas.focus({preventScroll:true});
   $('scrub').max=lengthOfTour();
@@ -260,6 +265,7 @@ function bindControls(){
   $('scrub').oninput=e=>{playhead=+e.target.value;discontinuity=true;wakeBar();};
   for(const k of Object.keys(levels))$(k).oninput=e=>{
     options[k]=+e.target.value*.01;
+    if(options[k]>0)restore[k]=options[k];
     if(k==='sway'||k==='lateral')discontinuity=true;
     renderTools();
   };
@@ -268,7 +274,7 @@ function bindControls(){
   $('wetness').oninput=e=>{options.wetness=+e.target.value*.01;renderTools();};
   $('quality').onchange=e=>{options.quality=+e.target.value;resize();};
   $('stage').onchange=e=>{options.stage=+e.target.value;};
-  $('reset').onclick=()=>{Object.assign(options,defaults);Object.assign(restore,gains);discontinuity=true;renderTools();resize();};
+  $('reset').onclick=()=>{Object.assign(options,defaults);Object.assign(restore,onLevels);discontinuity=true;renderTools();resize();};
   if(!document.fullscreenEnabled)$('full').hidden=true;
   $('full').onclick=async()=>{
     try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}
@@ -454,14 +460,12 @@ function frame(now){
         sound.step(inundated(step.x,step.y,step.z,options.wetness),step);
       if(now>showUntil)body.classList.remove('interact');
     }
-    if(playhead>=lengthOfTour()&&playing){home();selectStop(0);}
-    else{
-      const s=tourPose(playhead,sway);
-      if(playing)breath=s;
-      $('tourTime').textContent=pad(Math.floor(playhead))+' / '+lengthOfTour();
-      $('tourPlace').textContent=STOPS[s.stop].name;
-      $('scrub').value=playhead;
-    }
+    if(playing&&playhead>=lengthOfTour()){playhead=lengthOfTour();play(false);}
+    const s=tourPose(playhead,sway);
+    if(playing)breath=s;
+    $('tourTime').textContent=pad(Math.floor(playhead))+' / '+lengthOfTour();
+    $('tourPlace').textContent=STOPS[s.stop].name;
+    $('scrub').value=playhead;
   }
   if(mode==='home'||mode==='compare'){
     player.apply(camera,0);
@@ -481,7 +485,6 @@ async function start(){
   engine=await createEngine(canvas,world);
   camera=engine.camera;
   resize();
-  const params=new URLSearchParams(location.search);
   const spot=Number(params.get('spot'));
   const stage=Number(params.get('stage'));
   if(Number.isInteger(stage)&&stage>0&&stage<$('stage').options.length)options.stage=stage;
@@ -497,7 +500,7 @@ async function start(){
   viewpoint(STOPS[stop].fov??64);
   render(0);
   const sequence=params.get('tour');
-  if(!testMode&&(sequence==='body'||sequence==='1'))beginTour(sequence==='body',!reduced);
+  if(!testMode&&(sequence==='body'||sequence==='1'))beginTour(sequence==='body',false);
   if(testMode){
     body.classList.add('hide');
     $('loading').style.display='none';

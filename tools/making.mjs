@@ -25,14 +25,11 @@ async function walk(page){
   const world=buildWorld(true);
   const player=new Walker(world.colliders),cam=new PerspectiveCamera();
   player.place(tall);
-  const start=player.yaw,pitch=player.pitch;
   const poses=[];
   for(let n=0;n<180;n++){
     const t=n/120;
     const smooth=v=>v<=0?0:v>=1?1:v*v*v*(10+v*(-15+6*v));
-    const glance=smooth((t-.28)/1.14);
     const advance=smooth(t/.44);
-    player.turn(player.yaw-start-.48*glance,player.pitch-pitch+.116*smooth(t/1.24));
     player.update(1/120,advance,0,false,false,1);
     player.apply(cam,1);
     if(!validFooting(player.x,player.z,player.floor,world.colliders))throw Error('Portrait path blocked at '+t);

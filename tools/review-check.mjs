@@ -21,13 +21,22 @@ try{
         Number(document.getElementById('seek').value)===n;
     },n);
   }
+  url.searchParams.delete('t');
+  await page.goto(url.href,{waitUntil:'domcontentloaded'});
+  await page.waitForSelector('#loading',{state:'hidden'});
+  assert.ok(await page.locator('#film').evaluate(v=>v.paused&&v.currentTime<.02&&!v.loop));
+  assert.equal(await page.inputValue('#boundary'),'0');
   url.searchParams.set('t','2.97');
   await page.goto(url.href,{waitUntil:'domcontentloaded'});
   await page.waitForSelector('#loading',{state:'hidden'});await frame(178);
   const meta=await clock();
   assert.ok(meta.paused&&meta.w===1920&&meta.h===1080&&Math.abs(meta.duration-18)<.05);
-  assert.equal(await page.textContent('#oldRoll'),'+4.1°');
-  assert.equal(await page.textContent('#newRoll'),'+0.8°');
+  assert.equal(await page.inputValue('#metric'),'yawRate');
+  assert.ok(parseFloat(await page.textContent('#oldRoll'))>50);
+  assert.equal(await page.textContent('#newRoll'),'0°/s');
+  await page.selectOption('#metric','roll');
+  assert.equal(await page.textContent('#oldRoll'),'+0.8°');
+  assert.equal(await page.textContent('#newRoll'),'0.0°');
   assert.equal(await page.textContent('#foot'),'위 24걸음 · 아래 24걸음');
   // The upper and lower ticks point in opposite directions. Compare time and
   // length, retaining the distinction between wet and dry contacts.

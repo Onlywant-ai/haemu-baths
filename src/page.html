@@ -100,14 +100,14 @@
   </div>
   <div class="cameraControls">
     <div class="switches"><label>바디캠 렌즈 <kbd>L</kbd><input type="checkbox" id="optics" checked></label></div>
-    <div class="level"><label for="sway">몸 움직임 <kbd>J</kbd></label>
+    <div class="level"><label for="sway" title="0%로 두고 투어를 시작하면 각 장면에서 시선 방향도 고정됩니다.">몸 움직임 <kbd>J</kbd></label>
       <input type="range" min="0" max="100" step="5" id="sway" value="100"><output id="swayLevel" for="sway">100%</output>
     </div>
-    <div class="level"><label for="lateral" title="보폭과 상하 움직임을 유지한 채 옆으로 쏠리거나 기우는 정도를 바꿉니다.">좌우 흔들림 <kbd>U</kbd></label>
-      <input type="range" min="0" max="100" step="5" id="lateral" value="20"><output id="lateralLevel" for="lateral">20%</output>
+    <div class="level"><label for="lateral" title="0%에서는 착지 높이만 반영합니다. 값을 올리면 몸의 회전과 앞뒤 쏠림도 더해집니다.">좌우 흔들림 <kbd>U</kbd></label>
+      <input type="range" min="0" max="100" step="5" id="lateral" value="0"><output id="lateralLevel" for="lateral">0%</output>
     </div>
     <div class="level"><label for="motionBlur">모션 블러 <kbd>K</kbd></label>
-      <input type="range" min="0" max="100" step="5" id="motionBlur" value="100"><output id="motionBlurLevel" for="motionBlur">100%</output>
+      <input type="range" min="0" max="100" step="5" id="motionBlur" value="0"><output id="motionBlurLevel" for="motionBlur">0%</output>
     </div>
   </div>
   <div class="adjust">

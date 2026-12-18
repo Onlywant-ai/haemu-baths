@@ -38,6 +38,25 @@ const roll=Array.from({length:duration*takeRate},(_,j)=>tourAt(j/takeRate).roll*
 console.log('Walking take',{horizontalMetres:round(path),steps:steps.length,wet:steps.filter(s=>s.wet).length});
 console.log('Six-shot tour',{steps:FOOTFALLS.length,wet:FOOTFALLS.filter(s=>s.wet).length,rollRMS:round(rms(roll)),rollMax:round(absmax(roll))});
 
+// Include the actual scripted heading. Roll alone misses fast automatic pans.
+// Cuts between rooms are instantaneous edits and are counted separately.
+function measuredView(seconds,at){
+  let prior,peakYaw=0,peakPitch=0,sum=0,cuts=0;
+  for(let j=0;j<seconds*takeRate;j++){
+    const {p:[x,y,z],look:[a,b,c],idx}=at(j/takeRate);
+    const yaw=Math.atan2(x-a,z-c),pitch=Math.atan2(b-y,Math.hypot(x-a,z-c));
+    if(prior&&prior.idx===idx){
+      const d=yaw-prior.yaw,turn=Math.abs(Math.atan2(Math.sin(d),Math.cos(d)))*degrees;
+      peakYaw=Math.max(peakYaw,turn*takeRate);
+      peakPitch=Math.max(peakPitch,Math.abs(pitch-prior.pitch)*degrees*takeRate);
+      sum+=turn;
+    }else if(prior)cuts++;
+    prior={yaw,pitch,idx};
+  }
+  return {seconds,cuts,totalYawDeg:round(sum),maxYawDegPerSec:round(peakYaw),maxPitchDegPerSec:round(peakPitch)};
+}
+console.table([measuredView(takeDuration,t=>takeAt(take,t)),measuredView(duration,tourAt)]);
+
 // Inspect the middle of every interval, where piecewise interpolation is most
 // likely to differ from restoring the mount and running a fractional step.
 if(handoff){

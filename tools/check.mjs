@@ -98,6 +98,11 @@ try{
   await desktop.locator('#scrub').evaluate(e=>{e.value=31.7;e.dispatchEvent(new Event('input'));});
   await desktop.locator('#scrub').focus();
   await desktop.keyboard.press('Space');
+  await desktop.waitForFunction(()=>document.getElementById('scrub').value==='32');
+  await desktop.waitForSelector('#playPause[aria-label="재생"]');
+  await desktop.click('#playPause');
+  await desktop.waitForFunction(()=>+document.getElementById('scrub').value<2);
+  await desktop.click('#tourExit');
   await desktop.waitForSelector('body[data-mode=home]');
   console.log('Desktop navigation, '+(locked?'pointer lock':'drag fallback')+', switches, sound, photo, tour and replay OK');
   await desktop.close();

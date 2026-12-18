@@ -51,8 +51,18 @@ test('Disabling movement preserves base input, footfall times and collisions',()
     near(r.x,pitch);near(r.y,yaw);near(r.z,0);
   });
 });
-test('Lateral stabilisation works in camera space and never alters pitch, lift or braking',()=>{
-  near(BODY.lateral,.20);
+test('Default view follows only the input and landing height at every walking speed',()=>{
+  assert.equal(BODY.lateral,0);
+  const {frames}=replay(120);
+  let lift=0;
+  for(const {p,r,yaw,pitch,base} of frames){
+    assert.equal(p.x,base[0]);assert.equal(p.z,base[2]);
+    assert.equal(r.x,pitch);assert.equal(r.y,yaw);assert.equal(r.z,0);
+    lift=Math.max(lift,Math.abs(p.y-base[1]));
+  }
+  assert.ok(lift>.02);
+});
+test('The optional mount scales all rotational and horizontal offsets but keeps lift',()=>{
   const m={right:.035,forward:.024,up:-.042,yaw:.03,pitch:-.02,roll:.084};
   for(const yaw of [0,1.2,Math.PI/2,-2.96,Math.PI]){
     for(const s of [0,.35,1]){
@@ -60,34 +70,35 @@ test('Lateral stabilisation works in camera space and never alters pitch, lift o
         const pose=mountedPose(3,1.4,-7,yaw,.168,m,s,side);
         const x=pose.x-3,z=pose.z+7,c=Math.cos(yaw),d=Math.sin(yaw);
         near(x*c-z*d,s*side*m.right);
-        near(-x*d-z*c,s*m.forward);
+        near(-x*d-z*c,s*side*m.forward);
         near(pose.y,1.4+s*m.up);
         near(pose.yaw-yaw,s*side*m.yaw);
-        near(pose.pitch,.168+s*m.pitch);
+        near(pose.pitch,.168+s*side*m.pitch);
         near(pose.roll,s*side*m.roll);
       }
     }
   }
 });
-test('The same steps can be watched level, at the new default, or with the full 1.2.0 sway',()=>{
+test('The same steps can be watched level or with the optional 1.2.0 mount',()=>{
   const w=new Walker([]),take=recordTake([]);
   let high=0,normal=0;
   const steps=structuredClone(take.steps);
   for(let j=0;j<=takeRate*takeDuration;j++){
     const t=j/takeRate,base=takeAt(take,t,0),a=takeAt(take,t,1,1),b=takeAt(take,t),zero=takeAt(take,t,1,0);
-    near(b.roll,a.roll*.2);
+    near(b.roll,0);
     near(zero.roll,0);
     near(a.p[1],b.p[1]);near(a.p[1],zero.p[1]);
-    near(zero.look[1],a.look[1]);
+    near(zero.look[1]-zero.p[1],base.look[1]-base.p[1]);
+    near(b.p[0],base.p[0]);near(b.p[2],base.p[2]);
     const bearing=s=>Math.atan2(s.p[0]-s.look[0],s.p[2]-s.look[2]);
     near(angleDelta(bearing(zero),bearing(base)),0);
-    near(angleDelta(bearing(b),bearing(base)),.2*angleDelta(bearing(a),bearing(base)));
+    near(angleDelta(bearing(b),bearing(base)),0);
     near(b.effort,a.effort);near(a.air,zero.air);
     high=Math.max(high,Math.abs(a.roll));
     normal=Math.max(normal,Math.abs(b.roll));
   }
   near(high*180/Math.PI,6.518,.001);
-  near(normal*180/Math.PI,1.304,.001);
+  assert.equal(normal,0);
   assert.deepEqual(take.steps,steps);
   for(const t of [.5,2.95,6,9.6,11,12.15,14.1]){
     resumeTake(w,t);
@@ -103,7 +114,7 @@ test('Changing the lateral control mid-step leaves footsteps and vertical moveme
     b.update(...args,(...k)=>right.push(k));
     const amount=[0,1,.2,.55][Math.floor(j/37)%4];
     a.apply(ca,1,amount);b.apply(cb,1,1);
-    near(ca.position.y,cb.position.y);near(ca.rotation.x,cb.rotation.x);
+    near(ca.position.y,cb.position.y);near(ca.rotation.x-a.pitch,amount*(cb.rotation.x-b.pitch));
     near(ca.rotation.z,amount*cb.rotation.z);
     near(a.roll,ca.rotation.z);
     assert.equal(a.x,b.x);assert.equal(a.z,b.z);
@@ -115,13 +126,45 @@ test('The six-shot tour uses the same lateral gain through all cuts and takeover
   const w=new Walker([]);
   for(let j=0;j<=duration*60;j++){
     const t=j/60,a=tourAt(t,1,false,1),b=tourAt(t),z=tourAt(t,1,false,0);
-    near(b.roll,a.roll*.2);near(z.roll,0);
-    near(a.p[1],b.p[1]);near(b.p[1],z.p[1]);near(a.look[1],z.look[1]);
-    assert.ok(Math.abs(b.roll)*180/Math.PI<1.77);
+    near(b.roll,0);near(z.roll,0);
+    near(a.p[1],b.p[1]);near(b.p[1],z.p[1]);near(b.look[1],z.look[1]);
+    assert.equal(b.roll,0);
     if(j%191===0){
       resumeTour(w,t);
       for(const side of [0,.2,.6,1])checkTransfer(w,tourAt(t,1,false,side),1,1e-7,side);
     }
+  }
+});
+test('No automatic side checks, banking or zoom within a shot. Locked tours keep a fixed bearing',()=>{
+  const take=recordTake([]);
+  const bearing=s=>Math.atan2(s.p[0]-s.look[0],s.p[2]-s.look[2]);
+  const elevation=s=>Math.atan2(s.look[1]-s.p[1],Math.hypot(s.look[0]-s.p[0],s.look[2]-s.p[2]));
+  assert.equal(FOOTFALLS.length,53);
+  assert.equal(FOOTFALLS.filter(s=>s.wet).length,13);
+  for(const locked of [true,false])for(const single of [true,false]){
+    const count=(single?takeDuration:duration)*takeRate;
+    let previous,sign=0,total=0;
+    for(let j=0;j<=count;j++){
+      const t=j/takeRate,s=single?takeAt(take,t,1,0,locked):tourAt(t,1,locked);
+      assert.equal(s.roll,0);
+      assert.equal(s.fov,64);
+      if(s.idx===previous?.idx){
+        const dx=angleDelta(bearing(s),bearing(previous))*180/Math.PI;
+        const dy=(elevation(s)-elevation(previous))*180/Math.PI;
+        assert.ok(Math.abs(dx)*takeRate<=16&&Math.abs(dy)*takeRate<=6);
+        if(locked||single&&t<=10.9)near(dx,0);
+        if(locked)near(dy,0);
+        if(Math.abs(dx)>1e-8){
+          if(sign)assert.equal(Math.sign(dx),sign);
+          sign=Math.sign(dx);
+        }
+        total+=Math.abs(dx);
+      }else sign=0;
+      previous=s;
+    }
+    if(locked)near(total,0);
+    else if(single)near(total,58);
+    else assert.ok(total<165);
   }
 });
 test('A blocked capsule cannot make a fresh step, work up a sweat or drift',()=>{
@@ -228,6 +271,9 @@ test('Taking control keeps the base position, breath, foot phase and next contac
   for(const t of [0,.5,2.97,5.2625,5.97,789.5/120,8.611,9.2375,9.6,10.721,12.15,14.12,17.999,18]){
     resumeTake(w,t);
     for(const weight of [0,.4,1])checkTransfer(w,takeAt(take,t,weight),weight,transferError(t));
+    resumeTake(w,t,true);
+    checkTransfer(w,takeAt(take,t,0,0,true),0,transferError(t));
+    near(w.yaw,w.lastYaw);near(w.pitch,w.lastPitch);
   }
   const start=9.6;
   resumeTake(w,start);

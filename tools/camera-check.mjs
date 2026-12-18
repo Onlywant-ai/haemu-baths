@@ -56,11 +56,14 @@ try{
     const gate=b=>[0,w-1,w*(h-1),w*h-1].map(i=>b[i*4+1]);
     const still=diff(sharp,steady),moving=diff(noBlur,motion),lens=diff(sharp,raw);
     const gateOn=gate(sharp),gateOff=gate(raw);
-    tour(1.32);tour(1.34);
+    tour(1.25);tour(1.27);
+    const baseline=u.sensorTime.value.toArray().slice(0,2); // Actual readout and shutter, excluding their caps.
+    const optIn={motionBlur:1};
+    tour(1.32,optIn);tour(1.34,optIn);
     const advancing=u.sensorTime.value.y;
-    tour(1.34);const frozen=u.sensorTime.value.y;
-    tour(1.23);const backward=u.sensorTime.value.y;
-    tour(5.19);tour(5.21);const shot=u.sensorTime.value.y;
+    tour(1.34,optIn);const frozen=u.sensorTime.value.y;
+    tour(1.23,optIn);const backward=u.sensorTime.value.y;
+    tour(5.19,optIn);tour(5.21,optIn);const shot=u.sensorTime.value.y;
     tour(9.2,{oneTake:true});const a=engine.camera.matrixWorld.toArray();
     tour(12.06,{oneTake:true});tour(9.2,{oneTake:true});
     const b=engine.camera.matrixWorld.toArray();
@@ -77,14 +80,15 @@ try{
     const stillFrames=u.steadyFrames.value;
     engine.camera.rotation.z+=.012;engine.render(10.01);
     const rolling=u.steadyFrames.value;
-    return {lateral,still,moving,lens,gateOn,gateOff,pans,cut,advancing,frozen,backward,shot,
+    return {baseline,lateral,still,moving,lens,gateOn,gateOff,pans,cut,advancing,frozen,backward,shot,
       seek:a.every((v,i)=>Math.abs(v-b[i])<1e-10),stillFrames,rolling,gl:gl.getError()};
   });
   console.log('Frame comparison',stats);
   assert.equal(stats.gl,0);
+  assert.deepEqual(stats.baseline,[0,0]);
   for(const [normal,zero,full,custom] of stats.lateral){
     assert.ok(Math.abs(full)>.03&&zero===0);
-    assert.ok(Math.abs(normal-.2*full)<1e-9&&Math.abs(custom-.4*full)<1e-9);
+    assert.ok(normal===0&&Math.abs(custom-.4*full)<1e-9);
   }
   assert.ok(stats.still.mean<.01&&stats.cut.mean<.01,'Ghosting at rest or across a cut');
   assert.ok(stats.moving.fraction>.10&&stats.moving.mean>2,'Motion integration did not alter the fast pan');
@@ -99,7 +103,7 @@ try{
       const {pose,engine}=window.study;
       engine.resize(width,height,quality,quality===0?1/.72:1);
       const u=engine.uniforms,p=[-1.093,-.687,4.385];
-      for(let i=0;i<4;i++)pose(p,[-2.223+(i-3)*.059,-1.437,3.71],{time:7+i/60,fov:60});
+      for(let i=0;i<4;i++)pose(p,[-2.223+(i-3)*.059,-1.437,3.71],{time:7+i/60,fov:60,motionBlur:1});
       const [w,h]=u.resolution.value.toArray(),hits=[];
       for(const x of [.11,.31,.5,.69,.89])for(const y of [.25,.45,.65,.82]){
         engine.clearSplashes();
@@ -125,7 +129,7 @@ try{
   await ui.waitForTimeout(550);
   await shot(ui,'home');
   await ui.click('#options');await ui.waitForTimeout(360);await shot(ui,'panel');
-  assert.equal(await ui.inputValue('#lateral'),'20');
+  assert.equal(await ui.inputValue('#lateral'),'0');
   for(const k of ['sway','lateral','motionBlur']){
     await ui.locator('#'+k).evaluate(e=>{e.value=45;e.dispatchEvent(new Event('input'));});
     assert.equal(await ui.textContent('#'+k+'Level'),'45%');
@@ -147,16 +151,18 @@ try{
   await ui.keyboard.press('Escape');await ui.waitForSelector('body[data-mode=home]');
   await ui.keyboard.press('y');await ui.waitForSelector('body[data-mode=tour] #playPause');
   await ui.click('#tourOptions');await ui.click('#reset');
-  assert.equal(await ui.inputValue('#motionBlur'),'100');
-  assert.equal(await ui.inputValue('#lateral'),'20');
+  assert.equal(await ui.inputValue('#motionBlur'),'0');
+  assert.equal(await ui.inputValue('#lateral'),'0');
   assert.equal(await ui.inputValue('#sway'),'100');
   await ui.keyboard.press('Escape');
+  await ui.keyboard.press('k');assert.equal(await ui.inputValue('#motionBlur'),'100');
+  await ui.keyboard.press('k');assert.equal(await ui.inputValue('#motionBlur'),'0');
   await ui.keyboard.press('u');
-  assert.equal(await ui.inputValue('#lateral'),'0');
+  assert.equal(await ui.inputValue('#lateral'),'5');
   assert.equal(await ui.inputValue('#sway'),'100');
   await ui.keyboard.press('t');assert.equal(await ui.getAttribute('#scrub','max'),'32');
   await ui.keyboard.press('u');
-  assert.equal(await ui.inputValue('#lateral'),'20');
+  assert.equal(await ui.inputValue('#lateral'),'0');
   await ui.keyboard.press('y');assert.equal(await ui.getAttribute('#scrub','max'),'18');
   await ui.keyboard.press('y');await ui.waitForSelector('body[data-mode=home]');
   for(const [width,height] of [[1920,1080],[910,690],[711,510],[696,390],[620,380],[480,822],[390,844],[320,640]]){
@@ -174,6 +180,16 @@ try{
     }
   }
   await ui.close();
+  for(const query of ['?tour=body','?tour=1&comfort=1']){
+    const linked=await open(query);
+    await linked.waitForSelector('body[data-mode=tour] #playPause[aria-label="재생"]');
+    await linked.waitForTimeout(460);
+    assert.equal(await linked.inputValue('#scrub'),'0');
+    assert.equal(await linked.inputValue('#sway'),query.includes('comfort')?'0':'100');
+    assert.equal(await linked.isChecked('#optics'),!query.includes('comfort'));
+    for(const id of ['motionBlur','lateral'])assert.equal(await linked.inputValue('#'+id),'0');
+    await linked.close();
+  }
   const phone=await open('?tour=body',{isMobile:true,hasTouch:true,reducedMotion:'reduce',viewport:{width:390,height:844}});
   await phone.waitForSelector('body[data-mode=tour] #playPause[aria-label="재생"]');
   await phone.waitForTimeout(630);

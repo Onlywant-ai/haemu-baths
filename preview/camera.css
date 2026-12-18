@@ -22,7 +22,7 @@ h2{font-size:16px;letter-spacing:-.04em}
 .heading p,.note,.foot{color:var(--quiet);font-size:14px}
 .desk{display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,24%,372px);gap:19px var(--gap)}
 .player{align-self:start;scroll-margin-top:7px;overflow:hidden;border-radius:5px;background:#112c2a;color:var(--paper)}
-#display{position:relative;aspect-ratio:16/9;background:#0a1718;--split:50%;overflow:hidden;user-select:none}
+#display{position:relative;aspect-ratio:16/9;background:#0a1718;--split:0%;overflow:hidden;user-select:none}
 .player:fullscreen{background:#081617;display:flex;flex-direction:column;justify-content:center;align-items:center}
 .player:fullscreen #display,.player:fullscreen .transport{width:min(100%,calc((100dvh - 54px)*16/9))}
 #screen,#loading{position:absolute;inset:0;width:100%;height:100%}
@@ -34,6 +34,9 @@ h2{font-size:16px;letter-spacing:-.04em}
 .seam{position:absolute;left:var(--split);height:100%;width:2px;background:#fff;transform:translateX(-50%);pointer-events:none;box-shadow:0 0 2px #0008}
 .seam b{display:grid;place-items:center;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--paper);color:var(--ink);border-radius:50%;width:43px;height:43px;box-shadow:0 2px 15px #0006}
 .seam svg{width:27px}
+#display{container-type:inline-size}
+.seam b{left:calc(1px + clamp(22px,var(--handle),100cqw - 22px) - var(--handle))}
+#metric{line-height:1.45;font-family:inherit;font-size:15px;font-weight:600;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:5px;padding:4px 6px;cursor:pointer}
 #boundary,#timeGraph{position:absolute;inset:0;appearance:none;margin:0;width:100%;height:100%;opacity:0;cursor:ew-resize;touch-action:pan-y}
 #boundary::-webkit-slider-thumb,#timeGraph::-webkit-slider-thumb{appearance:none;width:1px}
 .transport{padding:0 12px;height:54px;gap:5px}
@@ -106,7 +109,7 @@ footer{border-top:1px solid var(--line);font-size:14px;gap:28px;margin-top:24px;
   .heading p{font-size:13px}
   .heading span{display:block}
   .readout{gap:6px;font-size:12px;flex-wrap:wrap}
-  .readout h2{font-size:14px;margin-right:auto}
+  #metric{font-size:13px;margin-right:auto;padding:3px 2px}
   .readout output{width:43px;font-size:12px}
   .readout .old:before,.readout .new:before{width:9px;margin-right:4px}
   .foot{width:100%;font-size:12px}

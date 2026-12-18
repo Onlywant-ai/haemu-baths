@@ -140,8 +140,8 @@ export class Walker {
     this.lastYaw=this.yaw;this.lastPitch=this.pitch;
     this.roll=this.rig.sample().roll*sway*BODY.lateral;
   }
-  apply(camera,sway=1,lateral=BODY.lateral) {
-    const p=mountedPose(this.x,this.eyeY,this.z,this.yaw,this.pitch,this.rig.offset,sway,lateral);
+  apply(camera,sway=1,lateral=BODY.lateral,aim=this) {
+    const p=mountedPose(this.x,this.eyeY,this.z,aim.yaw,aim.pitch,this.rig.offset,sway,lateral);
     this.roll=p.roll;
     camera.position.set(p.x,p.y,p.z);
     camera.rotation.set(p.pitch,p.yaw,p.roll,'YXZ');

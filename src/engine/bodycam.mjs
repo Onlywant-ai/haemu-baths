@@ -7,7 +7,7 @@ const ease=x=>(x=clamp(x,0,1),x*x*(3-2*x));
 export const angleDelta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 export const BODY={
   walk:2.34,run:4.07,crouch:1.47,
-  lateral:.20, // view-only gain. At 1 this reproduces the 1.2.0 mount.
+  lateral:0, // Level by default. At 1 this reproduces the full 1.2.0 mount.
   shortStep:.57,walkStep:.91,runStep:1.28,stairStep:.72,
   turnBank:.148,turnLag:.024,stepBank:.038,sway:.033,lift:.026,
   nod:.021,compress:.021,breathTime:1.82
@@ -126,16 +126,17 @@ export class Bodycam {
 
 // Apply the local offset once. No component feeds back into the next input.
 export function mountedPose(x,y,z,yaw,pitch,mount,strength=1,lateral=BODY.lateral){
+  // Preserve vertical foot contact and breathing exactly. At zero, never add
+  // a horizontal displacement or a rotation, even while braking in a turn.
+  const gain=strength*clamp(lateral,0,1);
+  const height=y+mount.up*strength;
+  if(!gain)return {x,y:height,z,yaw,pitch,roll:0};
   const s=Math.sin(yaw),c=Math.cos(yaw);
-  // Stabilise in camera space before rotating into the room. Attenuating a
-  // world axis would also damp the forward lurch when looking across the pool.
-  const side=clamp(lateral,0,1);
-  const right=mount.right*side;
   return {
-    x:x+(right*c-mount.forward*s)*strength,y:y+mount.up*strength,
-    z:z-(right*s+mount.forward*c)*strength,
-    yaw:yaw+mount.yaw*strength*side,pitch:clamp(pitch+mount.pitch*strength,-1.55,1.55),
-    roll:mount.roll*strength*side
+    x:x+(mount.right*c-mount.forward*s)*gain,y:height,
+    z:z-(mount.right*s+mount.forward*c)*gain,
+    yaw:yaw+mount.yaw*gain,pitch:clamp(pitch+mount.pitch*gain,-1.55,1.55),
+    roll:mount.roll*gain
   };
 }
 

@@ -2,9 +2,9 @@
 
 창틀 그림자가 길게 드리운 폐수영장을 걷는 브라우저용 3D 조명 데모입니다. 해무는 가상의 해안 도시입니다. 건물과 안내판, 사물함과 소품은 코드로 만들었습니다. 북쪽 벽에는 이 프로젝트용으로 제작한 [자유형 선수 모자이크](assets/art/README.md)가 있습니다.
 
-[최신 릴리스](https://github.com/onlywant-ai/haemu-baths/releases/latest)에서 **Haemu.html** 또는 **Haemu-Kit.zip**을 받습니다. 압축을 풀었다면 안에 있는 **index.html**을 Chrome 또는 Edge에서 엽니다. 1.2.1 배포본은 약 62MiB이며 이 실행 파일 하나만 복사해도 됩니다. 시작할 때 인터넷, 개발 서버, 별도 설치가 필요 없습니다. WebGL 2와 부동소수점 렌더 타깃을 지원하는 최신 브라우저에서 하드웨어 가속을 켜고 사용하세요.
+[최신 릴리스](https://github.com/onlywant-ai/haemu-baths/releases/latest)에서 **Haemu.html** 또는 **Haemu-Kit.zip**을 받습니다. 압축을 풀었다면 안에 있는 **index.html**을 Chrome 또는 Edge에서 엽니다. 1.2.2 배포본은 약 62MiB이며 이 실행 파일 하나만 복사해도 됩니다. 시작할 때 인터넷, 개발 서버, 별도 설치가 필요 없습니다. WebGL 2와 부동소수점 렌더 타깃을 지원하는 최신 브라우저에서 하드웨어 가속을 켜고 사용하세요.
 
-[18초 바디캠](index.html?tour=body) · [이전과 지금의 걸음 비교](preview/camera.html) · [완성 영상](preview/bodycam-18s.mp4) · [카메라 구현 과정](docs/CAMERA.md) · [다음 작업의 설계와 시작 요청문](docs/NEXT.md)
+[고정 시점으로 열기](index.html?comfort=1) · [18초 바디캠](index.html?tour=body) · [이전과 지금의 걸음 비교](preview/camera.html) · [완성 영상](preview/bodycam-18s.mp4) · [카메라 구현 과정](docs/CAMERA.md) · [다음 작업의 설계와 시작 요청문](docs/NEXT.md)
 
 [햇빛과 그림자 9곳 비교](preview/sun.html) · [오후의 빛 20초](preview/sun-20s.mp4) · [조명 제작 노트](docs/LIGHTING.md) · [16단계 제작 과정](study/index.html) · [상업 이용 확인 범위](docs/USAGE.md)
 
@@ -16,14 +16,14 @@
 
 ## 발걸음과 바디캠 체험
 
-**첫 화면의 18초 바디캠을 누르거나 `Y`를 누릅니다.** 소리는 `M`으로 켭니다. 수조 계단을 밟고, 창을 향해 몸을 돌리고, 물 위에서 몸을 낮춥니다. 마지막에 젖은 레인을 달리다 멈출 때는 남아 있는 호흡을 들어 보세요. `W`를 누르거나 일시정지한 뒤 **여기서 걷기**를 누르면 방금 보던 자세와 속도에서 직접 걸을 수 있습니다. [32초 투어](index.html?tour=1)는 2층, 샤워실 등 여섯 구간을 이어서 보여 줍니다.
+첫 화면에서 **18초 바디캠**이나 `Y`를 누릅니다. 소리는 `M`으로 켭니다. 계단에서 몸을 낮추고 젖은 레인을 달린 뒤 서쪽 창을 바라봅니다. [32초 투어](index.html?tour=1)는 2층과 샤워실 등 여섯 구간을 보여 줍니다. 링크로 열면 두 투어 모두 재생을 기다립니다. 마지막 장면에서 멈추면 다시 재생하거나 **여기서 걷기**로 이어 갑니다. 재생 중에도 `W`를 눌러 직접 걸을 수 있습니다.
 
-[![창으로 돌아볼 때 카메라의 움직임 전후](preview/camera-comparison.jpg)](preview/camera.html?t=2.97)
+[![같은 발걸음에서 자동 회전을 줄이기 전과 후](preview/camera-comparison.jpg)](preview/camera.html?t=2.97)
 
-- **`U`로 좌우 흔들림만 끕니다.** 발이 닿을 때의 상하 움직임과 보폭은 유지됩니다. 다시 누르면 직전 강도로 돌아갑니다. `O`의 **좌우 흔들림**을 0~100%로 조절할 수 있습니다. 기본값은 20%이고 100%는 1.2.0의 움직임입니다. **몸 움직임**은 전체 강도라서 이 값을 0으로 두면 좌우 효과도 함께 꺼집니다.
-- [같은 걸음 비교](preview/camera.html)의 **좌우 흔들림**은 1.2.0과 1.2.1을 나란히 보여 줍니다. **전체**, **몸만**, **렌즈만**으로 첫 버전에서 달라진 부분도 볼 수 있습니다. 경계선은 드래그로 옮깁니다. 계단이나 회전 장면을 골라 멈춘 뒤 `,`와 `.`로 앞뒤 한 프레임씩 봅니다. **1×**를 누르면 절반 속도로 재생합니다. 영상의 소리는 완성본 기준입니다.
-- [2.97초](preview/camera.html?t=2.97)에는 뒤쪽 벽의 기울기, [9.60초](preview/camera.html?part=motion&t=9.60)에는 아래 그래프의 착지 간격, [14.12초](preview/camera.html?part=lens&t=14.12)에는 회전할 때 창틀 가장자리를 비교해 보세요.
-- 실행 화면에서 흔들림이 부담스러우면 `O`를 열어 **몸 움직임**과 **모션 블러**도 0~100% 사이로 조절합니다. 몸 움직임을 꺼도 벽과 바닥의 충돌, 발소리, 파문은 유지됩니다. 투어 중에는 재생 막대의 **카메라 설정** 버튼을 누르세요.
+- **좌우 흔들림은 기본 0%입니다.** 보폭과 상하 움직임은 유지하고 좌우·앞뒤 쏠림과 카메라 자체의 회전을 끕니다. `U`를 처음 누르면 5%가 됩니다. 다시 누르면 0%로 돌아갑니다. `O`에서 5% 단위로 조절할 수 있으며 100%에서 1.2.0의 장착부 강도를 사용합니다. 투어의 시선 경로는 계속 완만하게 유지됩니다.
+- [같은 걸음 비교](preview/camera.html)는 현재 화면만 보이는 정지 상태로 열립니다. 왼쪽 끝을 오른쪽으로 끌면 1.2.1 영상이 나타납니다. **전체**, **걸음**, **렌즈만**으로 초기 버전과도 비교할 수 있습니다. `,`와 `.`로 한 프레임씩 이동하며 **1×**를 누르면 절반 속도로 재생합니다. 소리는 현재 버전 기준입니다.
+- [2.97초](preview/camera.html?t=2.97)에서 그래프를 **좌우 회전 속도**와 **좌우 기울기**로 바꿔 보세요. [9.60초](preview/camera.html?part=motion&t=9.60)에는 착지 간격을, [14.12초](preview/camera.html?part=lens&t=14.12)에는 창틀 가장자리를 비교할 수 있습니다.
+- `J`로 몸 움직임을 끄면 착지와 호흡에 따른 상하 움직임도 사라집니다. 이 상태에서 투어를 시작하면 장면 안에서 시선이 고정됩니다. 투어 도중 `J`를 눌러도 시선 경로가 도중에 바뀌지는 않습니다. [고정 시점](index.html?comfort=1)은 렌즈도 끕니다. 발소리와 파문, 계단 높이와 충돌은 유지됩니다.
 
 ## 햇빛과 그림자 보기
 
@@ -87,9 +87,9 @@
 | E | 화면 중앙에 보이는 물웅덩이에 파문 만들기 |
 | B | 간접광 비교 시작 및 종료. 경계선은 드래그하거나 방향키로 옮깁니다. |
 | G · V · R | 간접광 · 빛줄기 · 물 반사 전환 |
-| U | 보폭과 상하 움직임을 유지하고 좌우 흔들림만 전환 |
+| U | 좌우 흔들림과 몸 회전·쏠림 전환. 기본 0%, 첫 전환 5% |
 | J | 몸 움직임 전체 전환 |
-| K | 모션 블러와 롤링 셔터 전환 |
+| K | 모션 블러와 롤링 셔터 전환. 기본 꺼짐 |
 | L | 광각 왜곡, 태양 빛살, 색수차와 렌즈 가장자리 전환 |
 | N | 완성 화면, 재질 기본색, 표면 노멀, 직사광, 간접광, 바닥 물기, 그림자와 유리, 공기 속 빛을 차례로 전환 |
 | F · M | 손전등 · 소리 전환 |
@@ -185,7 +185,7 @@ npm.cmd run check
 ### 비교 자료 만들기
 
 - `npm.cmd run camera-film`은 [18초 바디캠](preview/bodycam-18s.mp4)을 1080p·60fps로 만듭니다. `npm.cmd run camera-metrics`는 걸음 수와 시점의 움직임을 계산합니다. `npm.cmd run camera-metrics -- --handoff`는 중간에 조작을 넘겨받은 순간의 위치와 각도도 검사합니다.
-- `npm.cmd run camera-review -- ../haemu-111 ../haemu-120`은 [1.1.1](https://github.com/onlywant-ai/haemu-baths/tree/v1.1.1)과 [1.2.0](https://github.com/onlywant-ai/haemu-baths/tree/v1.2.0)을 별도 폴더에 받아 각각 빌드한 뒤 실행합니다. 첫 걸음, 몸만 변경한 화면, 1.2.0 바디캠, 현재 화면을 한 프레임의 네 구역에 담습니다. [비교 페이지](preview/camera.html)에서는 이 영상에서 두 곳을 잘라 봅니다. [측정 방법과 재현 순서](docs/CAMERA.md)를 참고하세요.
+- `npm.cmd run camera-review -- ../haemu-111 ../haemu-121`은 [1.1.1](https://github.com/onlywant-ai/haemu-baths/tree/v1.1.1)과 [1.2.1](https://github.com/onlywant-ai/haemu-baths/tree/v1.2.1)을 별도 폴더에 받아 각각 빌드한 뒤 실행합니다. 첫 걸음, 새 보행과 시선을 초기 렌즈로 본 화면, 1.2.1 바디캠, 현재 화면을 한 프레임의 네 구역에 담습니다. [비교 페이지](preview/camera.html)에서는 이 영상에서 두 곳을 잘라 봅니다. [측정 방법과 재현 순서](docs/CAMERA.md)를 참고하세요.
 - `npm.cmd run sun-film`은 회랑과 계단 밑, 회벽, 서쪽 창, 수조를 차례로 지나는 [20초 영상](preview/sun-20s.mp4)을 만듭니다. `npm.cmd run poster`는 4K 회랑 사진을 만듭니다.
 - `npm.cmd run sun`은 [조명 비교 화면](preview/sun.html)과 [회랑 및 계단 밑 사진](preview/sun-comparison.jpg)을 만듭니다. 새로 시작할 때는 [v1.0.0의 Haemu.html](https://github.com/onlywant-ai/haemu-baths/releases/download/v1.0.0/Haemu.html)을 받아 `npm.cmd run sun -- Haemu.html`을 실행합니다.
 - `npm.cmd run floor-film`은 젖은 레인, 물결, 샤워실, 북쪽 벽화, 레인 안내문을 담은 [18초 영상](preview/floors-18s.mp4)을 만듭니다.

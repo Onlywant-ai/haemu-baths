@@ -2,7 +2,7 @@ import { clamp, floorAt, EYE } from './navigation.mjs';
 import { BODY, Bodycam, angleDelta, mountedPose, sight } from './bodycam.mjs';
 import { inundated } from '../scene/bedding.mjs';
 
-// Each shot has a walkable centre line, a relaxed sight line and a field of view.
+// Original shot keys: path, subject position and framing. Use a fixed lens during playback.
 export const SHOTS=[
   {start:0,stop:0,keys:[
     [1.22,1.71,12.78, -.94,-.67,.29, 62],
@@ -44,9 +44,8 @@ export const SHOTS=[
 export const duration=32;
 const rate=120;
 const radians=Math.PI/180;
-// Local time, heading, elevation, seconds to settle. The eye finds a subject,
-// rests, then checks the footing. Each gesture has a beginning and an end.
-const attention=[
+// Recorded torso turns are part of foot placement, not the displayed line of sight.
+const torso=[
   [[0,16,-8,0],[.27,5,-11,.78],[1.03,-5,-23,.66],[1.79,11,-18,.82],
    [2.54,66,6,.9],[3.5,57,1,.52],[4.09,9,5,.96]],
   [[0,13,-4,0],[.17,24,-8,.65],[.82,76,-6,1.04],[1.85,92,-20,.71],
@@ -71,10 +70,10 @@ function interpolate(keys,t){
     return v+f*(m+f*(3*(c[i]-v)-2*m-n+f*(2*(v-c[i])+m+n)));
   });
 }
-function gaze(idx,t){
-  let [,yaw,pitch]=attention[idx][0];
-  for(let j=1;j<attention[idx].length;j++){
-    const [start,x,y,seconds]=attention[idx][j];
+function heading(idx,t){
+  let [,yaw,pitch]=torso[idx][0];
+  for(let j=1;j<torso[idx].length;j++){
+    const [start,x,y,seconds]=torso[idx][j];
     if(t<start)break;
     const f=clamp((t-start)/seconds,0,1),w=f*f*f*(10+f*(-15+6*f));
     yaw+=(x-yaw)*w;
@@ -82,16 +81,28 @@ function gaze(idx,t){
   }
   return [yaw*radians,pitch*radians];
 }
+// Frame the same subjects as the original tour, easing once per shot. Use
+// elapsed time, not the varying walking speed, and take the short arc.
+function direction([x,y,z,tx,ty,tz]){
+  return {yaw:Math.atan2(x-tx,z-tz),pitch:Math.atan2(ty-y,Math.hypot(x-tx,z-tz))};
+}
+const framing=SHOTS.map(({keys})=>{
+  const a=direction(keys[0]),b=direction(keys.at(-1));
+  const turn=angleDelta(b.yaw,a.yaw);
+  return {yaw:a.yaw+turn*.5,pitch:(a.pitch+b.pitch)*.5,
+    pan:clamp(turn,-52*radians,52*radians),tilt:b.pitch-a.pitch};
+});
 function path(idx,t){
   const {start,keys}=SHOTS[idx];
   const progress=clamp(t/(shotEnd(idx)-start),0,1);
   const phase=progress*2*Math.PI;
   const pace=[.7,.54,.5,.41,.62,.87][idx];
   const p=interpolate(keys,progress-(pace*Math.sin(phase)+.065*Math.sin(phase*2))/(2*Math.PI));
-  const [x,y,z,tx,ty,tz,fov]=p;
-  const calmYaw=Math.atan2(x-tx,z-tz),calmPitch=Math.atan2(ty-y,Math.hypot(x-tx,z-tz));
-  const [yaw,pitch]=gaze(idx,t);
-  return {x,y,z,yaw,pitch,fov,calmYaw,calmPitch,floor:floorAt(x,z,y-EYE)};
+  const [x,y,z]=p;
+  const [yaw,pitch]=heading(idx,t);
+  const view=framing[idx],ease=progress*progress*(3-2*progress)-.5;
+  const viewYaw=view.yaw+view.pan*ease,viewPitch=view.pitch+view.tilt*ease;
+  return {x,y,z,yaw,pitch,viewYaw,viewPitch,floor:floorAt(x,z,y-EYE)};
 }
 function advanceRig(rig,prev,p,dt){
   return rig.advance(dt,p.x-prev.x,p.z-prev.z,p.floor-prev.floor,p.yaw,
@@ -128,14 +139,14 @@ export function tourAt(t,motion=1,calm=false,lateral=BODY.lateral) {
   const at=clamp((t-shot.start)*rate,0,frames.length-1);
   const a=Math.floor(at),b=Math.min(a+1,frames.length-1);
   const mix=k=>frames[a][k]+(frames[b][k]-frames[a][k])*(at-a);
-  const yaw=mix(calm?'calmYaw':'yaw'),pitch=mix(calm?'calmPitch':'pitch');
+  const yaw=calm?framing[idx].yaw:mix('viewYaw'),pitch=calm?framing[idx].pitch:mix('viewPitch');
   const mount={};
   for(const k in frames[a].mount){
     const v=frames[a].mount[k];
     mount[k]=v+(frames[b].mount[k]-v)*(at-a);
   }
   const pose=mountedPose(mix('x'),mix('y'),mix('z'),yaw,pitch,mount,motion,lateral);
-  return {p:[pose.x,pose.y,pose.z],look:sight(pose),roll:pose.roll,fov:mix('fov'),
+  return {p:[pose.x,pose.y,pose.z],look:sight(pose),roll:pose.roll,fov:64,
     idx,stop:shot.stop,effort:mix('effort'),air:mix('air')};
 }
 
