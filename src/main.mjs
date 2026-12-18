@@ -256,7 +256,7 @@ function bindKeyboard(){
       return;
     }
     if(e.repeat)return;
-    if(/^Digit[1-5]$/.test(code)){
+    if(/^Digit[1-9]$/.test(code) && Number(code.at(-1))<=STOPS.length){
       if(mode==='tour')home();
       selectStop(+code.at(-1)-1,mode==='walk');
     }
@@ -389,14 +389,16 @@ async function start(){
   engine=await createEngine(canvas,world);
   camera=engine.camera;
   resize();
-  renderTools();selectStop(0);
+  const spot=Number(new URLSearchParams(location.search).get('spot'));
+  renderTools();
+  selectStop(Number.isInteger(spot)&&spot>=1&&spot<=STOPS.length ? spot-1 : 0);
   bindControls();bindKeyboard();bindLook();
   addEventListener('resize',resize);
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail(Error('그래픽 연결이 끊겼습니다. 연결이 복구되면 화면을 다시 불러옵니다.'));});
   canvas.addEventListener('webglcontextrestored',()=>location.reload());
   home();
   player.apply(camera,0);
-  viewpoint(61);
+  viewpoint(stop===0?61:64);
   render(0);
   if(testMode){
     body.classList.add('hide');

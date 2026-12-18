@@ -1,5 +1,6 @@
 import { M, POOL, UPSTAIRS, WINDOWS, SUPPORTS, mat, tint } from './palette.mjs';
-import { add, mix, mul, arc, pi, tau } from './mesh.mjs';
+import { add, mix, mul, arc, pi, tau, randomSource } from './mesh.mjs';
+import { tileBox } from './tiles.mjs';
 
 function basin(w) {
   const {end:z,wall:x,bottom:y,steps,tread,halfStair:s}=POOL;
@@ -16,25 +17,20 @@ function basin(w) {
   w.box(M.grey,[8.56,-1.03,0],[6.54,1.99,31.05]);
   for(const k of [-1,1])w.box(M.grey,[0,-1.03,k*13.265],[10.7,1.99,4.46]);
   for (const k of [-1,1]) {
-    w.box(M.porcelain,[k*(x+.1),y/2,0],[.2,-y,z*2],null,k===1?59:55);
+    tileBox(w,M.poolLining,[k*(x+.1),y/2,0],[.2,-y,z*2],[k===1?2:3],'pool',k===1?59:55);
     w.box(M.edgeTile,[k*(x+.075),.015,0],[.27,.085,z*2+.4]);
     w.box(M.deepTile,[k*(x+.28),.004,0],[.12,.012,z*2+.6]);
     w.box(M.edgeTile,[k*(x+.46),.006,0],[.18,.018,z*2+.8]);
     w.box(M.iron,[k*(x+.6),.007,0],[.082,.016,z*2+1]);
     for(let i=-127;i<=127;i++)w.box(M.grey,[k*(x+.6),.018,i*.09],[.09,.021,.027],null,32);
-    for(const [height,width,m] of [[-.16,.19,M.turquoise],[-.31,.065,M.blue],[-1.46,.12,M.deepTile]]){
-      w.box(m,[k*(x-.005),height,0],[.018,width,z*2]);
-    }
     const dx=(s+x)*.5*k;
-    w.box(M.porcelain,[dx,y/2,z+.12],[x-s,-y,.24]);
+    tileBox(w,M.poolLining,[dx,y/2,z+.12],[x-s,-y,.24],[0],'pool');
     w.box(M.edgeTile,[dx,.017,z+.075],[x-s,.078,.27]);
-    for(let t=0;t<3;t++)w.box([M.turquoise,M.blue,M.deepTile][t],[dx,[-.16,-.31,-1.46][t],z-.006],[x-s,[.19,.065,.12][t],.016]);
     w.box(M.deepTile,[dx,.004,z+.28],[x-s,.012,.12]);
   }
-  w.box(M.porcelain,[0,y/2,-z-.1],[x*2,-y,.2]);
+  tileBox(w,M.poolLining,[0,y/2,-z-.1],[x*2,-y,.2],[1],'pool');
   w.box(M.edgeTile,[0,.015,-z-.07],[x*2,.085,.27]);
   w.box(M.deepTile,[0,.004,-z-.28],[x*2,.012,.12]);
-  for(const [a,b,m] of [[-.16,.19,M.turquoise],[-.31,.065,M.blue],[-1.46,.12,M.deepTile]])w.box(m,[0,a,-z+.005],[x*2,b,.017]);
   for(let i=0;i<steps;i++) {
     const level=y*i/steps,front=z-(i+1)*tread;
     w.box(M.edgeTile,[0,(y+level)/2,front+tread/2],[s*2,level-y,tread],null,34);
@@ -64,7 +60,7 @@ function archedWindow(w,z,index) {
   const point=(t,R=r,X=frameX)=>pos(R*Math.cos(t),cy+R*Math.sin(t),X);
   const N=24;
   w.box(M.cement,[x-.24,sill/2,z],[.48,sill,4.4],null,4);
-  w.box(M.turquoise,[x+.015,.49,z],[.065,.98,4.4]);
+  tileBox(w,M.turquoise,[x+.015,.49,z],[.065,.98,4.4],[3],'sill');
   w.box(M.blue,[x+.03,1.001,z],[.08,.066,4.4]);
   w.box(M.arch,[x+.01,1.09,z],[.7,.175,2*r+.56]);
   for(const k of [-1,1]) {
@@ -167,7 +163,7 @@ function roof(w) {
 function perimeter(w) {
   WINDOWS.forEach((z,i)=>archedWindow(w,z,i));
   for(const z of SUPPORTS){
-    w.box(M.plaster,[-8.39,3.98,z],[.33,7.96,.66]);
+    pier(w,M.plaster,-8.39,z,0,7.96,.33,.66);
     w.box(M.arch,[-8.34,1.16,z],[.45,.18,.83]);
     w.box(M.cement,[-8.32,.54,z],[.46,1.08,.76]);
     w.box(M.arch,[-8.35,6.41,z],[.49,.27,.92]);
@@ -176,7 +172,7 @@ function perimeter(w) {
   for(const z of [-15.4,15.4]) {
     const k=Math.sign(z);
     w.box(M.plaster,[1.45,4.1,z+.18*k],[20.55,8.2,.36]);
-    w.box(M.porcelain,[1.45,1.04,z-.034*k],[19.92,2.08,.072]);
+    tileBox(w,M.porcelain,[1.45,1.04,z-.034*k],[19.92,2.08,.072],[k>0?0:1],'hall');
     w.box(M.deepTile,[1.45,.28,z-.068*k],[19.92,.54,.065]);
     w.box(M.turquoise,[1.45,1.96,z-.067*k],[19.92,.18,.067]);
     w.box(M.arch,[1.45,2.12,z-.055*k],[19.92,.12,.18]);
@@ -191,8 +187,8 @@ function perimeter(w) {
   for(const [a,b] of [[-15.4,-12],[-9.6,-5.5],[-3.1,15.4]]) {
     const z=(a+b)*.5;
     w.box(M.plaster,[11.54,1.49,z],[.28,2.98,b-a]);
-    w.box(M.turquoise,[11.375,.9,z],[.075,1.8,b-a]);
-    w.box(M.blue,[11.37,1.79,z],[.085,.15,b-a]);
+    tileBox(w,M.turquoise,[11.375,.9,z],[.075,1.8,b-a],[2],'hall');
+    w.box(M.blue,[11.352,1.79,z],[.085,.15,b-a]);
     w.block(11.5,z,.28,b-a);
   }
   for(const z of [-10.8,-4.3]) {
@@ -218,6 +214,33 @@ function railing(w,a,b,level) {
   for(const t of [.16,.95,1.04])w.beam(M.iron,p(0,t),p(n,t),.047,.047);
   w.beam(M.darkWood,p(0,1.108),p(n,1.108),.108,.079);
 }
+// Worn outer corners on the columns. The major faces stay planar, while the
+// width of each chamfer changes along the height where chunks have fallen off.
+function pier(w,m,x,z,y0,y1,width,depth) {
+  const r=randomSource(Math.round((41.87+z)*529135+y0*7123));
+  const a=width*.5,b=depth*.5;
+  const center=r(y0+.17,y1-.23),weak=Math.floor(r(0,4));
+  const lifts=[y0,center-.125,center-.043,center-.024,center+.012,center+.064,center+.147,y1];
+  let prior;
+  for(let j=0;j<lifts.length;j++){
+    const y=lifts[j];
+    const corners=Array.from({length:4},(_,i)=>r(.008,.018)+
+      (i===weak?[0,.002,.016,.029,.055,.03,0,0][j]:r(0,.005)));
+    const [u,v,q,t]=corners;
+    const ring=[[-a,-b+u],[-a,b-v],[-a+v,b],[a-q,b],[a,b-q],[a,-b+t],[a-t,-b],[-a+u,-b]]
+      .map(([dx,dz])=>[x+dx,y,z+dz]);
+    for(let i=0;i<8;i++){
+      const k=(i+1)%8;
+      if(prior){
+        const exposed=(i%2 && corners[(i+1)/2%4]>.031);
+        w.face(exposed?tint(M.grey,.86):m,prior[i],prior[k],ring[k],ring[i]);
+      }
+      if(j===0)w.tri(m,[x,y,z],ring[k],ring[i]);
+      if(j===lifts.length-1)w.tri(m,[x,y,z],ring[i],ring[k]);
+    }
+    prior=ring;
+  }
+}
 function gallery(w) {
   const {y,start,end,x,half,count}=UPSTAIRS;
   w.box(M.cement,[9.09,y-.175,(end-15.4)/2],[4.62,.35,end+15.4],null,16);
@@ -228,15 +251,17 @@ function gallery(w) {
   for(const z of SUPPORTS.filter(z=>z<end)){
     const x=7.04;
     w.block(x,z,.9,.92,0,y+3.7);
-    w.box(M.cement,[x,1.76,z],[.67,3.52,.69]);
-    w.box(M.turquoise,[x,.91,z],[.73,1.82,.75]);
+    pier(w,M.cement,x,z,0,3.52,.67,.69);
+    tileBox(w,M.turquoise,[x,.91,z],[.73,1.82,.75],[0,1,2,3],'pier');
     w.box(M.deepTile,[x,.24,z],[.79,.48,.81]);
     w.box(M.arch,[x,.092,z],[.91,.184,.93]);
     w.box(M.blue,[x,1.77,z],[.76,.143,.79]);
     w.box(M.arch,[x,1.92,z],[.79,.162,.81]);
+    w.box(M.cement,[x,1.849,z],[.807,.031,.827]);
+    w.box(M.bone,[x,2.021,z],[.739,.042,.759]);
     for(let i=0;i<3;i++)w.box(i===1?M.arch:M.cement,[x,3.025+i*.14,z],[.8+.19*i,.15,.82+.19*i]);
-    w.box(M.plaster,[x,6.09,z],[.36,4.68,.42]);
-    w.box(M.deepTile,[x,4.26,z],[.42,1.02,.5]);
+    pier(w,M.plaster,x,z,3.75,8.43,.36,.42);
+    tileBox(w,M.deepTile,[x,4.26,z],[.42,1.02,.5],[0,1,2,3],'pier');
     w.box(M.cement,[x,3.816,z],[.59,.14,.61]);
     w.box(M.arch,[x,4.814,z],[.48,.1,.52]);
     w.box(M.arch,[x,8.13,z],[.57,.26,.69]);

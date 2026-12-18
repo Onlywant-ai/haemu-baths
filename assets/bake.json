@@ -1,9 +1,9 @@
 {
-  "sha256": "6fa1ef20d870d393a81ee40ef7bc556b211c0504b4ac103ab287afaa72a1f6dc",
-  "charts": 77972,
-  "samples": 798306,
+  "sha256": "b2b8846803456ed93dada8b0fdb629d9e8ce051b610ed99f7e9e53d61dcc0a4f",
+  "charts": 84122,
+  "samples": 1470588,
   "width": 2048,
-  "height": 826,
+  "height": 1170,
   "spp": 1024,
   "depth": 5
 }

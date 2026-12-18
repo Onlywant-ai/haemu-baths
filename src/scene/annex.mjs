@@ -2,6 +2,7 @@ import { M, UPSTAIRS, mat, tint } from './palette.mjs';
 import { add, mul, mix, arc, pi, tau } from './mesh.mjs';
 import { bench,sign } from './fittings.mjs';
 import { painting } from './art.mjs';
+import { tileBox } from './tiles.mjs';
 
 const greyGreen=mat(6,'758476'),cream=mat(6,'bcaa86'),navy=mat(6,'395058');
 function lockerBank(w,zStart,count,y,x,opened) {
@@ -74,10 +75,10 @@ function galleryProps(w){
   hangingTowel(w,6.905,y+1.176,-5.912,mat(8,'b9b198'),.631,.721);
   hangingTowel(w,6.905,y+1.176,-12.744,mat(8,'335957'),1.181,.891);
   sign(w,'directions',[9.146,y+2.368,-15.174],2.752,1.176);
-  sign(w,'meet',[11.375,y+1.725,-4.523],.832,1.25,-pi/2,.074,null);
-  sign(w,'poster',[11.375,y+1.752,.523],.768,1.162,-pi/2,-.04,null);
-  sign(w,'safety',[11.293,y+1.722,5.202],.845,1.26,-pi/2);
-  for(const z of [-10.09,-4.88,.39,4.9]) {
+  sign(w,'meet',[11.375,y+1.725,-4.286],.832,1.25,-pi/2,.074,null);
+  sign(w,'poster',[11.375,y+1.752,.563],.768,1.162,-pi/2,-.04,null);
+  sign(w,'safety',[11.293,y+1.722,5.475],.845,1.26,-pi/2);
+  for(const z of [-10.09,-4.922,.052,4.9]) {
     w.rod(M.iron,[11.24,y,z],[11.24,8.04,z],.064,10);
     for(let j=0;j<4;j++)w.rod(M.bronze,[11.24,y+.45+.91*j,z],[11.24,y+.526+.91*j,z],.078,10);
   }
@@ -95,14 +96,22 @@ function washShell(w){
   w.box(M.plaster,[14.94,2.394,b+.134],[6.921,4.81,.269]);
   for(const [y,h,m] of [[1.149,2.298,M.porcelain],[.232,.465,M.deepTile],[2.234,.166,M.turquoise],[1.944,.071,M.blue]]){
     const d=h>1?.042:.075;
-    w.box(m,[18.268-d/2,y,-8.826],[d+.037,h,13.185]);
-    w.box(m,[14.947,y,b-d/2],[6.91,h,d]);
+    if(h>1){
+      tileBox(w,m,[18.268-d/2,y,-8.826],[d+.037,h,13.185],[2],'wash');
+      tileBox(w,m,[14.947,y,b-d/2],[6.91,h,d],[0],'wash');
+    }else{
+      w.box(m,[18.268-d/2,y,-8.826],[d+.037,h,13.185]);
+      w.box(m,[14.947,y,b-d/2],[6.91,h,d]);
+    }
     const panelDepth=h>1?.038:.062;
-    for(const [z0,z1] of [[a,-12],[-9.6,-5.5],[-3.1,b]])
-      w.box(m,[11.685+panelDepth/2,y,(z0+z1)*.5],[panelDepth,h,z1-z0]);
+    for(const [z0,z1] of [[a,-12],[-9.6,-5.5],[-3.1,b]]){
+      const center=[11.685+panelDepth/2,y,(z0+z1)*.5],size=[panelDepth,h,z1-z0];
+      if(h>1)tileBox(w,m,center,size,[3],'wash');
+      else w.box(m,center,size);
+    }
   }
   // High wired windows over the shower heads.
-  w.box(M.porcelain,[14.94,.752,a-.1],[6.94,1.505,.21]);
+  tileBox(w,M.porcelain,[14.94,.752,a-.1],[6.94,1.505,.21],[1],'wash');
   w.box(M.plaster,[14.94,4.5,a-.1],[6.94,.57,.21]);
   for(let i=0;i<4;i++){
     const x=11.63+2.197*i;
@@ -154,7 +163,7 @@ function showers(w){
     for(let j=0;j<9;j++)w.box(M.pipe,[17.128+j*.035,.021,z],[.012,.016,.318]);
     if(i!==5){
       const Z=z+.873;
-      w.box(M.porcelain,[17.112,1.052,Z],[1.89,1.876,.102]);
+      tileBox(w,M.porcelain,[17.112,1.052,Z],[1.89,1.876,.102],[0,1],'stall');
       w.box(M.turquoise,[17.112,1.9,Z],[1.923,.166,.127]);
       w.box(M.cement,[17.112,2.011,Z],[1.959,.067,.161]);
       w.rod(M.iron,[16.192,0,Z],[16.192,2.186,Z],.046,9);
@@ -169,7 +178,7 @@ function service(w){
     w.rod(M.bronze,[12.024,h,-15.19],[12.024,h,-2.44],.097,12);
     for(const z of [-13,-10.937,-8.81,-6.712,-4.49]) w.rod(M.iron,[12.024,h,z],[12.024,h,z+.117],.13,10);
   }
-  w.box(M.deepTile,[11.925,1.33,-7.61],[.42,2.67,3.922]);
+  tileBox(w,M.deepTile,[11.925,1.33,-7.61],[.42,2.67,3.922],[0,1,3],'wash');
   for(const z of [-8.98,-7.75,-6.52]){
     w.rod(M.iron,[12.341,0,z],[12.341,3.834,z],.075,10);
     for(const y of [.34,.93,1.626,2.64,3.333]) w.rod(M.bronze,[12.341,y,z],[12.341,y+.083,z],.107,10);

@@ -49,7 +49,8 @@ export class World {
   constructor(baking=false) {
     this.baking=baking;
     this.batches={};
-    for(const name of ['building','detail','garden','glazing','vista','loose']) this.batches[name]=new Batch(name);
+    for(const name of ['building','detail','garden','glazing','vista','loose','enamel']) this.batches[name]=new Batch(name);
+    this.wallPanels=[];
     this.current=this.batches.building;
     this.charts=[];
     this.rows=new Map();

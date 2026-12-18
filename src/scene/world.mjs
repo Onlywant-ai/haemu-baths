@@ -4,6 +4,7 @@ import { fittings } from './fittings.mjs';
 import { annex } from './annex.mjs';
 import { garden } from './garden.mjs';
 import { weathering } from './weather.mjs';
+import { buildTiles } from './tiles.mjs';
 
 export function buildWorld(baking=false){
   const w=new World(baking);
@@ -12,5 +13,6 @@ export function buildWorld(baking=false){
   annex(w);
   garden(w);
   weathering(w);
+  buildTiles(w);
   return w.finish();
 }

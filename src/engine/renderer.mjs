@@ -4,7 +4,10 @@ import { randomSource } from '../scene/mesh.mjs';
 import { loadTextures } from './textures.mjs';
 import { captures,captureRooms } from './probes.mjs';
 import surfaceVert from '../shaders/surface.vert.glsl';
-import surfaceFrag from '../shaders/surface.frag.glsl';
+import surfaceTemplate from '../shaders/surface.frag.glsl';
+import masonry from '../shaders/masonry.glsl';
+import ceramic from '../shaders/ceramic.glsl';
+import marks from '../shaders/marks.glsl';
 import skyFrag from '../shaders/sky.frag.glsl';
 import shadowVert from '../shaders/shadow.vert.glsl';
 import shadowFrag from '../shaders/shadow.frag.glsl';
@@ -18,6 +21,10 @@ import dustFrag from '../shaders/dust.frag.glsl';
 import meterFrag from '../shaders/exposure.frag.glsl';
 import dropsVert from '../shaders/drops.vert.glsl';
 import dropsFrag from '../shaders/drops.frag.glsl';
+const surfaceFrag=surfaceTemplate
+  .replace('/* MARKS */',()=>marks)
+  .replace('/* MASONRY */',()=>masonry)
+  .replace('/* CERAMIC */',()=>ceramic);
 
 function hdrTarget(width,height,depth=true,mips=true) {
   const rt=new T.WebGLRenderTarget(width,height,{
@@ -133,7 +140,7 @@ export async function createEngine(canvas,world) {
   for(const rt of [history,resolved])rt.texture.minFilter=rt.texture.magFilter=T.LinearFilter;
   const values={
     ...textures,eye:vec(),sun,sunlight:vec(...SUN_COLOR),lightVP:setVP(matrix(),light),invVP:matrix(),clipPlane:-200.,
-    sunDisk:new T.Vector4(-1,-1,0,0),optics:true,
+    sunDisk:new T.Vector4(-1,-1,0,0),optics:true,wallRelief:false,
     basinVP:matrix(),deckVP:matrix(),basinMirror:null,deckMirror:null,shadowMap:shadows.depthTexture,
     shadowPixel:1/shadowSize,wetness:1,useGI:true,useMirror:true,torchOn:false,
     torchPos:vec(),torchDir:vec(),torchBounce:vec(),time:0,
@@ -195,6 +202,7 @@ export async function createEngine(canvas,world) {
     for(const rt of [grade,history,resolved])rt.setSize(level===0?1:W,level===0?1:H);
     frame=0;
     u.steps.value=[20,36,52,76][level];
+    u.wallRelief.value=level>=2;
     u.resolution.value.set(W,H);
     camera.aspect=width/height;
     camera.updateProjectionMatrix();

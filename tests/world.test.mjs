@@ -50,6 +50,57 @@ test('All vertices have normals, chart coordinates and valid indices',()=>{
     }
   }
 });
+test('Each ceramic panel faces the room and samples its own backing chart',()=>{
+  const {enamel}=world.batches;
+  const {tiles,lost,chipped}=world.tileStats;
+  assert.ok(world.wallPanels.length>50);
+  assert.ok(tiles>25000 && lost>250 && chipped>1500);
+  assert.equal(enamel.position.length/3,tiles*13+chipped*9);
+  const dot=(u,v)=>u[0]*v[0]+u[1]*v[1]+u[2]*v[2];
+  const delta=(b,i,p)=>[b.position[i*3]-p[0],b.position[i*3+1]-p[1],b.position[i*3+2]-p[2]];
+  let next=0;
+  const seen=new Uint8Array(enamel.position.length/3);
+  for(const {batch,first,face,start,end} of world.wallPanels){
+    assert.equal(start,next);assert.ok(end>start);next=end;
+    const b=world.batches[batch];
+    const a=b.position.subarray(first*3,first*3+3);
+    const n=b.normal.subarray(first*3,first*3+3);
+    const u=delta(b,first+1,a),v=delta(b,first+3,a);
+    assert.ok(Math.abs(n[1])<1e-6);
+    assert.equal(b.color[first*4+3],20);
+    for(let k=start;k<end;k++){
+      const i=enamel.index[k];
+      if(seen[i])continue;
+      seen[i]=1;
+      const angle=dot(enamel.normal.subarray(3*i,3*i+3),n);
+      assert.ok(angle>.22 && angle<1.00001);
+      assert.equal(enamel.color[4*i+3],face>=2?21:22);
+      const vertex=delta(enamel,i,a);
+      const t=dot(vertex,n);
+      const x=dot(vertex,u)/dot(u,u),y=dot(vertex,v)/dot(v,v);
+      assert.ok(t>0 && t<.012 && x>=0 && x<=1 && y>=0 && y<=1);
+      for(const axis of [2,3]){
+        const uv=first*4+axis;
+        const expected=b.uv[uv]+x*(b.uv[uv+4]-b.uv[uv])+y*(b.uv[uv+12]-b.uv[uv]);
+        assert.ok(Math.abs(expected-enamel.uv[4*i+axis])<.001);
+      }
+    }
+  }
+  assert.equal(next,enamel.index.length);
+  assert.ok(seen.every(Boolean),'Unreferenced ceramic vertices');
+});
+test('All ceramic triangles have outward winding, including chipped corners',()=>{
+  const {enamel:e}=world.batches;
+  const p=e.position;
+  for(let i=0;i<e.index.length;i+=3){
+    const a=3*e.index[i],b=3*e.index[i+1],c=3*e.index[i+2];
+    const x=p[b]-p[a],y=p[b+1]-p[a+1],z=p[b+2]-p[a+2];
+    const u=p[c]-p[a],v=p[c+1]-p[a+1],w=p[c+2]-p[a+2];
+    const nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u;
+    const d=nx*e.normal[a]+ny*e.normal[a+1]+nz*e.normal[a+2];
+    assert.ok(d>0,'Inverted ceramic triangle '+(i/3));
+  }
+});
 test('Every spawn and every 1/30 second of the tour is reachable',()=>{
   assert.equal(duration,32);
   for(const s of [...STOPS,...Array.from({length:duration*30},(_,i)=>tourAt(i/30))]){

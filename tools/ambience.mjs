@@ -2,9 +2,9 @@ import { mkdirSync,writeFileSync } from 'node:fs';
 import { tourAt,duration,FOOTFALLS } from '../src/engine/tour.mjs';
 
 // Render the same local Web Audio graph as the interactive project, on the tour clock.
-export async function soundtrack(page){
+export async function soundtrack(page,{seconds=duration,pose=tourAt,steps=FOOTFALLS,output='.work/room.pcm'}={}){
   const path=[];
-  for(let i=0;i<duration*10;i++)path.push(tourAt(i/10).p);
+  for(let i=0;i<seconds*10;i++)path.push(pose(i/10).p);
   const pcm=await page.evaluate(async ({seconds,path,steps})=>{
     const rate=48000;
     const ctx=new OfflineAudioContext(2,rate*seconds,rate);
@@ -27,9 +27,9 @@ export async function soundtrack(page){
     const parts=[];
     for(let i=0;i<bytes.length;i+=32768)parts.push(String.fromCharCode(...bytes.subarray(i,i+32768)));
     return btoa(parts.join(''));
-  },{seconds:duration,path,steps:FOOTFALLS});
+  },{seconds,path,steps});
   mkdirSync('.work',{recursive:true});
   const bytes=Buffer.from(pcm,'base64');
-  if(bytes.length!==duration*48000*4)throw new Error('Failed to render complete soundtrack');
-  writeFileSync('.work/room.pcm',bytes);
+  if(bytes.length!==seconds*48000*4)throw new Error('Failed to render complete soundtrack');
+  writeFileSync(output,bytes);
 }

@@ -6,6 +6,8 @@ const base64=p=>readFileSync(p).toString('base64');
 const bake=JSON.parse(get('assets/bake.json'));
 const media={
   bake, light:base64('assets/irradiance.bin'),
+  walls:['cracked_concrete_wall','damaged_plaster','peeling_painted_wall'].map(asset=>['color.webp','normal.jpg','har.jpg'].map(kind=>
+    'data:image/'+(kind.endsWith('webp')?'webp':'jpeg')+';base64,'+base64('assets/walls/'+asset+'_'+kind))),
   images:['Diffuse','nor_gl'].flatMap(kind=>scans.map(s=>'data:image/jpeg;base64,'+base64('assets/'+s+'_'+kind+'.jpg')))
 };
 const result=await build({
@@ -20,5 +22,6 @@ const result=await build({
 const js=result.outputFiles[0].text.replace(/<\/script/gi,'<\\/script');
 const page=get('src/page.html').replace('/* STYLES */',()=>get('src/styles.css')).replace('/* APPLICATION */',()=>js);
 const notices=get('node_modules/three/LICENSE').replaceAll('--','–');
-writeFileSync('index.html',page+'\n<!--\n'+notices+'\n-->\n');
-console.log('Offline build: index.html ('+(statSync('index.html').size/1048576).toFixed(2)+' MiB)');
+const output=process.argv[2]||'index.html';
+writeFileSync(output,page+'\n<!--\n'+notices+'\n-->\n');
+console.log('Offline build: '+output+' ('+(statSync(output).size/1048576).toFixed(2)+' MiB)');

@@ -10,7 +10,9 @@
     "test": "node --test tests/*.test.mjs",
     "check": "node tools/check.mjs",
     "overview": "node tools/overview.mjs",
-    "film": "node tools/film.mjs"
+    "walls": "node tools/wall-review.mjs",
+    "film": "node tools/film.mjs",
+    "wall-film": "node tools/film.mjs walls"
   },
   "dependencies": {
     "three": "0.187.0"

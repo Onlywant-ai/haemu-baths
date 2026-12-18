@@ -1,20 +1,21 @@
-// Colors are supplied in sRGB. Slots 0..19 correspond to surface.frag.glsl.
+// Colors are supplied in sRGB. The wall builder reserves slots 20–22 for mortar and glaze.
 export function mat(id, rgb, density = 3) {
   const n = parseInt(rgb, 16);
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, id, density];
 }
 
 export const M = {
-  plaster: mat(0, 'd2b994', 8),
+  plaster: mat(0, 'd2b994', 14),
   bone: mat(0, 'e6d5b6', 5),
   arch: mat(0, 'e7d4ae', 4),
   clay: mat(0, 'ba8063', 4),
   ceiling: mat(0, 'b59c7c', 3),
-  cement: mat(1, 'b9afa0', 5),
+  cement: mat(1, 'b9afa0', 8),
   grey: mat(1, '837c70', 3),
   deck: mat(2, 'ddc5a0', 17),
   basin: mat(3, 'bed7c8', 24),
   porcelain: mat(4, 'b7cfc1', 12),
+  poolLining: mat(4, '87b5a8', 32),
   turquoise: mat(4, '479d93', 5),
   deepTile: mat(4, '1f6265', 4),
   edgeTile: mat(4, 'efe5c7', 5),

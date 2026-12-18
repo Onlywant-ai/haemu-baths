@@ -4,7 +4,7 @@
 
 - [오늘코딩 영상의 1분 10초 구간](https://www.youtube.com/watch?v=_w4PW9giV_U&t=70s)은 브라우저 조명 데모의 동작을 파악하는 데 참고했습니다.
 - [Thomas Ricouard의 제작 기록](https://learn.chatgpt.com/blog/building-afterlight-with-astra)은 정적 간접광과 움직이는 반사를 분리하는 설계를 이해하는 데 참고했습니다.
-- 해무 수영장의 모델, 구조, 안내판, 벽화, 화면 구성, 셰이더, C++ 코드와 합성 음향은 이 프로젝트에서 제작했습니다. 원작의 프로그램, 게임 자산, 영상 프레임, 내레이션은 배포 파일에 넣지 않았습니다.
+- 해무 수영장의 모델, 구조, 안내판, 벽화, 낙서, 화면 구성, 셰이더, C++ 코드와 합성 음향은 이 프로젝트에서 제작했습니다. 원작의 프로그램, 게임 자산, 영상 프레임, 내레이션은 배포 파일에 넣지 않았습니다.
 
 ## 표면 자료
 
@@ -19,10 +19,22 @@
 | [Weathered Brown Planks](https://polyhaven.com/a/weathered_brown_planks) | Dimitrios Savva, Rico Cilliers | 벤치, 난간 손잡이와 나무 상자 |
 | [Dry Decay Leaves](https://polyhaven.com/a/dry_decay_leaves) | Amal Kumar | 바닥과 벽의 경계에 쌓인 흙과 잎 |
 
+### 회벽에 쓴 2K 스캔
+
+[Poly Haven의 CC0 사용 조건](https://polyhaven.com/license)이 적용되는 아래 세 재질에서 기본색, OpenGL 노멀, 높이, 주변광 차폐, 거칠기를 사용했습니다.
+
+| 원본 | 제작자 | 적용 위치 |
+| --- | --- | --- |
+| [Cracked Concrete Wall](https://polyhaven.com/a/cracked_concrete_wall) | Dimitrios Savva, Rico Cilliers | 균열이 있는 회반죽과 타일 접착층 |
+| [Damaged Plaster](https://polyhaven.com/a/damaged_plaster) | Amal Kumar | 회벽이 벗겨진 곳의 벽돌과 모르타르 |
+| [Peeling Painted Wall](https://polyhaven.com/a/peeling_painted_wall) | Dimitrios Savva | 갈라진 도막과 유약의 잔금 |
+
+[변환 도구](tools/pack-walls.mjs)로 스캔을 [assets/walls](assets/walls)에 저장했습니다. `_color.webp`는 기본색, `_normal.jpg`는 노멀입니다. `_har.jpg`의 빨강, 초록, 파랑 채널에는 높이, 주변광 차폐, 거칠기를 순서대로 넣었습니다. 색과 노멀에 조명 효과를 덧그리지 않고, 데모가 실행될 때 조명과 표면 상태를 합성합니다.
+
 ## 코드와 도구
 
 - [Three.js](https://github.com/mrdoob/three.js)는 MIT 라이선스를 따릅니다. 아래의 라이선스 전문은 배포 HTML 끝에도 포함되어 있습니다.
-- esbuild와 Playwright Core는 각각 번들 생성과 로컬 브라우저 검사에 사용됩니다. FFmpeg는 동영상 생성에만 사용합니다. 이 도구들의 실행 파일은 완성된 HTML에 포함되지 않습니다.
+- esbuild와 Playwright Core는 각각 번들 생성과 로컬 브라우저 검사에 사용됩니다. FFmpeg는 동영상 생성과 스캔의 채널 변환에 사용합니다. 이 도구들의 실행 파일은 완성된 HTML에 포함되지 않습니다.
 - 글꼴은 사용 중인 기기의 시스템 글꼴을 이용합니다.
 
 ```text

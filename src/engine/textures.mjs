@@ -2,6 +2,45 @@ import * as T from 'three';
 import media from 'virtual:media';
 import { randomSource } from '../scene/mesh.mjs';
 import { createArtwork } from '../scene/art.mjs';
+import { wallPaint } from '../scene/wall-marks.mjs';
+
+// Store albedo + roughness and normal XY + height + ambient occlusion as two
+// array layers per scan. All data channels remain linear, without sRGB decoding.
+async function masonry(){
+  const size=matchMedia('(pointer:coarse)').matches?1024:2048;
+  const stride=size*size*4,blocks=media.walls.length;
+  const out=new Uint8Array(stride*blocks*2);
+  const c=document.createElement('canvas');
+  c.width=c.height=size;
+  const ctx=c.getContext('2d',{alpha:false,willReadFrequently:true});
+  ctx.setTransform(1,0,0,-1,0,size);
+  const read=async src=>{
+    const bitmap=await createImageBitmap(await (await fetch(src)).blob(),{colorSpaceConversion:'none'});
+    ctx.drawImage(bitmap,0,0,size,size);
+    bitmap.close();
+    return ctx.getImageData(0,0,size,size).data;
+  };
+  for(let k=0;k<blocks;k++){
+    const [rgb,normal,har]=media.walls[k];
+    const start=k*stride,geom=start+blocks*stride;
+    out.set(await read(rgb),start);
+    out.set(await read(normal),geom);
+    const aux=await read(har);
+    for(let i=0;i<stride;i+=4){
+      out[start+i+3]=aux[i+2];
+      out[geom+i+2]=aux[i];
+      out[geom+i+3]=aux[i+1];
+    }
+  }
+  const maps=new T.DataArrayTexture(out,size,size,2*blocks);
+  maps.wrapS=maps.wrapT=T.RepeatWrapping;
+  maps.generateMipmaps=true;
+  maps.minFilter=T.LinearMipmapLinearFilter;
+  maps.magFilter=T.LinearFilter;
+  maps.anisotropy=8;
+  maps.needsUpdate=true;
+  return maps;
+}
 
 async function surfaces(){
   const size=1024;
@@ -64,9 +103,16 @@ async function lightmap(world) {
   return tex;
 }
 export async function loadTextures(world) {
-  const [scans,irradiance]=await Promise.all([surfaces(),lightmap(world)]);
+  const [scans,irradiance,wallMap]=await Promise.all([surfaces(),lightmap(world),masonry()]);
   const artMap=new T.CanvasTexture(createArtwork());
   artMap.anisotropy=8;
-  return {scans,irradiance,noiseTex:noise(),artMap,
+  const {pixels,w,h,layers}=wallPaint();
+  const wallMarks=new T.DataArrayTexture(pixels,w,h,layers);
+  wallMarks.generateMipmaps=true;
+  wallMarks.minFilter=T.LinearMipmapLinearFilter;
+  wallMarks.magFilter=T.LinearFilter;
+  wallMarks.anisotropy=4;
+  wallMarks.needsUpdate=true;
+  return {scans,irradiance,wallMap,wallMarks,noiseTex:noise(),artMap,
     atlasSize:new T.Vector2(media.bake.width,media.bake.height)};
 }

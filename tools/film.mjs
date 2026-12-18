@@ -8,16 +8,18 @@ import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { duration,SHOTS } from '../src/engine/tour.mjs';
 import { soundtrack } from './ambience.mjs';
+import { wallCuts,wallDuration,wallPose } from './wall-film.mjs';
 
 const fps=30;
-const url=pathToFileURL(resolve('index.html')).href+'?test=1';
+const url=pathToFileURL(resolve(process.env.HAEMU_FILE||'index.html')).href+'?test=1';
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',headless:true,
   args:['--enable-gpu','--ignore-gpu-blocklist','--use-angle=d3d11','--disable-background-timer-throttling']});
 const errors=[];
 const run=process.argv[2]||'film';
-const sample=run==='sample';
+const sample=run==='sample',walls=run==='walls';
 const w=sample?1280:2560,h=sample?720:1440;
-const seconds=sample?3:duration;
+const seconds=sample?3:(walls?wallDuration:duration);
+const audio=walls?'.work/wall-room.pcm':'.work/room.pcm';
 const temporalSamples=sample?2:3;
 mkdirSync('preview',{recursive:true});
 mkdirSync('.work',{recursive:true});
@@ -28,6 +30,7 @@ try{
   await page.goto(url);
   await page.waitForFunction(()=>window.study,null,{timeout:60000});
   await page.evaluate(([W,H])=>window.study.engine.resize(W,H,3,.8),[w,h]);
+  if(walls)await soundtrack(page,{seconds,pose:wallPose,steps:[],output:audio});
   if(run==='audio'||run==='film'||sample)await soundtrack(page);
   if(run==='stills'||run==='film'){
     // Uncropped, no UI. Settle the subpixel sequence for the stills.
@@ -41,28 +44,33 @@ try{
       writeFileSync('preview/'+name+'.jpg',Buffer.from(data,'base64'));
     }
   }
-  if(sample||run==='film'){
-    const output=sample?'.work/sample.mp4':'preview/haemu-32s.mp4';
+  if(walls||sample||run==='film'){
+    const output=walls?'preview/walls-12s.mp4':sample?'.work/sample.mp4':'preview/haemu-32s.mp4';
     const encoder=spawn('ffmpeg',[
       '-loglevel','error','-y','-framerate',String(fps),'-f','image2pipe','-vcodec','mjpeg','-i','pipe:0',
-      '-f','s16le','-ar','48000','-ac','2','-i','.work/room.pcm',
+      '-f','s16le','-ar','48000','-ac','2','-i',audio,
       '-vf','scale='+(sample?'1280:720':'1920:1080')+':flags=lanczos:in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p',
       '-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-movflags','+faststart',
       '-c:v','libx264','-crf',sample?'18':'16','-preset',sample?'fast':'medium',
       '-threads','6','-af','volume=9dB','-c:a','aac','-b:a','224k','-t',String(seconds),
-      '-metadata','title=해무 수영장 · HAEMU','-metadata','comment=Rendered from the interactive WebGL project',output
+      '-metadata',walls?'title=해무 수영장 · 벽의 질감':'title=해무 수영장 · HAEMU','-metadata','comment=Rendered from the interactive WebGL project',output
     ],{stdio:['pipe','ignore','inherit']});
     const finished=once(encoder,'exit');
     const start=performance.now();
-    const cuts=new Set(SHOTS.map(s=>Math.round(s.start*fps)));
+    const cuts=new Set((walls?wallCuts:SHOTS.map(s=>s.start)).map(t=>Math.round(t*fps)));
     for(let i=0;i<fps*seconds;i++){
-      const jpg=await page.evaluate(({i,fps,n,cut})=>{
-        const {tour}=window.study;
-        const start=i/fps;
-        if(cut)for(let j=0;j<10;j++)tour(start);
-        for(let j=0;j<n;j++)tour(start+(.175+.65*(j+.5)/n)/fps);
+      const poses=walls?Array.from({length:temporalSamples},(_,j)=>wallPose((i+.175+.65*(j+.5)/temporalSamples)/fps)):null;
+      const jpg=await page.evaluate(({i,fps,n,cut,poses})=>{
+        const draw=j=>{
+          if(poses){
+            const {p,look,time,fov}=poses[j];
+            window.study.pose(p,look,{time,fov});
+          }else window.study.tour((i+.175+.65*(j+.5)/n)/fps);
+        };
+        if(cut)for(let j=0;j<10;j++)draw(0);
+        for(let j=0;j<n;j++)draw(j);
         return document.getElementById('view').toDataURL('image/jpeg',.977).split(',')[1];
-      },{i,fps,n:temporalSamples,cut:cuts.has(i)});
+      },{i,fps,n:temporalSamples,cut:cuts.has(i),poses});
       if(errors.length)throw Error(errors[0]);
       if(!encoder.stdin.write(Buffer.from(jpg,'base64')))await once(encoder.stdin,'drain');
       if((i+1)%60===0){

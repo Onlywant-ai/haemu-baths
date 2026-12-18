@@ -34,6 +34,9 @@ float field(vec2 st){
 }
 vec3 scan(float layer,vec2 st){return texture(scans,vec3(st,layer)).rgb;}
 vec2 bumps(float layer,vec2 st){return scan(layer+6.,st).xy*2.-1.;}
+/* MARKS */
+/* MASONRY */
+/* CERAMIC */
 // Blend the color and normal maps with identical triangle weights. The explicit
 // derivatives avoid seams at boundaries where the random texture offset changes.
 vec3 plasterPatch(vec2 uv,vec2 key,vec2 dx,vec2 dy){
@@ -188,9 +191,15 @@ void main(){
   bool horizontal=an.y>max(an.x,an.z);
   vec3 T=horizontal||an.z>an.x?vec3(1,0,0):vec3(0,0,1);
   vec3 B=horizontal?vec3(0,0,-1):vec3(0,1,0);
+  bool glazed=id==20||id==21||id==22||(id==4&&!horizontal);
+  if(id==21||id==22){
+    T=id==21?vec3(0.,0.,1.):vec3(1.,0.,0.);
+    B=vec3(0.,1.,0.);
+  }
   vec2 faceST=vec2(dot(T,vP),dot(B,vP));
   // Keep grout aligned. Parallel walls get different patterns of wear.
   float planeOffset=horizontal?0.:(an.z>an.x?vP.z:vP.x);
+  if(id==21||id==22)planeOffset=id==21?vP.x:vP.z;
   vec2 st=faceST+vec2(.677,.239)*planeOffset;
   vec2 uv=vChart.xy;
   vec3 base=vStyle.rgb;
@@ -217,10 +226,15 @@ void main(){
   float moss=lum(scan(0.,st/3.17));
   vec3 chip=scan(1.,st/3.93+.57);
   float dirt=lum(scan(3.,st/4.87));
-  float rough=.75,metal=0.,wet=0.,water=0.,ao=1.;
+  float rough=.75,metal=0.,wet=0.,water=0.,ao=1.,microShade=1.,sheen=0.;
   vec2 bump=vec2(0.);
-  bool tile=id==2||id==3||id==4||id==18;
-  if(id==0||id==1||id==19){
+  bool tile=glazed||id==2||id==3||id==4||id==18;
+  bool plasterWall=(id==0||id==1||id==19)&&an.y<.415;
+  if(glazed){
+    ceramicSurface(base,bump,rough,ao,sheen,id,faceST,st);
+  }else if(plasterWall){
+    plasterSurface(base,bump,rough,ao,microShade,sheen,N0,T,B,V,id,st,dist);
+  }else if(id==0||id==1||id==19){
     vec3 plasterData=plaster(st/3.17);
     moss=plasterData.x;
     vec2 stretch=vec2(st.x*.29,st.y*.064);
@@ -317,16 +331,6 @@ void main(){
         if(age>.0 && age<2.01 && abs(vP.y-stepInfo.z)<.1) rip+=wave(p,stepInfo.xy,age,.89)*1.6;
       }
       bump=mix(bump,micro+rip*.084,water*.986);
-    }else if(!horizontal && id==4 && vP.y<2.37){
-      float h=max(0.,vP.y+(vP.y<-.02?1.62:0.));
-      float drips=field(vec2(st.x*.72,vP.y*.047)+.043*grain.r);
-      float line=exp(-abs(vP.y+.426+.019*grain.b)*34.);
-      float scale=smoothstep(.52,.765,drips+.48*(.48-moss)+exp(-h*3.33)*.31+line*.116);
-      vec3 aged=mix(vec3(.37,.44,.22),vec3(.34,.169,.063),smoothstep(.3,.62,grain.g));
-      base*=mix(vec3(1.),aged,scale*.81);
-      base=mix(base,vec3(.82,.765,.611),line*clamp(moss,.0,.69));
-      rough+=scale*.22;
-      bump+=bumps(0.,st/.891)*scale*.39;
     }
   }else if(id==5){
     vec2 q=st/2.15;
@@ -378,9 +382,11 @@ void main(){
   vec3 gi=bounced?4.*baked.rgb:sky;
   if(id==15) gi=vec3(.36,.425,.41);
   gi+=vec3(.009,.014,.023);
+  if(plasterWall||glazed)gi*=vec3(1.,1.19,1.39);
   float directionality=relief(vP,N0,N,lum(4.*baked.rgb));
   gi*=(.9+.1*dot(N,N0))*directionality;
   float vis=dot(N0,sun)>-.1||id==10||id==15?shadowAt(vP,N0):0.;
+  vis*=microShade;
   if(stage!=0){
     vec3 inspected=vec3(0.);
     if(stage==1)inspected=base;
@@ -395,7 +401,10 @@ void main(){
     return;
   }
   vec3 surface=gi*(color*(1.-.76*metal)+f0*.21)*ao;
-  surface+=brdf(N,V,sun,color,rough,metal,f0)*sunlight*vis*ao;
+  float direct=glazed?.241:(plasterWall?.325:1.);
+  if(id==9 && vP.y<0.)direct=.193;
+  if((id==6||id==7) && abs(abs(vP.x)-5.208)<.04 && abs(vP.y+.689)<.165)direct=.386;
+  surface+=brdf(N,V,sun,color,rough,metal,f0)*sunlight*vis*ao*direct;
   if(id==15||id==10)surface+=color*(vis*.58+.17)*vec3(1.43,1.25,.64);
   if(vP.x>11.59 && vP.z< -2.21) {
     vec3 L=vec3(14.66,3.27,clamp(vP.z,-12.47,-10.64))-vP;
@@ -405,10 +414,19 @@ void main(){
     if(bounced)surface+=emission*color*(.128/(1.+.34*dot(L,L)));
   }
   float fres=pow(1.-max(0.,dot(V,N)),4.);
-  if(probesReady && (tile||id==7||id==6||id==8)){
+  if(probesReady && (tile||id==7||id==6||id==8||sheen>.026)){
     vec3 reflectance=f0+(max(vec3(1.-rough),f0)-f0)*fres;
-    vec3 env=glossyRoom(vP,reflect(-V,N),rough);
+    vec3 ray=reflect(-V,N);
+    vec3 env=glossyRoom(vP,ray,rough);
+    if(glazed){
+      // The view through the basin lip is not visible to a submerged probe.
+      // Add the high windows only if the ray clears the opposite coping.
+      float h=vP.y+(vP.x+5.25)*ray.y/max(.001,-ray.x);
+      float window=smoothstep(.025,.18,h)*(1.-smoothstep(.24,.591,rough));
+      env+=skyReflection(vP,ray)*window*1.02;
+    }
     float coverage=id==7?.94:(id==6?.59:(tile?.535:.16));
+    if(plasterWall||glazed)coverage=sheen;
     if(id==2||id==3||id==18)coverage*=.48*(1.-wet);
     surface+=min(env,vec3(6.))*reflectance*coverage*(1.-rough*.62)*ao;
   }else if(id==7||id==6){

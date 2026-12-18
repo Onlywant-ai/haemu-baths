@@ -1,12 +1,13 @@
 // End-to-end smoke test on the same single file a visitor opens from disk.
 import { chromium } from 'playwright-core';
+import { STOPS } from '../src/engine/navigation.mjs';
 import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',headless:true,
   args:['--enable-gpu','--ignore-gpu-blocklist','--use-angle=d3d11']});
-const url=pathToFileURL(resolve('index.html')).href;
+const url=pathToFileURL(resolve(process.env.HAEMU_FILE||'index.html')).href;
 const errors=[];
 const observe=page=>{
   page.on('console',m=>{if(m.type()==='error'||m.text().includes('INVALID_'))errors.push(m.text().slice(0,400));});
@@ -23,9 +24,17 @@ try{
   const desktop=await browser.newPage({viewport:{width:1280,height:720}});
   observe(desktop);await home(desktop);
   const mode=()=>desktop.locator('body').getAttribute('data-mode');
-  for(let i=0;i<5;i++){
+  const count=STOPS.length;
+  const pad=n=>String(n).padStart(2,'0');
+  for(let i=0;i<count;i++){
     await desktop.click('#next');
-    assert.equal(await desktop.textContent('#counter'),'0'+((i+1)%5+1)+' / 05');
+    const index=(i+1)%count;
+    assert.equal(await desktop.textContent('#counter'),pad(index+1)+' / '+pad(count));
+    assert.equal(await desktop.textContent('#spot'),STOPS[index].name);
+  }
+  for(const number of [6,7,1]){
+    await desktop.keyboard.press(String(number));
+    assert.equal(await desktop.textContent('#spot'),STOPS[number-1].name);
   }
   await desktop.click('#compare');
   assert.equal(await mode(),'compare');
@@ -152,10 +161,36 @@ try{
       const a=measure();
       maxi=Math.max(maxi,a.mean);mini=Math.min(mini,a.mean);black=Math.max(black,a.black);
     }
-    return {tests,layers,empty,solar,mini,maxi,black,gl:gl.getError()};
+    // Inspect the actual fragment output. A shader that merely loads the height
+    // channels without applying parallax must not pass this test.
+    const u=engine.uniforms;
+    const dims=[u.wallMap.value.image.width,u.wallMap.value.image.depth,u.wallMarks.value.image.depth];
+    const plaster=[[10.69,4.576,6.488],[11.4,4.582,6.853]];
+    function wallFrame(active){
+      // Start both sides of the test with the same subpixel sample and an
+      // empty TAA history. Reusing the flat frame would hide most differences.
+      engine.resize(w,h,2,1);
+      u.wallRelief.value=active;
+      pose(...plaster,{stage:1,fov:68,time:11});
+      measure();
+      return pixels.slice();
+    }
+    const flat=wallFrame(false),raised=wallFrame(true),repeat=wallFrame(false);
+    function fractionChanged(other) {
+      let shifted=0;
+      for(let k=0;k<flat.length;k+=4){
+        if(Math.abs(flat[k]-other[k])+Math.abs(flat[k+1]-other[k+1])+Math.abs(flat[k+2]-other[k+2])>7)shifted++;
+      }
+      return shifted/(w*h);
+    }
+    const wallStats={dims,shifted:fractionChanged(raised),control:fractionChanged(repeat)};
+    return {tests,layers,empty,solar,mini,maxi,black,wallStats,gl:gl.getError()};
   });
   console.log('Luminance and rendering checks',stats);
   assert.equal(stats.gl,0);
+  assert.deepEqual(stats.wallStats.dims,[2048,6,15]);
+  assert.ok(stats.wallStats.control<.001,'The same wall pass should be repeatable');
+  assert.ok(stats.wallStats.shifted>.04,'Missing height-dependent wall relief');
   assert.equal(new Set(stats.layers.map(x=>x.toFixed(1))).size,5);
   assert.ok(stats.layers.every(x=>x>.1&&x<251));
   assert.equal(stats.empty,0);

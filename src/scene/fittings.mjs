@@ -52,6 +52,34 @@ function ladder(w,side,z) {
   w.block(side*5.35,z,.98,.78,-1.5,2.36);
 }
 
+// Glazed depth plate, rubber backing and four bolted corners.
+function depthPlate(w,side,z) {
+  const x=side*5.232;
+  w.box(M.rubber,[x,-.328,z],[.018,.26,.749]);
+  w.box(M.edgeTile,[x-side*.012,-.328,z],[.014,.253,.742]);
+  sign(w,'depth',[x-side*.0135,-.328,z],.735,.249,-side*pi/2,0,null);
+  for(const a of [-.341,.341])for(const b of [-.098,.098]){
+    const s=x-side*.02;
+    w.rod(M.bronze,[s,-.328+b,z+a],[s-side*.006,-.328+b,z+a],.008,6,.006);
+  }
+}
+function returnGrille(w,k,z) {
+  const at=(d,y=0,u=0)=>[k*(5.25-d),-.689+y,z+u];
+  w.rod(M.rubber,at(.007),at(.022),.145,28,.14);
+  w.rod(M.inox,at(.021),at(.039),.14,28,.131);
+  w.rod(M.bronze,at(.038),at(.046),.11,28,.104);
+  w.rod(M.rubber,at(.046),at(.048),.099,28);
+  for(let i=-5;i<=5;i++){
+    const h=.0168*i;
+    const width=2*Math.sqrt(.099*.099-h*h);
+    w.box(i%3?M.iron:M.bronze,at(.053,h),[.013,.007,width],[-.42*k,0,0]);
+  }
+  w.box(M.bronze,at(.06),[.01,.198,.011]);
+  for(let i=0;i<6;i++){
+    const y=.121*Math.cos(tau*i/6),u=.121*Math.sin(tau*i/6);
+    w.rod(M.bronze,at(.038,y,u),at(.046,y,u),.008,6,.006);
+  }
+}
 function tower(w) {
   const x=-2.36,z=-12.48;
   // Split concrete spine with an overhung springboard and service ladder.
@@ -169,12 +197,10 @@ export function fittings(w) {
   for(const [side,z] of [[-1,5.59],[1,5.27],[1,-7.79],[-1,-8.52]])ladder(w,side,z);
   for(const k of [-1,1]) {
     for(const z of [-9.72,-2.11,4,8.54]) {
-      sign(w,'depth',[k*5.221,-.328,z],.735,.249,-k*pi/2,0,null);
+      depthPlate(w,k,z);
     }
     for(const z of [-8.31,-4.45,.585,5.26,9.13]){
-      const x=k*5.235;
-      w.rod(M.inox,[x,-.689,z],[x-.047*k,-.689,z],.136,14,.127);
-      w.rod(M.iron,[x-.048*k,-.689,z],[x-.053*k,-.689,z],.103,14);
+      returnGrille(w,k,z);
     }
   }
   for(const x of [-3.8,-1.46,1.46,3.8]){
